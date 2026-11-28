@@ -19,7 +19,7 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 | Phase 3: Learn & AI Coach | ⬜ Not Started | Placeholder page at `src/app/learn/page.tsx` and non-wired `AIAssistantButton.tsx` |
 | Home | Verified local interface | Start or resume GameTime and see recent records from this browser |
 | Security & Minor Privacy Hardening | ✅ Local Hardened / 🔒 Cloud Blocked | Baseline HTTP headers/CSP, local privacy/deletion hardening, `SECURITY_POLICY.md`, `SECURITY_FINDINGS.md`, `npm.cmd run security:check`; cloud auth/VPC remain release blockers |
-| Test Automation & CI/CD | ⚠️ Partial | 34 local Node regression tests pass (`analytics`, `scoring`, `privacy`, `security`); the latest hosted workflow remains at its 17-test baseline because this upgrade was not pushed. No Playwright suite or verified required branch rule yet. |
+| Test Automation & CI/CD | ⚠️ Partial | 38 Node regression tests and one Chromium route-render smoke are configured. The latest observed hosted run failed the worktree containment test. CE-001 corrects the fixture locally. Required branch rules remain unverified. |
 | Backend Cloud Sync | ⬜ Future | Needed for cross-device live scoring & account claim beyond `BroadcastChannel` |
 | PWA Install & Service Worker | ⬜ Not Started | Offline runtime caching & installability not yet configured |
 | Computer Vision | 🔒 Locked | **Indefinitely paused** until founder unlocks post-funding & hiring |
@@ -38,9 +38,9 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 ## CI Test Discovery Repair — 2026-11-28
 
 - GitHub Actions failed because `node --test tests` attempted to resolve `tests` as a module path under Node.js 24 on Ubuntu.
-- The initial repair explicitly named the three test modules then present. The analytics suite was added later; the current script explicitly names all four files:
-  `node --test tests/analytics.test.mjs tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs`
-- This avoids shell glob expansion differences between Windows and Linux and explicitly selects all four suites.
+- The initial repair explicitly named the three test modules then present. The current script names all five files:
+  `node --test tests/analytics.test.mjs tests/organization.test.mjs tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs`
+- Explicit filenames avoid shell glob expansion differences between Windows and Linux.
 
 ## Hosted CI Verification — 2026-11-28
 
@@ -76,7 +76,13 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 - Installed Git pre-commit hook invoked on staged relevant files; scanner and 38-test regression gate passed.
 - Final `npm.cmd run verify:full` passed after all code changes: 38 tests, lint, TypeScript, build, Playwright (1 route-render smoke), post-build scanner and zero-vulnerability audit.
 - Founder operating guide: [FOUNDER_GUIDE](FOUNDER_GUIDE.md). Current cross-platform evidence and gaps: [PLATFORM_CAPABILITIES](PLATFORM_CAPABILITIES.md).
-- Windows runtime is verified only on Node 26.13.1. Ubuntu Node 24 workflow is configured but not remotely executed. Native Copilot/Codex/Antigravity profile discovery remains host-specific and partly unavailable.
+- The EIS 2.0 local baseline ran on Windows Node 26.13.1. The subsequent Ubuntu Node 24 failure and local repair are recorded below. Native Copilot/Codex/Antigravity profile discovery remains host-specific and partly unavailable.
+
+### CE-001 hosted CI portability repair — 2026-11-28
+
+- The [Ubuntu Node 24 job](https://github.com/SAkula-12/CourtEdge/actions/runs/46181151386/job/141090752580) at `13e7746` passed 37 of 38 tests. The positive containment assertion failed because a Windows-formatted fixture reached the native POSIX path resolver.
+- The test now uses native `resolve()` and `join()` and retains all containment assertions. The hosted result for the corrected tree remains pending. See the [engineering checkpoint](checkpoints/engineering-intelligence-system-upgrade.md#ce-001-worktree-containment-test-portability--2026-11-28) for verification and reviews.
+- The corrected Windows tree passed `npm.cmd run verify:full` with 38 of 38 Node tests, lint, types, both security scans, the webpack build, Chromium smoke, and the dependency audit. DevOps, QA, and Security completed their assigned gates. The Founder approved committing and pushing the reviewed CE-001 change for hosted verification.
 
 ## Technical Debt & Backlog Summary
 *(Detailed root-cause records live in `.courtedge/DECISIONS.md`)*

@@ -23,11 +23,11 @@ test('worktree names reject traversal and Windows path syntax', () => {
 });
 
 test('worktree targets must be children of the managed worktree directory', () => {
-  const root = resolve('C:\\repo');
-  assert.equal(isWithinWorktreeRoot(root, win32.join(root, '.courtedge', 'worktrees', 'task')), true);
-  assert.equal(isWithinWorktreeRoot(root, win32.join(root, '.courtedge', 'worktrees')), false);
-  assert.equal(isWithinWorktreeRoot(root, win32.join(root, 'other-worktree')), false);
-  assert.equal(isWithinWorktreeRoot(root, win32.join(root, '.courtedge', 'worktrees', '..', 'escape')), false);
+  const root = resolve('repo');
+  assert.equal(isWithinWorktreeRoot(root, join(root, '.courtedge', 'worktrees', 'task')), true);
+  assert.equal(isWithinWorktreeRoot(root, join(root, '.courtedge', 'worktrees')), false);
+  assert.equal(isWithinWorktreeRoot(root, join(root, 'other-worktree')), false);
+  assert.equal(isWithinWorktreeRoot(root, join(root, '.courtedge', 'worktrees', '..', 'escape')), false);
 });
 
 test('worktree targets reject existing paths and symlink or junction parents', () => {
