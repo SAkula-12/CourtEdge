@@ -203,6 +203,7 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
           type="button"
           onClick={handleGpsDetect}
           disabled={isGpsLoading}
+          aria-label="Use current location"
           className="flex items-center justify-center gap-2 px-4 py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700/50 rounded-xl text-sm font-medium text-blue-400 transition-colors disabled:opacity-50"
           title="Use Current Location"
         >
@@ -225,7 +226,8 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
               >
                 <MapPin size={16} className="text-slate-400 shrink-0" />
                 <span className="text-sm text-slate-200 truncate">{item.display_name}</span>
-                {value?.lat === parseFloat(item.lat) && value?.lng === parseFloat(item.lon) && (
+                {value?.lat === Math.round(parseFloat(item.lat) * 10) / 10 &&
+                  value?.lng === Math.round(parseFloat(item.lon) * 10) / 10 && (
                   <Check size={16} className="text-blue-400 ml-auto shrink-0" />
                 )}
               </li>

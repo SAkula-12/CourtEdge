@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import nextConfig from '../next.config.ts';
 import { isValidSyncEnvelope } from '../src/lib/syncValidation.ts';
+import {
+  scanContentForSecrets,
+  scanContentForUnsafeSinks,
+} from '../scripts/security-check.mjs';
 
 test('next.config.ts disables X-Powered-By and configures required HTTP security headers', async () => {
   assert.equal(nextConfig.poweredByHeader, false);
@@ -99,4 +103,28 @@ test('isValidSyncEnvelope accepts valid state and rejects malformed or injected 
   const badServer = structuredClone(validEnvelope);
   badServer.state.score.currentServer = 'ADMIN';
   assert.equal(isValidSyncEnvelope(badServer), false);
+
+  // Reject array payload, oversized sessionId, and Infinity score
+  assert.equal(isValidSyncEnvelope([]), false);
+  const longSession = structuredClone(validEnvelope);
+  longSession.sessionId = 's'.repeat(129);
+  assert.equal(isValidSyncEnvelope(longSession), false);
+  const infScore = structuredClone(validEnvelope);
+  infScore.state.score.opponentPoints = Number.POSITIVE_INFINITY;
+  assert.equal(isValidSyncEnvelope(infScore), false);
+});
+
+test('security scanner fails on synthetic secret exposure and unsafe XSS sinks', () => {
+  const syntheticOpenAi = 'const k = "' + 'sk-' + 'AbCdEfGhIjKlMnOpQrStUvWxYz' + '";';
+  const syntheticGhPat = 'const t = "' + 'ghp_' + '1234567890abcdefghijklmnop' + '";';
+  const syntheticPublicKey = 'process.env.' + 'NEXT_PUBLIC_' + 'STRIPE_SECRET';
+
+  assert.ok(scanContentForSecrets(syntheticOpenAi, 'fixture.ts').length > 0);
+  assert.ok(scanContentForSecrets(syntheticGhPat, 'fixture.ts').length > 0);
+  assert.ok(scanContentForSecrets(syntheticPublicKey, 'fixture.ts').length > 0);
+  assert.equal(scanContentForSecrets('const safe = "NEXT_PUBLIC_APP_ENV";', 'fixture.ts').length, 0);
+
+  assert.ok(scanContentForUnsafeSinks('<div dangerouslySetInnerHTML={{__html: x}} />', 'fixture.tsx').length > 0);
+  assert.ok(scanContentForUnsafeSinks('el.innerHTML = userInput;', 'fixture.ts').length > 0);
+  assert.ok(scanContentForUnsafeSinks('eval(payload);', 'fixture.ts').length > 0);
 });

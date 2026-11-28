@@ -72,6 +72,13 @@ test('junior migration strips legacy contact and location while preserving local
     useProfileStore.getState().setProfile({ ...profile, age: undefined, isMinor: undefined, location });
     assert.equal(useProfileStore.getState().profile.isMinor, true);
     assert.equal(useProfileStore.getState().profile.location, undefined);
+
+    // Fail closed on boundary / invalid numeric ages (0, -5, 17.9)
+    for (const invalidAge of [0, -5, 17.9]) {
+      useProfileStore.getState().setProfile({ ...profile, age: invalidAge, location });
+      assert.equal(useProfileStore.getState().profile.isMinor, true);
+      assert.equal(useProfileStore.getState().profile.location, undefined);
+    }
   } finally {
     if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
     else delete globalThis.localStorage;

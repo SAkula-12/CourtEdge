@@ -460,11 +460,17 @@ export default function ProfilePage() {
                 if (!window.confirm('Delete all local profile and match data from this browser? This cannot be undone.')) return;
                 setDeleteError(null);
                 try {
+                  await db.delete();
+                  await db.open();
                   resetProfile();
                   localStorage.removeItem('courtedge-profile');
                   useMatchStore.getState().resetMatch();
-                  await db.delete();
-                  await db.open();
+                  useMatchStore.setState({
+                    unsyncedCount: 0,
+                    pendingApprovalRequest: null,
+                    waitingForApproval: null,
+                    writeError: null,
+                  });
                 } catch {
                   setDeleteError('Could not delete all local match records. Close other CourtEdge tabs and try again.');
                 }
