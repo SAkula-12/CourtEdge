@@ -36,6 +36,12 @@ Read `.courtedge/KNOWLEDGE_INDEX.md`, then the applicable `.courtedge/DECISIONS.
 - Use at most three specialist delegates concurrently. Serialize the same file and shared layout/navigation work.
 - Preserve Founder approval boundaries; do not infer authorization from historical roadmaps or reports.
 
+## Automatic engineering routing
+
+- Route cross-file/delegated work to `courtedge-task-lifecycle`; scoring/persistence/sync to `courtedge-scoring-change`; security/consent/PII/storage/sharing to `courtedge-security-review`; visible UI/accessibility/theme work to `courtedge-ui-delivery`; and verification/build/browser work to `courtedge-verification`.
+- Use `npm.cmd run skills:route -- "<instruction>"` for deterministic routing. Use `npm.cmd run lifecycle -- --dry-run "<instruction>"` to demonstrate the lifecycle packet without executing commands or changing scope.
+- Use `npm.cmd run verify:quick` for unit/lint/type/security verification and `npm.cmd run verify:full` for build, Playwright, post-build security, and dependency audit.
+
 ## Model allocation
 
 Do not add model-specific assumptions that the host cannot verify. Prefer stronger reasoning for Tech Lead, Product Strategy, Scoring, and Security; balanced implementation models for UI/UX, Frontend, and Data Analytics; fast models for routine QA and DevOps checks. Host model availability and usage limits take precedence.

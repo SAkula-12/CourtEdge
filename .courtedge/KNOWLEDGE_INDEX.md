@@ -7,6 +7,7 @@ Start here when resuming work in a new session or client. The referenced records
 | Current owners and file routing | [TEAM](TEAM.md) |
 | Authorization-aware task lifecycle and quality gates | [WORKFLOW](WORKFLOW.md) |
 | Current client support and local runtime evidence | [PLATFORM_CAPABILITIES](PLATFORM_CAPABILITIES.md) |
+| Start an assignment with a short prompt | [Founder operating guide](FOUNDER_GUIDE.md) |
 | Durable task progress and interruption recovery | [HANDOFF](HANDOFF.md) and [checkpoint index](checkpoints/README.md) |
 | Product, architecture, and security decisions | [DECISIONS](DECISIONS.md) |
 | Current product state, technical health, and blockers | [PROJECT_STATUS](PROJECT_STATUS.md) |

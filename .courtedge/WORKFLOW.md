@@ -31,6 +31,22 @@ For delegated or multi-file work, give every owner:
 
 Name one writer per file. A reviewer reports findings and evidence to the CTO; reviewers do not silently take over implementation.
 
+## 3A. Automatic skill routing
+
+| Instruction signal | Skill |
+| --- | --- |
+| Cross-file delegated work or task handoff | `courtedge-task-lifecycle` |
+| Tennis scoring, schema, undo, persistence, or live sync | `courtedge-scoring-change` |
+| Security, consent, PII, storage, secrets, auth, or sharing | `courtedge-security-review` |
+| Visible UI, accessibility, responsive layout, or theme | `courtedge-ui-delivery` |
+| Tests, lint, TypeScript, build, browser, or quality gate | `courtedge-verification` |
+
+Use `npm.cmd run skills:route -- "<short instruction>"` for a deterministic routing hint. Host skill discovery and selection remain runtime capabilities, not guarantees. No skill bypasses authorization or independent review gates.
+
+Use `npm.cmd run lifecycle -- --dry-run "<short instruction>"` to demonstrate routing and exclusions. Use `npm.cmd run lifecycle -- "<short instruction>" --verify=quick` only after a change is authorized; `--verify=full` includes build, Playwright smoke, post-build scanner, and audit.
+
+Nested delegation is not a repository guarantee. The CTO launches bounded specialists directly; specialists report to the CTO and do not spawn child agents unless the active host proves that capability and it remains within the three-specialist limit.
+
 ## 4. Verification and delivery
 
 Run the smallest checks that directly cover the change. Use repository commands and platform-appropriate equivalents:

@@ -19,6 +19,16 @@ The user is the Founder. The coordinating assistant serves as CTO and Lead Engin
 - Phase 2 is complete and awaits Founder review. Do not start Phase 3 or computer vision without separate explicit authorization.
 - Preserve the Antigravity configurations under `.agents/agents/` and `.agents/rules/`. The Codex counterparts live under `.codex/agents/`.
 
+## Automatic engineering routing
+
+- Use `courtedge-task-lifecycle` for cross-file or delegated work.
+- Use `courtedge-scoring-change` for tennis state, schema, undo, persistence, or live sync.
+- Use `courtedge-security-review` for security, consent, PII, storage, secrets, auth, or sharing.
+- Use `courtedge-ui-delivery` for visible UI, accessibility, responsive, or theme work.
+- Use `courtedge-verification` for tests, lint, typecheck, build, browser, or quality gates.
+- A short founder instruction can be routed with `npm.cmd run skills:route -- "<instruction>"` and demonstrated with `npm.cmd run lifecycle -- --dry-run "<instruction>"`.
+- `npm.cmd run verify:quick` runs unit tests, lint, types, and source security; `npm.cmd run verify:full` additionally builds, runs Playwright, scans the build, and audits dependencies.
+
 ## Delegation and review
 
 - Use the nine named roles in [TEAM](.courtedge/TEAM.md). Directly handle quick read-only lookups. Delegate focused work to its owner and QA. For multi-file or high-risk work, involve Tech Lead before implementation. For major product work, involve Product Strategy, UI/UX, and Tech Lead before assigning implementation.

@@ -70,6 +70,14 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 - No application features, scoring rules, dependency manifests, Phase 2 files, or production infrastructure were changed. Phase 2 remains complete and awaits Founder review; Phase 3 and computer vision remain blocked.
 - The independent Claude Opus security review remains pending; see the [handoff checkpoint](checkpoints/claude-opus-security-handoff.md). Existing security findings continue to block public release.
 
+### EIS 2.0 continuation status
+
+- Worktree helper containment is implemented and reviewed; Windows runtime create/list/isolation/removal passed. Path regression suite covers traversal, Windows forms, existing targets, directory junctions/symlinks, and dangling links.
+- Installed Git pre-commit hook invoked on staged relevant files; scanner and 38-test regression gate passed.
+- Final `npm.cmd run verify:full` passed after all code changes: 38 tests, lint, TypeScript, build, Playwright (1 route-render smoke), post-build scanner and zero-vulnerability audit.
+- Founder operating guide: [FOUNDER_GUIDE](FOUNDER_GUIDE.md). Current cross-platform evidence and gaps: [PLATFORM_CAPABILITIES](PLATFORM_CAPABILITIES.md).
+- Windows runtime is verified only on Node 26.13.1. Ubuntu Node 24 workflow is configured but not remotely executed. Native Copilot/Codex/Antigravity profile discovery remains host-specific and partly unavailable.
+
 ## Technical Debt & Backlog Summary
 *(Detailed root-cause records live in `.courtedge/DECISIONS.md`)*
 1. No cross-browser or Playwright test suite protecting `matchStore.ts`.

@@ -28,3 +28,5 @@ Specialists return `PASS`, `FAIL`, `REQUEST_CHANGES`, or a scoped `CONDITIONAL_P
 Antigravity uses `.agents/agents/`, `.agents/rules/`, and `.agents/skills/`; Codex uses `.codex/agents/`, root `AGENTS.md`, and project skills; Copilot uses `.github/agents/`, `.github/copilot-instructions.md`, and supported project skills. Refer to [PLATFORM_CAPABILITIES](PLATFORM_CAPABILITIES.md) for official support and current local evidence.
 
 Host-side task history, skills, hooks, worktrees, browser tools, and schedules are supplemental. They are not substitutes for a repository checkpoint, and a configuration file does not prove a feature was loaded or enforced. Codex project customizations require a trusted project. Copilot custom-agent/subagent behavior depends on the client and enabled tools. Antigravity profile tools and hooks must match its documented schema.
+
+For nested delegation, the CTO launches each bounded specialist directly. A specialist must not create or assume child specialists. Worktrees are created only by an explicit `scripts/worktree.mjs` action or an approved host operation, and cleanup must verify the worktree is clean before removal.

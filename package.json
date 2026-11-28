@@ -10,8 +10,20 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/analytics.test.mjs tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs",
-    "security:check": "node scripts/security-check.mjs"
+    "test": "node --test tests/analytics.test.mjs tests/organization.test.mjs tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs",
+    "test:organization": "node --test tests/organization.test.mjs",
+    "test:smoke": "playwright test",
+    "test:smoke:headed": "playwright test --headed",
+    "security:check": "node scripts/security-check.mjs",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "precommit:check": "node scripts/pre-commit-check.mjs",
+    "verify:quick": "node scripts/verify.mjs quick",
+    "verify:full": "node scripts/verify.mjs full",
+    "lifecycle": "node scripts/engineering-lifecycle.mjs",
+    "skills:route": "node scripts/skill-router.mjs",
+    "worktree:list": "node scripts/worktree.mjs list",
+    "worktree:create": "node scripts/worktree.mjs create",
+    "worktree:remove": "node scripts/worktree.mjs remove"
   },
   "dependencies": {
     "dexie": "^4.4.6",
@@ -23,6 +35,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

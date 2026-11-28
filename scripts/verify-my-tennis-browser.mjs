@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import assert from "node:assert/strict";
@@ -174,4 +174,5 @@ try {
   socket?.close();
   chrome.kill();
   server?.kill();
+  rmSync(profile, {recursive:true, force:true});
 }

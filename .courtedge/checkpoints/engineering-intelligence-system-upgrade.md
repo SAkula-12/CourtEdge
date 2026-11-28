@@ -64,4 +64,16 @@ Completion requires:
 
 ## Closure
 
-All work is reviewed and verified. Include this checkpoint in the one authorized local commit, then confirm a clean worktree and report the commit hash. Do not push or trigger GitHub Actions. No further work is authorized by this assignment. Branch-protection settings, Antigravity runtime/profile discovery, Copilot extension/profile discovery, and project skill runtime discovery remain unverified.
+### Resumed completion — 2026-11-28
+
+- Found the EIS implementation intact as uncommitted changes at `c8ad55a`; preserved all changes.
+- Tech Lead and Security identified a traversal path issue in worktree create/remove. Restricted names to safe single segments; enforced containment under `.courtedge/worktrees`; rejected redirected/symlink/junction metadata, worktree roots, and targets; refused existing create targets and dirty removals. QA identified dangling-link detection and the helper now uses `lstat` first.
+- Organization tests cover ordinary names, traversal and Windows path syntax, managed-root containment, existing targets, directory symlinks/junctions, and dangling links. Run Windows elevated because sandbox denied Git metadata and symlink writes. Runtime create/list/isolation/clean removal and temporary branch cleanup succeeded; final enumeration showed only the main worktree.
+- Local `core.hooksPath` is `.githooks`. Actual `git hook run pre-commit` on staged relevant changes passed the scanner (190 paths) and all 38 tests. Git local hooks are bypassable and do not replace CI.
+- Short prompt evidence: “Fix scoring undo safely” selected `courtedge-scoring-change`; lifecycle dry-run displayed exclusions/gates and executed no commands. No implementation was authorized or performed by that dry-run.
+- Final `npm.cmd run verify:full` passed after the dangling-link fix: 38/38 tests, lint (0 warnings), TypeScript, 190-path scanner, webpack build, Chromium route-render smoke (1/1), post-build scanner, and npm audit (0 vulnerabilities).
+- Independent final Tech Lead and Security reviews approve containment; QA verdict is PASS_WITH_NOTES. Browser automation remains a narrow route-render smoke, not a full user-flow suite.
+- Runtime results are Windows-only on Node 26.13.1. CI is configured for Ubuntu Node 24; no remote run was triggered. Antigravity/Copilot host-native skill/profile discovery, model allocation, branch protection, and host-managed worktrees remain configured/documented or unsupported/unverified as detailed in [PLATFORM_CAPABILITIES](../PLATFORM_CAPABILITIES.md).
+- Updated the founder guide and capability/status navigation. CV, Phase 3, paid services, customer contact, deployment, production infrastructure, and push remain excluded.
+
+Actual short-prompt routing, worktree lifecycle, installed-hook execution, independent reviews, and full verification are complete. Remaining closure steps are final sensitive-content/diff review, local commit, and clean status. Do not push or trigger GitHub Actions.
