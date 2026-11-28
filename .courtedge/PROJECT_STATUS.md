@@ -35,6 +35,13 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 | Build (`next build` Turbopack) | ❌ Fail | Fails on `globals.css` under Node v26/Windows |
 | Dev Server (`npm.cmd run dev`) | ✅ Working | Runs at `http://localhost:3000` (outside sandbox) |
 
+## CI Test Discovery Repair — 2026-11-28
+
+- GitHub Actions failed because `node --test tests` attempted to resolve `tests` as a module path under Node.js 24 on Ubuntu.
+- The test script now names all three committed test modules explicitly:
+  `node --test tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs`
+- This avoids shell glob expansion differences between Windows and Linux and guarantees all three suites are selected.
+
 ## Technical Debt & Backlog Summary
 *(Detailed root-cause records live in `.courtedge/DECISIONS.md`)*
 1. No cross-browser or Playwright test suite protecting `matchStore.ts`.

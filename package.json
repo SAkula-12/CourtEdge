@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests",
+    "test": "node --test tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs",
     "security:check": "node scripts/security-check.mjs"
   },
   "dependencies": {
