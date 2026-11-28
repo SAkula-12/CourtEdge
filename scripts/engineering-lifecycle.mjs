@@ -1,5 +1,5 @@
-import { spawnSync } from 'node:child_process';
 import { routeInstruction } from './skill-router.mjs';
+import { runVerification } from './verify.mjs';
 
 const args = process.argv.slice(2);
 const instruction = args.find((arg) => !arg.startsWith('--')) ?? '';
@@ -21,11 +21,4 @@ if (dryRun) {
   process.exit(0);
 }
 
-if (!['quick', 'full'].includes(profile)) throw new Error(`Unknown verification profile: ${profile}`);
-const isWindows = process.platform === 'win32';
-const command = isWindows ? 'npm.cmd' : 'npm';
-const result = isWindows
-  ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', `${command} run verify:${profile}`], { stdio: 'inherit', env: process.env })
-  : spawnSync(command, ['run', `verify:${profile}`], { stdio: 'inherit', env: process.env });
-if (result.error) throw result.error;
-process.exit(result.status ?? 0);
+process.exitCode = runVerification(profile);

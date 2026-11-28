@@ -19,7 +19,7 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 | Phase 3: Learn & AI Coach | ⬜ Not Started | Placeholder page at `src/app/learn/page.tsx` and non-wired `AIAssistantButton.tsx` |
 | Home | Verified local interface | Start or resume GameTime and see recent records from this browser |
 | Security & Minor Privacy Hardening | ✅ Local Hardened / 🔒 Cloud Blocked | Baseline HTTP headers/CSP, local privacy/deletion hardening, `SECURITY_POLICY.md`, `SECURITY_FINDINGS.md`, `npm.cmd run security:check`; cloud auth/VPC remain release blockers |
-| Test Automation & CI/CD | ⚠️ Partial | 38 Node regression tests and one Chromium route-render smoke are configured. The latest observed hosted run failed the worktree containment test. CE-001 corrects the fixture locally. Required branch rules remain unverified. |
+| Test Automation & CI/CD | ⚠️ Partial | CE-001 passed Ubuntu Node 24 with 38 Node tests and one Chromium smoke. EIS 2.1 adds two verification-tooling regressions and nine interactive Chromium tests locally. Required branch rules remain unverified. |
 | Backend Cloud Sync | ⬜ Future | Needed for cross-device live scoring & account claim beyond `BroadcastChannel` |
 | PWA Install & Service Worker | ⬜ Not Started | Offline runtime caching & installability not yet configured |
 | Computer Vision | 🔒 Locked | **Indefinitely paused** until founder unlocks post-funding & hiring |
@@ -81,8 +81,13 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 ### CE-001 hosted CI portability repair — 2026-11-28
 
 - The [Ubuntu Node 24 job](https://github.com/SAkula-12/CourtEdge/actions/runs/46181151386/job/141090752580) at `13e7746` passed 37 of 38 tests. The positive containment assertion failed because a Windows-formatted fixture reached the native POSIX path resolver.
-- The test now uses native `resolve()` and `join()` and retains all containment assertions. The hosted result for the corrected tree remains pending. See the [engineering checkpoint](checkpoints/engineering-intelligence-system-upgrade.md#ce-001-worktree-containment-test-portability--2026-11-28) for verification and reviews.
+- The test now uses native `resolve()` and `join()` and retains all containment assertions. The [corrected Ubuntu Node 24 run](https://github.com/SAkula-12/CourtEdge/actions/runs/46182278337) passed all gates at commit `2a5b171`. See the [engineering checkpoint](checkpoints/engineering-intelligence-system-upgrade.md#ce-001-worktree-containment-test-portability--2026-11-28) for verification and reviews.
 - The corrected Windows tree passed `npm.cmd run verify:full` with 38 of 38 Node tests, lint, types, both security scans, the webpack build, Chromium smoke, and the dependency audit. DevOps, QA, and Security completed their assigned gates. The Founder approved committing and pushing the reviewed CE-001 change for hosted verification.
+
+### EIS 2.1 local verification
+
+- The active CTO workflow demonstrated bounded remediation of an interrupted verification false pass and a Playwright initialization failure. The verification runner reports the failed gate and preserves a nonzero status.
+- Windows passed 40 Node regressions and 10 Chromium cases, plus lint, types, webpack, both security scans, and the dependency audit. The existing hosted workflow discovers the expanded browser suite. See the [checkpoint](checkpoints/engineering-intelligence-system-upgrade.md#eis-21-initial-workstreams--2026-11-28) for review evidence and client limitations.
 
 ## Technical Debt & Backlog Summary
 *(Detailed root-cause records live in `.courtedge/DECISIONS.md`)*

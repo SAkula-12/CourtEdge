@@ -62,6 +62,17 @@ Run the smallest checks that directly cover the change. Use repository commands 
 
 Report commands, results, counts, baseline deltas, and skipped checks with reasons. A successful command is not evidence that an unrun check passed. Never weaken a test or gate to obtain a pass.
 
+### Remediate a failed gate or specialist finding
+
+During an authorized assignment, the CTO runs this loop as soon as a gate fails or a specialist reports an actionable finding. The verification profiles emit a `verification_failed` record with the failed gate, exit code, and triage role. Use it alongside the failing test or reviewer evidence to identify the affected files and their owner. Interruptions and command launch failures route to DevOps for environment triage.
+
+1. Write the finding, baseline, reproduction, owner, and next check into the existing checkpoint. Include the pending attempt number before dispatch so a resumed session can account for interrupted work.
+2. Dispatch one specialist with write ownership for the affected paths. Require a root-cause fix within the assignment and a check that exercises the original failure. Keep regression expectations and security controls intact.
+3. Ask an independent reviewer to check the exact diff and evidence. Include Security for a sensitive surface. Run the failing gate again, then run the verification profile required by the assignment. Keep the original result in the checkpoint beside the new result.
+4. Allow two remediation attempts per finding. Stop earlier if the same failure recurs with no new evidence, the fix exceeds the authorized scope, or a required specialist, permission, or runtime is unavailable. Record the blocker and the next action that would unblock it.
+
+The active CTO session dispatches specialists using the host's delegation tools and resumes from the checkpoint. The repository commands run verification and report status. Each failure stops the current profile with a nonzero exit code.
+
 ## 5. Durable progress and closure
 
 - Use the existing `.courtedge/checkpoints/` record for substantial work or work likely to span sessions. Do not create a second task database or duplicate the project history.

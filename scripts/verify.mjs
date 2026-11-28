@@ -1,34 +1,52 @@
 import { spawnSync } from 'node:child_process';
-
-const profile = process.argv[2] ?? 'quick';
-if (!['quick', 'full'].includes(profile)) {
-  throw new Error(`Unknown verification profile: ${profile}`);
-}
+import { pathToFileURL } from 'node:url';
 
 const isWindows = process.platform === 'win32';
+const npm = isWindows ? 'npm.cmd' : 'npm';
+const npx = isWindows ? 'npx.cmd' : 'npx';
 const commands = [
-  [isWindows ? 'npm.cmd' : 'npm', ['test']],
-  [isWindows ? 'npm.cmd' : 'npm', ['run', 'lint']],
-  [isWindows ? 'npx.cmd' : 'npx', ['tsc', '--noEmit', '--incremental', 'false']],
-  [isWindows ? 'npm.cmd' : 'npm', ['run', 'security:check']],
+  ['regression', 'courtedge-qa', npm, ['test']],
+  ['lint', 'courtedge-qa', npm, ['run', 'lint']],
+  ['types', 'courtedge-qa', npx, ['tsc', '--noEmit', '--incremental', 'false']],
+  ['source-security', 'courtedge-security', npm, ['run', 'security:check']],
+  ['build', 'courtedge-devops', npx, ['next', 'build', '--webpack']],
+  ['browser', 'courtedge-qa', npm, ['run', 'test:smoke']],
+  ['build-security', 'courtedge-security', npm, ['run', 'security:check', '--', '--require-build']],
+  ['dependency-audit', 'courtedge-security', npm, ['audit', '--audit-level=high']],
 ];
 
-if (profile === 'full') {
-  commands.push(
-    [isWindows ? 'npx.cmd' : 'npx', ['next', 'build', '--webpack']],
-    [isWindows ? 'npm.cmd' : 'npm', ['run', 'test:smoke']],
-    [isWindows ? 'npm.cmd' : 'npm', ['run', 'security:check', '--', '--require-build']],
-    [isWindows ? 'npm.cmd' : 'npm', ['audit', '--audit-level=high']],
-  );
+function runCommand(command, args) {
+  const options = { stdio: 'inherit', env: process.env };
+  return isWindows
+    ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', [command, ...args].join(' ')], options)
+    : spawnSync(command, args, options);
 }
 
-for (const [command, args] of commands) {
-  console.log(`\n> ${command} ${args.join(' ')}`);
-  const result = isWindows
-    ? spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', [command, ...args].join(' ')], { stdio: 'inherit', env: process.env })
-    : spawnSync(command, args, { stdio: 'inherit', env: process.env });
-  if (result.error) throw result.error;
-  if (result.status !== 0) process.exit(result.status ?? 1);
+export function runVerification(profile, execute = runCommand, report = console) {
+  if (!['quick', 'full'].includes(profile)) {
+    throw new Error(`Unknown verification profile: ${profile}`);
+  }
+  const gates = profile === 'quick' ? commands.slice(0, 4) : commands;
+  for (const [gate, triageRole, command, args] of gates) {
+    report.log(`\n> ${command} ${args.join(' ')}`);
+    const { status, signal, error } = execute(command, args);
+    if (status === 0 && !error && !signal) continue;
+    const exitCode = status || 1;
+    report.error(JSON.stringify({
+      event: 'verification_failed',
+      profile,
+      gate,
+      triageRole: error || signal ? 'courtedge-devops' : triageRole,
+      exitCode,
+      signal: signal ?? null,
+      errorCode: error?.code ?? null,
+    }));
+    return exitCode;
+  }
+  report.log(`\nVerification profile "${profile}" passed.`);
+  return 0;
 }
 
-console.log(`\nVerification profile "${profile}" passed.`);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = runVerification(process.argv[2] ?? 'quick');
+}
