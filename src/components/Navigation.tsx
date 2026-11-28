@@ -68,7 +68,7 @@ export function Navigation() {
         </Link>
         <nav className="ce-nav" aria-label="Primary">
           {destinations.map(({ label, href, icon: Icon }) => (
-            <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>
+            <Link key={href} href={href} aria-current={pathname === href ? "page" : href === "/data" && pathname.startsWith("/data/") ? "location" : undefined}>
               <Icon size={19} aria-hidden="true" />
               <span>{label}</span>
             </Link>
