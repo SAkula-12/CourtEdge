@@ -19,7 +19,7 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 | Phase 3: Learn & AI Coach | ⬜ Not Started | Placeholder page at `src/app/learn/page.tsx` and non-wired `AIAssistantButton.tsx` |
 | Home Hub Integration | ⬜ Incomplete | `src/app/page.tsx` cards render static buttons with no navigation/handlers |
 | Security & Minor Privacy Hardening | ✅ Local Hardened / 🔒 Cloud Blocked | Baseline HTTP headers/CSP, local privacy/deletion hardening, `SECURITY_POLICY.md`, `SECURITY_FINDINGS.md`, `npm.cmd run security:check`; cloud auth/VPC remain release blockers |
-| Test Automation & CI/CD | ⚠️ Partial | 16 Node regression tests pass (`scoring`, `privacy`, `security`) + `security:check`; no Playwright suite or GitHub Actions workflow configured yet |
+| Test Automation & CI/CD | ⚠️ Partial | 17 Node regression tests pass (`scoring`, `privacy`, `security`) + `security:check`; local `.github/workflows/security.yml` prepared (not pushed); no Playwright suite yet |
 | Backend Cloud Sync | ⬜ Future | Needed for cross-device live scoring & account claim beyond `BroadcastChannel` |
 | PWA Install & Service Worker | ⬜ Not Started | Offline runtime caching & installability not yet configured |
 | Computer Vision | 🔒 Locked | **Indefinitely paused** until founder unlocks post-funding & hiring |

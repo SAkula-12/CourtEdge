@@ -32,4 +32,9 @@
 
 ## Next Action
 
-Audit staged diff for sensitive information and create scoped local Git commits on `main` (do not push).
+Refinement & verification pass (2026-11-27) complete:
+- Live HTTP security headers & CSP verified on final `next start` (`127.0.0.1:3106`), 0 CSP/console errors.
+- Interactive browser E2E verified `<13` speech gate, `Delete Local Data` + reload wipe, and adult GPS denied/coarse handling.
+- Added synthetic secret-fixture tests, `Delete Local Data` `db.delete()` ordering & transient reset, and local `.github/workflows/security.yml` (Node 24, `permissions: contents: read`).
+- Selective `courtedge-qa` (`PASS`) and `courtedge-security` (`CONDITIONAL_PASS`, 0 CRITICAL/HIGH, MEDIUM/LOW items fixed) completed.
+- Ready for Claude Opus independent review via `.courtedge/checkpoints/claude-opus-security-handoff.md`.

@@ -67,6 +67,7 @@
   2. `npm.cmd test` (including `tests/privacy.test.mjs` and `tests/security.test.mjs`).
   3. `npx tsc --noEmit --incremental false` (0 errors) and `npm.cmd run lint` (0 errors/warnings).
   4. `npx next build --webpack` (for config, routing, or multi-file changes).
+- **Automated Scanner Limitations:** `scripts/security-check.mjs` uses deterministic regex and static AST-free pattern matching; it cannot detect arbitrary high-entropy secrets that do not match known prefixes, obfuscated payloads, or runtime/server misconfigurations. It supplements—never replaces—`npm.cmd audit`, live HTTP/CSP browser testing, and independent `courtedge-security` review.
 
 ## 9. Mandatory Independent Security Reviews
 

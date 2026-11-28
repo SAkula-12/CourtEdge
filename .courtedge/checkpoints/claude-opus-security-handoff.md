@@ -54,8 +54,9 @@ From `.courtedge/audits/06-security-and-privacy.md` (baseline `5071aa5`) and `3d
 | `.\node_modules\.bin\next.cmd build --webpack` | PASS (11/11 routes) | Run outside sandbox (`BypassSandbox: true`) due to Windows sandbox `EPERM` on `mkdir` and `fonts.googleapis.com` network fetch |
 | `npm.cmd run security:check -- --require-build` | PASS | Scans 43+ source/config files + `.next/static` client chunks |
 | `npm.cmd audit --json` | PASS (0 vulns, 444 deps) | Run outside sandbox at `3d945bc` baseline (`package-lock.json` unchanged); fails in offline sandbox |
-| Live `next start` HTTP header probe | PASS (pre-remediation build) | Verified `GET /` headers and `POST /api/share/teaser` `503`; static header config also verified in `tests/security.test.mjs` for both dev and `NODE_ENV=production` |
-| Interactive browser E2E (`Delete Local Data`, speech mic, GPS) | **NOT RUN** | Requires manual/Playwright browser interaction; no Playwright suite exists yet |
+| Live `next start` HTTP header probe | PASS | Verified on final production build (`127.0.0.1:3106`): `/`, `/profile`, `/gametime`, `/parent-approval`, `/live-score/test` (`200`, all security headers, `X-Powered-By` absent) & `/api/share/teaser` (`503`) |
+| Interactive browser verification (`browser` subagent on `127.0.0.1:3106`) | PASS | Verified 0 CSP/console errors across 7 routes; `<13` onboarding (`Synthetic Junior`, age `12`) hid mic & showed `<13` speech notice; `Delete Local Data` + full reload wiped profile & match; adult GPS handling showed `"Unknown City, United States"` with 0 raw coords & 0 errors |
+| Synthetic secret-fixture tests (`tests/security.test.mjs`) | PASS | Verified `scanContentForSecrets` and `scanContentForUnsafeSinks` fail on synthetic `sk-...`, `ghp_...`, `NEXT_PUBLIC_*_SECRET`, `dangerouslySetInnerHTML`, `innerHTML`, `eval()` |
 
 ---
 
