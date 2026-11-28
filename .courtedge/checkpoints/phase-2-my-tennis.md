@@ -68,7 +68,32 @@ The Phase 2 browser script seeds synthetic IndexedDB rows directly after confirm
 
 Per Founder authorization, stopped the old listener (PID 43736) and started `next start --hostname 127.0.0.1 --port 3000` from this checkout using its production build. The same synthetic Phase 2 browser verifier then passed: 40 render states, empty/missing/deleted records, second-tab deletion propagation, keyboard entry, zero uncaught exceptions and zero external requests. This supports the stale-process explanation for the previous port-specific failure; the old process command line alone did not identify its working directory/build.
 
-The requested Phase 1 interactive live smoke (onboarding, scoring, undo, recovery, theme persistence and disabled routes) has not yet been run. Do not treat this follow-up as full Phase 1 browser sign-off or authorize push based on it alone.
+At the time of this original follow-up, the Phase 1 interactive live smoke had not yet been run. The later Phase 1 live interactive smoke section below supersedes that open item.
+
+### Phase 1 live interactive smoke — 2026-11-28
+
+Ran against the production server at `http://127.0.0.1:3000` using a fresh temporary Chrome user-data directory and synthetic-only values (`Alex Synthetic`, `Sam Synthetic`). No existing browser storage was cleared or modified.
+
+| Flow | Result |
+| --- | --- |
+| Home and primary navigation across GameTime, My Tennis, Learn, and Profile | PASS |
+| New adult onboarding/profile, step validation selections, save | PASS |
+| GameTime setup and match start | PASS |
+| Live point capture and score change | PASS |
+| Undo returns the score and point history to the prior state | PASS |
+| Reload restores the active match score and persisted point | PASS |
+| Light/dark override both survive reload | PASS |
+| Claim, live co-scoring, spectator, and dashboard routes remain unavailable | PASS |
+| Browser console errors | 0 |
+| Uncaught runtime exceptions | 0 |
+
+Trusted browser mouse events were used for interactive controls so browser-only haptics behavior was exercised normally. The initial attempt sampled asynchronous score/history updates too early; the verifier was corrected to wait for persisted UI state. The final complete run passed. Temporary smoke script and browser profile data were removed.
+
+### Final pre-push disposition
+
+**GO for pushing `main`; no additional blocker was found in the requested audit.** At verification start, `4becf9a` was clean with four commits ahead of `origin/main`. This checkpoint update is a fifth, documentation-only local commit; confirm the resulting tree is clean. Do not push in this assignment.
+
+This is a repository synchronization decision, not a public-release approval. The existing security register still records cloud/VPC authentication and guardian-verification requirements, disabled sharing/claim routes, the inline-CSP trade-off, local browser-storage limitations, and the absence of real-device/screen-reader/cross-browser testing. The unused live-sync hook is a documented prototype, not a mounted live feature. Phase 3 and computer vision remain out of scope.
 
 ## Prior reviews and limits
 
