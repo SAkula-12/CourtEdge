@@ -9,27 +9,31 @@ interface GlobalCitySearchProps {
 
 export default function GlobalCitySearch({ value, onChange }: GlobalCitySearchProps) {
   return (
-    <fieldset className="space-y-2">
-      <legend className="text-sm font-medium text-white">City and country (optional)</legend>
-      <p className="text-xs text-slate-400">These details stay in this browser.</p>
-      <label className="block text-sm text-slate-300">
-        City
-        <input
-          className="mt-1 block w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-white"
-          maxLength={80}
-          value={value?.cityName ?? ''}
-          onChange={(event) => onChange({ cityName: event.target.value, country: value?.country ?? '' })}
-        />
-      </label>
-      <label className="block text-sm text-slate-300">
-        Country
-        <input
-          className="mt-1 block w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-white"
-          maxLength={80}
-          value={value?.country ?? ''}
-          onChange={(event) => onChange({ cityName: value?.cityName ?? '', country: event.target.value })}
-        />
-      </label>
+    <fieldset className="min-w-0 border-t border-[var(--ce-border)] pt-3">
+      <legend className="text-sm font-medium">
+        Location <span className="ce-muted font-normal">(optional)</span>
+      </legend>
+      <p className="ce-muted mb-3 text-sm">These details stay in this browser.</p>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="grid min-w-0 gap-2 text-sm font-medium">
+          City
+          <input
+            className="ce-field w-full"
+            maxLength={80}
+            value={value?.cityName ?? ''}
+            onChange={(event) => onChange({ cityName: event.target.value, country: value?.country ?? '' })}
+          />
+        </label>
+        <label className="grid min-w-0 gap-2 text-sm font-medium">
+          Country
+          <input
+            className="ce-field w-full"
+            maxLength={80}
+            value={value?.country ?? ''}
+            onChange={(event) => onChange({ cityName: value?.cityName ?? '', country: event.target.value })}
+          />
+        </label>
+      </div>
     </fieldset>
   );
 }

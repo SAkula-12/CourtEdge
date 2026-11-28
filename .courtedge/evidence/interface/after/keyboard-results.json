@@ -1,0 +1,24 @@
+[
+  {
+    "name": "keyboard-entry",
+    "w": 390,
+    "theme": "dark",
+    "route": "/",
+    "focus": {
+      "tag": "A",
+      "label": "Skip to content",
+      "focused": true
+    }
+  },
+  {
+    "name": "keyboard-entry",
+    "w": 390,
+    "theme": "light",
+    "route": "/",
+    "focus": {
+      "tag": "A",
+      "label": "Skip to content",
+      "focused": true
+    }
+  }
+]

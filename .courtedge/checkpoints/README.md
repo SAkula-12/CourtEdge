@@ -4,6 +4,7 @@ The [independent security review](independent-security-review.md) supersedes his
 
 | Assignment | Status | Next action |
 | --- | --- | --- |
+| [Professional interface redesign](professional-interface.md) | Implementation and verification recorded. | Review the redesign locally before approving any later phase. |
 | [Product and business evaluation](product-business-evaluation.md) | Assessment and roadmap complete. | Await Founder approval for demand validation. |
 | [Foundational engineering](foundational-engineering.md) | Implemented and verified. | Await Founder review before the next major phase. |
 | [Cybersecurity hardening](security-hardening.md) | Hardening, governance, verification, and specialist reviews complete. | See [Claude Opus handoff](claude-opus-security-handoff.md) for independent review; resolve cloud blockers before any public release. |

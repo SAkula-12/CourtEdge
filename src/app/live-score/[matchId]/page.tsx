@@ -1,15 +1,12 @@
-import Link from 'next/link';
+import { UnavailableView } from "@/components/UnavailableView";
 
 export default function LiveAccessUnavailablePage() {
   return (
-    <div className="ce-panel mx-4 my-8 max-w-lg md:mx-auto space-y-4 p-6">
-      <h1 className="text-2xl font-bold text-white">Live co-scoring</h1>
-      <p className="text-sm text-slate-400">
-        Live match links are unavailable. You can record a match in Gametime on this device.
-      </p>
-      <Link href="/gametime" className="text-sm font-semibold text-[#c5f45b] underline">
-        Open Gametime
-      </Link>
-    </div>
+    <UnavailableView
+      title="Live co-scoring"
+      description="Live match links are unavailable. You can record a match on this device in GameTime."
+      actionHref="/gametime"
+      actionLabel="Open GameTime"
+    />
   );
 }

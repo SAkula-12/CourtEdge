@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useMatchStore } from "@/stores/matchStore";
 import { MatchSetupForm } from "@/components/gametime/MatchSetupForm";
 import { ScoringInterface } from "@/components/gametime/ScoringInterface";
-import { PlayCircle, Loader2, RotateCcw, CloudRain } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { db } from "@/lib/db";
 import type { DBMatch } from "@/lib/db";
 
@@ -48,86 +48,59 @@ export default function GametimePage() {
     if (!(await recoverActiveMatch(matchId))) setResumeError(true);
   };
 
-  // Loading state: Prevent Match Setup Form flash while restoring match
   if (isHydrating) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[80vh] p-6 text-center animate-in fade-in duration-300">
-        <div className="ce-panel p-8 max-w-sm w-full flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-lg border border-[#344139] bg-[#202923] flex items-center justify-center text-[#c5f45b]">
-            <Loader2 size={24} className="animate-spin" />
-          </div>
-          <div className="space-y-1">
-            <h2 className="text-base font-bold text-white tracking-wide">Restoring match…</h2>
-            <p className="text-xs text-slate-400">Checking local database for active session</p>
-          </div>
-        </div>
+      <div className="ce-page">
+        <p role="status" className="ce-muted flex items-center gap-2 text-sm">
+          <Loader2 aria-hidden="true" size={16} className="animate-spin motion-reduce:animate-none" />
+          Checking for an active match…
+        </p>
       </div>
     );
   }
 
   const writeAlert = writeError && (
-    <p role="alert" className="mx-auto my-3 max-w-3xl rounded-xl bg-amber-500/10 p-3 text-amber-300">
+    <p role="alert" className="mx-auto my-3 max-w-3xl rounded-md border border-[var(--ce-border)] px-4 py-3 text-sm text-[var(--ce-warning)]">
       {writeError}
     </p>
   );
 
-  // Idle — prompt to start a match or show setup
   if (phase === "IDLE") {
     if (suspendedMatches.length === 0) {
       return <>{writeAlert}<MatchSetupForm /></>;
     }
 
     return (
-      <div className="flex flex-col items-center justify-center min-h-[80vh] p-6 text-center animate-in fade-in">
-        <div className="ce-panel p-6 md:p-8 max-w-md w-full">
-          <div className="w-12 h-12 bg-[#285d43] border border-[#3d7459] rounded-lg flex items-center justify-center mx-auto mb-5">
-            <PlayCircle size={32} className="text-white" />
-          </div>
-          <h1 className="text-2xl font-bold mb-2">Gametime</h1>
-          <p className="text-[#98a69d] text-sm mb-8">
-            Track points live, classify each rally, and build your match
-            intelligence — even without internet.
-          </p>
-          <button
-            onClick={startSetup}
-            className="ce-primary w-full px-5"
-          >
-            Start New Match
+      <div className="ce-page">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="ce-title">GameTime</h1>
+          <button onClick={startSetup} className="ce-secondary min-h-11 px-4 text-sm">
+            New match
           </button>
-
-          {/* Suspended matches — Resume buttons */}
-          {suspendedMatches.length > 0 && (
-            <div className="mt-6 space-y-3">
-              {resumeError && <p role="alert" className="text-sm text-amber-300">Could not resume this match. Try again.</p>}
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-400/80">
-                <CloudRain size={13} />
-                <span>Suspended Matches</span>
-              </div>
-              {suspendedMatches.map((match) => (
+        </header>
+        {writeAlert}
+        <section aria-labelledby="paused-matches" className="border-t border-[var(--ce-border)] pt-4">
+          <h2 id="paused-matches" className="text-lg font-semibold">Paused matches</h2>
+          {resumeError && <p role="alert" className="mt-2 text-sm text-[var(--ce-danger)]">Could not resume this match. Try again.</p>}
+          <ul className="mt-3 divide-y divide-[var(--ce-border)]">
+            {suspendedMatches.map((match) => (
+              <li key={match.id}>
                 <button
-                  key={match.id}
                   onClick={() => handleResumeMatch(match.id)}
-                  className="w-full flex items-center gap-3 p-4 rounded-xl bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 hover:border-amber-500/40 text-left transition-all group active:scale-[0.98]"
+                  className="flex min-h-16 w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left hover:bg-[var(--ce-surface-raised)]"
                 >
-                  <div className="shrink-0 w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center group-hover:bg-amber-500/30 transition-colors">
-                    <RotateCcw size={18} className="text-amber-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold text-white truncate">
-                      Resume: {match.playerName} vs {match.opponentName}
-                    </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
-                      {match.surface} • {match.format.replace(/_/g, ' ')} • {new Date(match.date).toLocaleDateString()}
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-amber-400/60 group-hover:text-amber-400 transition-colors">
-                    <PlayCircle size={20} />
-                  </div>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{match.playerName} vs {match.opponentName}</span>
+                    <span className="ce-muted mt-1 block truncate text-xs"><time dateTime={match.date}>{new Date(match.date).toLocaleDateString()}</time> · {match.surface || "Unknown surface"}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1 text-sm font-medium">
+                    Resume <ArrowRight aria-hidden="true" size={16} />
+                  </span>
                 </button>
-              ))}
-            </div>
-          )}
-        </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     );
   }

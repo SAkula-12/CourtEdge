@@ -1,527 +1,255 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
-import {
-  Edit3,
-  MapPin,
-  Award,
-  Hand,
-  Clock,
-  Target,
-  Zap,
-  Shield,
-  AlertTriangle,
-  CheckCircle2,
-  Circle,
-  Trophy,
-  RotateCcw,
-  ChevronRight,
-  Sparkles,
-  Lock,
-  Eye,
-  EyeOff,
-} from 'lucide-react';
+import { useRef, useState, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
+import { Pencil } from 'lucide-react';
 import { useProfileStore } from '@/stores/profileStore';
 import { useMatchStore } from '@/stores/matchStore';
 import { db } from '@/lib/db';
+import { formatDisplayName, hasEligibleAdultAge } from '@/lib/privacy';
 import OnboardingWizard from '@/components/profile/OnboardingWizard';
 
-/* ------------------------------------------------------------------ */
-/*  Helpers                                                            */
-/* ------------------------------------------------------------------ */
+const subscribe = () => () => {};
 
-function InitialBadge({ name }: { name: string }) {
-  const initials = name
-    .split(' ')
-    .map((w) => w[0])
-    .join('')
-    .toUpperCase()
-    .slice(0, 2);
-
+function SettingRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-xl shadow-blue-500/20 border-2 border-blue-400/30">
-      <span className="text-2xl font-bold text-white tracking-tight">
-        {initials}
-      </span>
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-3 border-t border-[var(--ce-border)] py-3 sm:gap-6">
+      <dt className="text-sm text-[var(--ce-text-muted)]">{label}</dt>
+      <dd className="min-w-0 break-words text-sm font-medium">{children}</dd>
     </div>
   );
 }
 
-function StatBadge({
-  icon: Icon,
-  label,
-  value,
-  accent = 'blue',
-}: {
-  icon: React.ComponentType<{ size?: number; className?: string }>;
-  label: string;
-  value: string;
-  accent?: 'blue' | 'emerald' | 'amber' | 'indigo';
-}) {
-  const colorMap = {
-    blue: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
-    emerald: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-    amber: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-    indigo: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
-  };
-
+function ValueList({ values }: { values?: string[] }) {
+  if (!values?.length) return 'Not set';
   return (
-    <div className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/40 border border-slate-700/40">
-      <div
-        className={`w-9 h-9 rounded-lg flex items-center justify-center border ${colorMap[accent]}`}
-      >
-        <Icon size={16} />
-      </div>
-      <div>
-        <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">
-          {label}
-        </p>
-        <p className="text-sm font-semibold text-white">{value}</p>
-      </div>
-    </div>
+    <ul className="space-y-1">
+      {values.map((value, index) => <li key={index}>{value}</li>)}
+    </ul>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/*  Profile Page                                                       */
-/* ------------------------------------------------------------------ */
 
 export default function ProfilePage() {
   const profile = useProfileStore((s) => s.profile);
   const hasCompletedOnboarding = useProfileStore((s) => s.hasCompletedOnboarding);
   const resetProfile = useProfileStore((s) => s.resetProfile);
-
   const [showWizard, setShowWizard] = useState(false);
   const [wizardDismissed, setWizardDismissed] = useState(false);
+  const [confirmation, setConfirmation] = useState<'reset' | 'delete'>('reset');
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [dataStatus, setDataStatus] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
-  const wizardOpen =
-    showWizard || (mounted && !hasCompletedOnboarding && !wizardDismissed);
+  const confirmationRef = useRef<HTMLDialogElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const setupButtonRef = useRef<HTMLButtonElement>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
+  const confirmationOpenerRef = useRef<HTMLElement | null>(null);
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
+  const hasProfile = mounted && hasCompletedOnboarding && profile !== null;
+  const wizardOpen = !isDeleting && (showWizard || (mounted && !hasCompletedOnboarding && !wizardDismissed));
+  const adultProfile = hasEligibleAdultAge(profile?.age);
 
-  /* Skeleton / loading state before hydration */
-  if (!mounted) {
-    return (
-      <div className="p-6 md:p-10 max-w-4xl mx-auto">
-        <div className="animate-pulse space-y-6">
-          <div className="h-40 bg-slate-800/50 rounded-3xl" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="h-48 bg-slate-800/50 rounded-2xl" />
-            <div className="h-48 bg-slate-800/50 rounded-2xl" />
-          </div>
-        </div>
-      </div>
-    );
+  function requestConfirmation(action: 'reset' | 'delete') {
+    confirmationOpenerRef.current = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    setConfirmation(action);
+    confirmationRef.current?.showModal();
+    requestAnimationFrame(() => cancelButtonRef.current?.focus());
   }
 
-  /* ========== Empty state — show CTA ========== */
-  if (!profile || !hasCompletedOnboarding) {
-    return (
-      <>
-        <div className="flex flex-col items-center justify-center min-h-[80vh] p-6 text-center">
-          <div className="ce-panel p-6 md:p-8 max-w-md w-full space-y-6">
-            <div className="w-14 h-14 mx-auto rounded-lg bg-[#202923] flex items-center justify-center border border-[#344139]">
-              <Sparkles size={24} className="text-[#c5f45b]" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold mb-2">Welcome to CourtEdge</h1>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Set up the local player profile used to identify matches and
-                player preferences on this device.
-              </p>
-            </div>
-            <button
-              onClick={() => setShowWizard(true)}
-              className="ce-primary w-full flex items-center justify-center gap-2 px-6"
-            >
-              Get Started
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
-
-        {wizardOpen && (
-          <OnboardingWizard
-            onClose={() => {
-              setShowWizard(false);
-              setWizardDismissed(true);
-            }}
-            existingProfile={profile}
-          />
-        )}
-      </>
-    );
+  function cancelConfirmation() {
+    confirmationRef.current?.close();
+    requestAnimationFrame(() => {
+      if (confirmationOpenerRef.current?.isConnected) {
+        confirmationOpenerRef.current.focus();
+      }
+    });
   }
 
-  /* ========== Full profile dashboard ========== */
+  async function confirmDataAction() {
+    confirmationRef.current?.close();
+    setDeleteError(null);
+    setDataStatus(null);
+    setWizardDismissed(true);
+    if (confirmation === 'reset') {
+      try {
+        resetProfile();
+        setDataStatus('Profile reset. Local matches are still available.');
+      } catch {
+        setDeleteError('The profile reset could not be saved. Try again.');
+      }
+      requestAnimationFrame(() => setupButtonRef.current?.focus());
+      return;
+    }
+
+    setIsDeleting(true);
+    let matchesDeleted = false;
+    let profileDeleted = false;
+    try {
+      await db.delete();
+      matchesDeleted = true;
+      useMatchStore.getState().resetMatch();
+      useMatchStore.setState({
+        unsyncedCount: 0,
+        pendingApprovalRequest: null,
+        waitingForApproval: null,
+        writeError: null,
+      });
+    } catch {
+      // Keep the profile cleanup independent from IndexedDB availability.
+    }
+    try {
+      resetProfile();
+    } catch {
+      // Zustand updates the in-memory profile before attempting its storage write.
+    }
+    try {
+      localStorage.removeItem('courtedge-profile');
+      profileDeleted = true;
+    } catch {
+      // Report the remaining storage explicitly.
+    }
+    if (!matchesDeleted || !profileDeleted) {
+      setDeleteError('Local deletion could not be confirmed for all records. Close other CourtEdge tabs and try again.');
+    } else {
+      try {
+        await db.open();
+        setDataStatus('Profile and match data deleted from this browser.');
+      } catch {
+        setDeleteError('Local records were deleted, but match storage could not restart. Reload CourtEdge to try again.');
+      }
+    }
+    setIsDeleting(false);
+    requestAnimationFrame(() => deleteButtonRef.current?.focus());
+  }
+
   return (
-    <>
-      <div className="p-6 md:p-10 max-w-4xl mx-auto space-y-6">
-        {/* ---------- Header Banner ---------- */}
-        <div className="relative bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950/40 border border-slate-800/70 rounded-3xl p-6 md:p-8 overflow-hidden">
-          {/* Decorative glow */}
-          <div className="absolute -top-20 -right-20 w-60 h-60 bg-blue-500/8 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -bottom-16 -left-16 w-40 h-40 bg-indigo-500/6 rounded-full blur-3xl pointer-events-none" />
+    <div className="ce-page">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--ce-border)] pb-4">
+        <h1 className="ce-title">Player profile</h1>
+        {hasProfile && (
+          <button ref={editButtonRef} type="button" disabled={isDeleting} onClick={() => setShowWizard(true)} className="ce-secondary inline-flex items-center gap-2 px-4">
+            <Pencil size={16} aria-hidden="true" />
+            Edit profile
+          </button>
+        )}
+      </header>
 
-          <div className="relative flex flex-col sm:flex-row items-start sm:items-center gap-5">
-            <InitialBadge name={profile.name} />
-            <div className="flex-1 min-w-0">
-              <h1 className="text-2xl md:text-3xl font-bold text-white truncate">
-                {profile.name}
-              </h1>
-              <div className="flex flex-wrap items-center gap-3 mt-1.5">
-                {profile.location && (
-                  <span className="flex items-center gap-1 text-sm text-slate-400">
-                    <MapPin size={14} className="text-slate-500" />
-                    {profile.location.cityName}, {profile.location.country}
-                  </span>
-                )}
-                {profile.utr !== undefined && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-400 border border-amber-500/25">
-                    <Award size={12} />
-                    UTR {profile.utr}
-                  </span>
-                )}
-                {profile.isMinor && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-500/15 text-violet-400 border border-violet-500/25">
-                    Junior
-                  </span>
-                )}
-              </div>
-            </div>
-            <button
-              onClick={() => setShowWizard(true)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700/60 text-sm font-medium text-slate-300 hover:bg-slate-700/80 hover:text-white transition-all cursor-pointer shrink-0"
-            >
-              <Edit3 size={14} />
-              Edit Profile
-            </button>
-          </div>
-        </div>
+      {!mounted ? (
+        <p role="status" className="ce-muted pt-6 text-sm">Loading local profile…</p>
+      ) : (
+        <div className="grid min-w-0 gap-x-12 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+          <div className="min-w-0">
+            {hasProfile ? (
+              <>
+                <section aria-labelledby="player-details" className="py-6">
+                  <h2 id="player-details" className="mb-4 text-lg font-semibold">Player details</h2>
+                  <dl>
+                    <SettingRow label="Name">{formatDisplayName(profile)}</SettingRow>
+                    <SettingRow label="UTR">{profile.utr ?? 'Not set'}</SettingRow>
+                    <SettingRow label="Dominant hand">{profile.dominantHand === 'LEFT' ? 'Left' : profile.dominantHand === 'RIGHT' ? 'Right' : 'Not set'}</SettingRow>
+                    <SettingRow label="Backhand">{profile.backhandType === 'ONE_HANDED' ? 'One-handed' : profile.backhandType === 'TWO_HANDED' ? 'Two-handed' : 'Not set'}</SettingRow>
+                    <SettingRow label="Years playing">{profile.yearsPlaying ?? 'Not set'}</SettingRow>
+                    <SettingRow label="Play type">{profile.competitiveStatus === 'COMPETITIVE' ? 'Competitive' : profile.competitiveStatus === 'RECREATIONAL' ? 'Recreational' : 'Not set'}</SettingRow>
+                    {adultProfile && <SettingRow label="City and country">{[profile.location?.cityName, profile.location?.country].filter(Boolean).join(', ') || 'Not set'}</SettingRow>}
+                  </dl>
+                </section>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* ---------- Tennis Attributes Card ---------- */}
-          <div className="bg-slate-900/70 border border-slate-800/60 rounded-2xl p-5 space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-blue-500/15 flex items-center justify-center">
-                <Trophy size={14} className="text-blue-400" />
-              </div>
-              <h2 className="text-base font-semibold text-white">
-                Tennis Attributes
-              </h2>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <StatBadge
-                icon={Hand}
-                label="Dominant Hand"
-                value={
-                  profile.dominantHand === 'LEFT'
-                    ? 'Left-Handed'
-                    : 'Right-Handed'
-                }
-                accent="blue"
-              />
-              <StatBadge
-                icon={() => (
-                  <span className="text-xs font-bold">BH</span>
-                )}
-                label="Backhand"
-                value={
-                  profile.backhandType === 'ONE_HANDED'
-                    ? 'One-Handed'
-                    : 'Two-Handed'
-                }
-                accent="indigo"
-              />
-              <StatBadge
-                icon={Clock}
-                label="Experience"
-                value={
-                  profile.yearsPlaying
-                    ? `${profile.yearsPlaying} yr${profile.yearsPlaying !== 1 ? 's' : ''}`
-                    : 'Not set'
-                }
-                accent="emerald"
-              />
-              <StatBadge
-                icon={Target}
-                label="Play Style"
-                value={
-                  profile.competitiveStatus === 'COMPETITIVE'
-                    ? 'Competitive'
-                    : profile.competitiveStatus === 'RECREATIONAL'
-                    ? 'Recreational'
-                    : 'Not set'
-                }
-                accent="amber"
-              />
-            </div>
-          </div>
-
-          {/* ---------- Active Goals Card (PRD Section 9) ---------- */}
-          <div className="bg-slate-900/70 border border-slate-800/60 rounded-2xl p-5 space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-emerald-500/15 flex items-center justify-center">
-                <Zap size={14} className="text-emerald-400" />
-              </div>
-              <h2 className="text-base font-semibold text-white">
-                Active Goals
-              </h2>
-            </div>
-
-            {/* Primary goal */}
-            {profile.primaryGoal && (
-              <div className="bg-gradient-to-r from-emerald-500/10 to-emerald-500/5 border border-emerald-500/20 rounded-xl p-4">
-                <p className="text-[10px] font-semibold text-emerald-500 uppercase tracking-wider mb-1">
-                  Primary Goal
-                </p>
-                <p className="text-sm font-bold text-emerald-300">
-                  {profile.primaryGoal}
-                </p>
-                <div className="mt-3 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400 rounded-full transition-all duration-500"
-                    style={{ width: '15%' }}
-                  />
-                </div>
-                <p className="text-[10px] text-slate-500 mt-1.5">
-                  Just getting started — play matches and track progress to advance
-                </p>
-              </div>
-            )}
-
-            {/* Sub-goals */}
-            {profile.subGoals && profile.subGoals.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
-                  Sub-Goals
-                </p>
-                {profile.subGoals.map((goal) => (
-                  <div
-                    key={goal}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-slate-800/40 border border-slate-700/30"
-                  >
-                    <Circle size={14} className="text-slate-600 shrink-0" />
-                    <span className="text-sm text-slate-300">{goal}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {!profile.primaryGoal && (
-              <p className="text-sm text-slate-500 italic">
-                No goals set yet. Edit your profile to get started.
-              </p>
-            )}
-          </div>
-
-          {/* ---------- Weaknesses & Areas of Focus ---------- */}
-          <div className="bg-slate-900/70 border border-slate-800/60 rounded-2xl p-5 space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-rose-500/15 flex items-center justify-center">
-                <Shield size={14} className="text-rose-400" />
-              </div>
-              <h2 className="text-base font-semibold text-white">
-                Areas of Focus
-              </h2>
-            </div>
-
-            {profile.selfIdentifiedWeaknesses &&
-            profile.selfIdentifiedWeaknesses.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {profile.selfIdentifiedWeaknesses.map((w) => (
-                  <span
-                    key={w}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20"
-                  >
-                    <AlertTriangle size={11} />
-                    {w}
-                  </span>
-                ))}
-              </div>
+                <section aria-labelledby="training-focus" className="pb-6">
+                  <h2 id="training-focus" className="mb-4 text-lg font-semibold">Training focus</h2>
+                  <dl>
+                    <SettingRow label="Primary goal">{profile.primaryGoal || 'Not set'}</SettingRow>
+                    <SettingRow label="Additional goals"><ValueList values={profile.subGoals} /></SettingRow>
+                    <SettingRow label="Areas to improve"><ValueList values={profile.selfIdentifiedWeaknesses} /></SettingRow>
+                  </dl>
+                </section>
+              </>
             ) : (
-              <p className="text-sm text-slate-500 italic">
-                No weaknesses identified yet.
-              </p>
+              <section className="py-6">
+                <h2 className="text-lg font-semibold">No profile on this device</h2>
+                <p className="ce-muted mt-2 max-w-md text-sm leading-6">Set up a player profile to save your tennis preferences in this browser.</p>
+                <button ref={setupButtonRef} type="button" disabled={isDeleting} onClick={() => setShowWizard(true)} className="ce-primary mt-4 px-4">
+                  Set up profile
+                </button>
+              </section>
             )}
-
-            <p className="text-[11px] text-slate-600 leading-relaxed">
-              These areas feed into AI-powered recommendations for drills,
-              lessons, and match analysis focus points.
-            </p>
           </div>
 
-          {/* ---------- Parent & Privacy Controls (PRD Section 49) ---------- */}
-          <div className="bg-slate-900/70 border border-slate-800/60 rounded-2xl p-5 space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-violet-500/15 flex items-center justify-center">
-                <Lock size={14} className="text-violet-400" />
+          <section aria-labelledby="privacy-settings" className="min-w-0 py-6">
+            <h2 id="privacy-settings" className="mb-2 text-lg font-semibold">Privacy and data</h2>
+            <p className="ce-muted mb-4 text-sm leading-6">Profiles and matches are stored in this browser.</p>
+            {hasProfile && (
+              <dl>
+                <SettingRow label="Profile sharing">Unavailable</SettingRow>
+                {!adultProfile && (
+                  <>
+                    <SettingRow label="Profile type">Junior or age unconfirmed</SettingRow>
+                    <SettingRow label="Guardian verification">Unavailable</SettingRow>
+                    <SettingRow label="Location and dictation">Disabled</SettingRow>
+                  </>
+                )}
+              </dl>
+            )}
+            <div className="mt-4 grid gap-4 border-t border-[var(--ce-border)] pt-4">
+              {hasProfile && (
+                <div>
+                  <button type="button" className="ce-secondary px-4" disabled={isDeleting} onClick={() => requestConfirmation('reset')}>Reset profile</button>
+                  <p className="ce-muted mt-2 text-sm">Keeps your local matches.</p>
+                </div>
+              )}
+              <div>
+                <button
+                  ref={deleteButtonRef}
+                  type="button"
+                  className="ce-secondary px-4 !text-[var(--ce-danger)]"
+                  disabled={isDeleting}
+                  onClick={() => requestConfirmation('delete')}
+                >
+                  {isDeleting ? 'Deleting local data…' : 'Delete local data'}
+                </button>
+                <p className="ce-muted mt-2 text-sm">Removes the player profile and all matches from this browser.</p>
               </div>
-              <h2 className="text-base font-semibold text-white">
-                Privacy & Safety
-              </h2>
             </div>
-
-            {/* Junior status */}
-            {profile.isMinor ? (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-violet-500/10 border border-violet-500/20">
-                  <AlertTriangle size={14} className="text-violet-400 shrink-0" />
-                  <span className="text-sm text-violet-300 font-medium">
-                    Junior Player (under 18)
-                  </span>
-                </div>
-
-                {/* Parent consent status */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-slate-800/40 border border-slate-700/30">
-                    <span className="text-sm text-slate-300">
-                      Parent Consent
-                    </span>
-                    {profile.parentConsent?.status === 'APPROVED' ? (
-                      <span className="flex items-center gap-1 text-xs font-semibold text-emerald-400">
-                        <CheckCircle2 size={13} />
-                        Approved
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 text-xs font-semibold text-amber-400">
-                        <Clock size={13} />
-                        Pending
-                      </span>
-                    )}
-                  </div>
-
-                  {profile.parentConsent?.parentEmail && (
-                    <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-slate-800/40 border border-slate-700/30">
-                      <span className="text-sm text-slate-300">
-                        Guardian Email
-                      </span>
-                      <span className="text-xs text-slate-400">
-                        {profile.parentConsent.parentEmail}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-slate-800/40 border border-slate-700/30">
-                    <span className="text-sm text-slate-300">
-                      Coach Data Sharing
-                    </span>
-                    {profile.parentConsent?.status === 'APPROVED' &&
-                    profile.parentConsent?.permissions.matchDataSharing ? (
-                      <span className="flex items-center gap-1 text-xs font-medium text-emerald-400">
-                        <Eye size={13} />
-                        Enabled
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 text-xs font-medium text-slate-500">
-                        <EyeOff size={13} />
-                        Disabled
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                  <CheckCircle2 size={14} className="text-emerald-400 shrink-0" />
-                  <span className="text-sm text-emerald-300 font-medium">
-                    Adult Player
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-600 leading-relaxed">
-                  No parental consent required. You have full control over your
-                  data sharing and privacy settings.
-                </p>
-              </div>
-            )}
-          </div>
+            {deleteError && <p role="alert" className="mt-4 text-sm text-[var(--ce-danger)]">{deleteError}</p>}
+            {dataStatus && <p role="status" className="mt-4 text-sm text-[var(--ce-success)]">{dataStatus}</p>}
+          </section>
         </div>
+      )}
 
-        {/* ---------- Reset / Danger Zone ---------- */}
-        <div className="pt-4 border-t border-slate-800/60">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <button
-              onClick={() => {
-                if (window.confirm('Reset player profile settings only? Existing local match history will remain.')) {
-                  resetProfile();
-                }
-              }}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#344139] px-4 text-xs font-medium text-[#98a69d] hover:text-[#f7f9f6]"
-            >
-              <RotateCcw size={13} />
-              Reset Profile
-            </button>
-            <button
-              disabled={isDeleting}
-              onClick={async () => {
-                if (!window.confirm('Close every other CourtEdge tab before continuing. Delete the local profile and match data in this browser? This cannot be undone.')) return;
-                setDeleteError(null);
-                setIsDeleting(true);
-                let matchesDeleted = false;
-                let profileDeleted = false;
-                try {
-                  await db.delete();
-                  matchesDeleted = true;
-                  useMatchStore.getState().resetMatch();
-                  useMatchStore.setState({
-                    unsyncedCount: 0,
-                    pendingApprovalRequest: null,
-                    waitingForApproval: null,
-                    writeError: null,
-                  });
-                } catch {
-                  // Keep the profile cleanup independent from IndexedDB availability.
-                }
-                try {
-                  resetProfile();
-                } catch {
-                  // Zustand updates the in-memory profile before attempting its storage write.
-                }
-                try {
-                  localStorage.removeItem('courtedge-profile');
-                  profileDeleted = true;
-                } catch {
-                  // Report the remaining storage explicitly.
-                }
-                if (!matchesDeleted || !profileDeleted) {
-                  setDeleteError('Local deletion could not be confirmed for all records. Close other CourtEdge tabs and try again.');
-                } else {
-                  try {
-                    await db.open();
-                  } catch {
-                    setDeleteError('Local records were deleted, but match storage could not restart. Reload CourtEdge to try again.');
-                  }
-                }
-                setIsDeleting(false);
-              }}
-              className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#8f514c] px-4 text-xs font-medium text-[#f08a83]"
-            >
-              {isDeleting ? 'Deleting local data…' : 'Delete Local Data'}
-            </button>
-          </div>
-          {deleteError && (
-            <p role="alert" className="mt-2 text-xs text-[#f08a83]">
-              {deleteError}
-            </p>
-          )}
+      <dialog
+        ref={confirmationRef}
+        aria-labelledby="confirm-data-title"
+        aria-describedby="confirm-data-description"
+        onCancel={(event) => {
+          event.preventDefault();
+          cancelConfirmation();
+        }}
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg border border-[var(--ce-border)] bg-[var(--ce-surface)] p-6 text-[var(--ce-text)] backdrop:bg-black/65"
+      >
+        <h2 id="confirm-data-title" className="text-lg font-semibold">{confirmation === 'reset' ? 'Reset profile?' : 'Delete local data?'}</h2>
+        <p id="confirm-data-description" className="ce-muted mt-2 text-sm leading-6">
+          {confirmation === 'reset'
+            ? 'This removes player settings. Local match history stays in this browser.'
+            : 'Close other CourtEdge tabs before continuing. This permanently removes the local profile and matches in this browser.'}
+        </p>
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
+          <button ref={cancelButtonRef} type="button" className="ce-secondary px-4" onClick={cancelConfirmation}>Cancel</button>
+          <button type="button" className="ce-secondary px-4 !text-[var(--ce-danger)]" onClick={confirmDataAction}>{confirmation === 'reset' ? 'Reset profile' : 'Delete data'}</button>
         </div>
-      </div>
+      </dialog>
 
-      {/* Wizard modal */}
       {wizardOpen && (
         <OnboardingWizard
           onClose={() => {
             setShowWizard(false);
             setWizardDismissed(true);
+            requestAnimationFrame(() => (editButtonRef.current ?? setupButtonRef.current)?.focus());
           }}
           existingProfile={profile}
         />
       )}
-    </>
+    </div>
   );
 }

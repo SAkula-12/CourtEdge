@@ -92,3 +92,7 @@ src/stores/[name]Store.ts      — Zustand stores
 - No external API calls in core functionality
 - BroadcastChannel for same-browser tab communication (not cross-device)
 - Future: sync layer for cloud backup (not yet implemented)
+
+## Interface delivery gate
+
+For changes to visible CourtEdge screens, follow the shared [Precision Athletic design standard](DESIGN_SYSTEM.md). Review current browser rendering before substantial redesigns. Require rendered evidence across mobile and desktop, both themes, keyboard focus and relevant interaction states. Use synthetic records for screenshots. This applies to Antigravity, Codex and GitHub Copilot under the same privacy and release gates.

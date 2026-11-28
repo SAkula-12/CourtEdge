@@ -17,13 +17,13 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 | Phase 1b: Profile & Junior Safety UI | ✅ Complete | Player profile, onboarding wizard, city search, `/parent-approval` UI |
 | Phase 2: My Tennis (Analytics) | ⬜ Not Started | Placeholder page at `src/app/data/page.tsx`; Dexie match/point data already captured |
 | Phase 3: Learn & AI Coach | ⬜ Not Started | Placeholder page at `src/app/learn/page.tsx` and non-wired `AIAssistantButton.tsx` |
-| Home Hub Integration | ⬜ Incomplete | `src/app/page.tsx` cards render static buttons with no navigation/handlers |
+| Home | Verified local interface | Start or resume GameTime and see recent records from this browser |
 | Security & Minor Privacy Hardening | ✅ Local Hardened / 🔒 Cloud Blocked | Baseline HTTP headers/CSP, local privacy/deletion hardening, `SECURITY_POLICY.md`, `SECURITY_FINDINGS.md`, `npm.cmd run security:check`; cloud auth/VPC remain release blockers |
 | Test Automation & CI/CD | ⚠️ Partial | 17 Node regression tests pass (`scoring`, `privacy`, `security`) + `security:check`; local `.github/workflows/security.yml` prepared (not pushed); no Playwright suite yet |
 | Backend Cloud Sync | ⬜ Future | Needed for cross-device live scoring & account claim beyond `BroadcastChannel` |
 | PWA Install & Service Worker | ⬜ Not Started | Offline runtime caching & installability not yet configured |
 | Computer Vision | 🔒 Locked | **Indefinitely paused** until founder unlocks post-funding & hiring |
-| Precision Athletic Refinement | ✅ Complete | Shared dark premium shell, truthful Home, updated GameTime setup, profile/onboarding correction, browser captures, and responsive checks |
+| Precision Athletic interface | Revised | See the [professional interface checkpoint](checkpoints/professional-interface.md) for browser and specialist evidence |
 
 ## Technical Health Baseline
 

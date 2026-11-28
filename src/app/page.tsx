@@ -1,68 +1,86 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, BarChart3, PlayCircle, User } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { liveQuery } from "dexie";
+import { db, type DBMatch } from "@/lib/db";
+
+const statusLabels = {
+  IN_PROGRESS: "In progress",
+  SUSPENDED: "Suspended",
+  COMPLETED: "Completed",
+  ABANDONED: "Abandoned",
+};
+
+type ActivityRow = Pick<DBMatch, "id" | "date" | "surface" | "status">;
+type Activity = { matches: ActivityRow[]; canResume: boolean } | { error: true } | null;
+
+function activityRow(match: DBMatch): ActivityRow[] {
+  const { id, date, surface, status } = match;
+  if (typeof id !== "string" || id.length === 0 || id.length > 128 ||
+      typeof date !== "string" || date.length > 48 || !Number.isFinite(Date.parse(date)) ||
+      typeof status !== "string" || !Object.hasOwn(statusLabels, status)) return [];
+  return [{ id, date, status, surface: typeof surface === "string" ? surface.trim().slice(0, 40) : "" }];
+}
 
 export default function Home() {
+  const [activity, setActivity] = useState<Activity>(null);
+
+  useEffect(() => {
+    const subscription = liveQuery(async () => {
+      const [recent, resumable] = await Promise.all([
+        db.matches.orderBy("date").reverse().limit(5).toArray(),
+        db.matches.where("status").anyOf("IN_PROGRESS", "SUSPENDED").first(),
+      ]);
+      return { matches: recent.flatMap(activityRow), canResume: Boolean(resumable && activityRow(resumable).length) };
+    }).subscribe({
+      next: setActivity,
+      error: () => setActivity({ error: true }),
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const matches = activity && "matches" in activity ? activity.matches : [];
+  const canResume = activity && "matches" in activity && activity.canResume;
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 md:px-8 md:py-10">
-      <header className="mb-8 border-b border-[#344139] pb-6">
-        <p className="ce-kicker mb-3">Player workspace</p>
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#f7f9f6]">Match control</h1>
-        <p className="mt-2 max-w-xl text-sm text-[#b8c3bc]">
-          Record matches, review local history, and manage player information.
-        </p>
-      </header>
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.55fr)]">
-        <Link href="/gametime" className="ce-panel-raised group min-h-56 p-6 md:p-8 flex flex-col justify-between no-underline">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="ce-kicker mb-3">Live scoring</p>
-              <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[#f7f9f6]">Start a match</h2>
-            </div>
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3d7459] bg-[#285d43] text-[#f7f9f6]">
-              <PlayCircle size={22} />
-            </div>
-          </div>
-          <div className="mt-10 flex items-end justify-between gap-4">
-            <p className="max-w-md text-sm leading-6 text-[#b8c3bc]">
-              Set match details, score points, and keep an undoable local record.
-            </p>
-            <span className="ce-primary flex min-w-32 items-center justify-center px-5">Open GameTime</span>
-          </div>
+    <div className="ce-page ce-home">
+      <h1 className="ce-title">Home</h1>
+      <section className="ce-home-start" aria-labelledby="home-scoring">
+        <div>
+          <h2 id="home-scoring">{canResume ? "Pick up your match" : "Ready to play?"}</h2>
+          <p className="ce-muted">{canResume ? "Your match is saved on this device." : "Set the rules and keep score courtside."}</p>
+        </div>
+        <Link href="/gametime" className="ce-primary ce-action">
+          {canResume ? "Resume scoring" : "Start a match"} <ArrowRight size={18} aria-hidden="true" />
         </Link>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-          <Link href="/profile" className="ce-panel group flex min-h-28 items-center gap-4 p-5 no-underline">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#344139] bg-[#202923] text-[#98a69d]">
-              <User size={19} />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-[#f7f9f6]">Player profile</p>
-              <p className="mt-1 text-xs text-[#98a69d]">Local player settings</p>
-            </div>
-          </Link>
-          <Link href="/data" className="ce-panel group flex min-h-28 items-center gap-4 p-5 no-underline">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#344139] bg-[#202923] text-[#98a69d]">
-              <BarChart3 size={19} />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-[#f7f9f6]">My Tennis</p>
-              <p className="mt-1 text-xs text-[#98a69d]">Analytics coming later</p>
-            </div>
-          </Link>
+      </section>
+      <section className="ce-activity" aria-labelledby="recent-matches">
+        <div className="ce-section-heading">
+          <h2 id="recent-matches">Recent matches</h2>
+          <span className="ce-muted">On this device</span>
         </div>
-      </div>
-
-      <section className="mt-4 ce-panel p-5">
-        <div className="flex items-start gap-3">
-          <Activity size={18} className="mt-0.5 text-[#98a69d]" />
-          <div>
-            <p className="text-sm font-bold text-[#f7f9f6]">Local match storage</p>
-            <p className="mt-1 text-xs leading-5 text-[#98a69d]">
-              Match data is stored on this device. Cloud backup and cross-device synchronization are not currently available.
-            </p>
-          </div>
-        </div>
+        {!activity && <p role="status" className="ce-empty-row">Checking match history…</p>}
+        {activity && "error" in activity && <p role="status" className="ce-empty-row">Match history could not be loaded.</p>}
+        {activity && "matches" in activity && matches.length === 0 && (
+          <p className="ce-empty-row">Your recorded matches will appear here.</p>
+        )}
+        {matches.length > 0 && (
+          <ul className="ce-activity-list">
+            {matches.map((match) => {
+              const date = new Date(match.date);
+              const label = Number.isFinite(date.valueOf()) ? date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "Unknown date";
+              return (
+                <li key={match.id}>
+                  <span>{label}</span>
+                  <span className="ce-muted">{match.surface || "—"}</span>
+                  <span>{statusLabels[match.status]}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
     </div>
   );

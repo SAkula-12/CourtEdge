@@ -107,10 +107,11 @@ export function NotesPanel() {
   }, [activeTab, pendingPointNote, gameNote, matchNote, saveGameNote, saveMatchNote]);
 
   return (
-    <div className="border border-slate-800 rounded-xl overflow-hidden bg-slate-900/40">
+    <div className="border border-[var(--ce-border)] rounded-md overflow-hidden bg-[var(--ce-surface)]">
       <button
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-300 transition-colors"
+        aria-expanded={isExpanded}
+        className="w-full flex items-center justify-between min-h-11 px-3 text-sm font-semibold text-[var(--ce-text-muted)] hover:text-[var(--ce-text-muted)] transition-colors"
       >
         <span className="flex items-center gap-2">
           <FileText size={13} />
@@ -120,17 +121,18 @@ export function NotesPanel() {
       </button>
 
       {isExpanded && (
-        <div className="px-4 pb-4 space-y-3 animate-in slide-in-from-top-1 fade-in duration-200">
+        <div className="px-4 pb-4 space-y-3    duration-200">
           {/* Tab switcher */}
-          <div className="flex gap-1 bg-slate-800/50 rounded-lg p-0.5">
+          <div className="flex gap-1 bg-[var(--ce-surface-raised)] rounded-lg p-0.5">
             {(["point", "game", "match"] as const).map((tab) => (
               <button
                 key={tab}
                 onClick={() => handleTabChange(tab)}
-                className={`flex-1 text-xs font-medium py-1.5 rounded-md transition-all capitalize ${
+                aria-pressed={activeTab === tab}
+                className={`flex-1 min-h-11 text-xs font-medium py-1.5 rounded-md transition-all capitalize ${
                   activeTab === tab
-                    ? "bg-slate-700 text-white shadow-sm"
-                    : "text-slate-500 hover:text-slate-300"
+                    ? "bg-[var(--ce-surface)] text-[var(--ce-text)] font-semibold underline underline-offset-4"
+                    : "text-[var(--ce-text-muted)] hover:text-[var(--ce-text-muted)]"
                 }`}
               >
                 {tab} Note
@@ -141,6 +143,7 @@ export function NotesPanel() {
           {/* Text area with voice */}
           <div className="relative">
             <textarea
+              aria-label={`${activeTab} note`}
               value={currentText}
               onChange={handleChange}
               placeholder={
@@ -151,17 +154,17 @@ export function NotesPanel() {
                   : "General match observations…"
               }
               rows={2}
-              className="w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2 pr-10 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all resize-none"
+              className="w-full bg-[var(--ce-surface)] border border-[var(--ce-border)] rounded-lg px-3 py-2 pr-14 text-sm text-[var(--ce-text)] placeholder:text-[var(--ce-text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--ce-focus)] focus:border-[var(--ce-border)] transition-all resize-none"
             />
             {isSupported && voiceAllowed && (
               <button
                 type="button"
                 onClick={handleToggle}
                 aria-label={isListening ? "Stop voice dictation" : "Start voice dictation (uses browser speech service)"}
-                className={`absolute right-2 top-2 p-1 rounded-md transition-all ${
+                className={`absolute right-1 top-1 size-11 grid place-items-center rounded-md transition-all ${
                   isListening
-                    ? "text-red-400 bg-red-500/10 animate-pulse"
-                    : "text-slate-500 hover:text-blue-400 hover:bg-blue-500/10"
+                    ? "text-[var(--ce-danger)] bg-[var(--ce-surface-raised)] "
+                    : "text-[var(--ce-text-muted)] hover:text-[var(--ce-text-muted)] hover:bg-[var(--ce-surface-raised)]"
                 }`}
                 title={
                   isListening ? "Stop dictation" : "Start voice dictation (uses browser speech service)"
@@ -172,7 +175,7 @@ export function NotesPanel() {
             )}
           </div>
           {isSupported && (
-            <p className="text-[11px] text-[#98a69d]">
+            <p className="text-[11px] text-[var(--ce-text-muted)]">
               {voiceAllowed
                 ? "Voice dictation uses your browser speech service when enabled."
                 : "Voice dictation requires a profile with an adult age."}
@@ -180,8 +183,8 @@ export function NotesPanel() {
           )}
 
           {isListening && (
-            <p className="text-[10px] text-red-400 flex items-center gap-1 animate-pulse">
-              <span className="w-1.5 h-1.5 bg-red-400 rounded-full" />
+            <p className="text-[10px] text-[var(--ce-danger)] flex items-center gap-1 ">
+              <span className="w-1.5 h-1.5 bg-[var(--ce-surface-raised)] rounded-full" />
               Listening…
             </p>
           )}
@@ -192,10 +195,10 @@ export function NotesPanel() {
               <button
                 onClick={handleSave}
                 disabled={!currentText.trim()}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                className={`flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                   currentText.trim()
-                    ? "bg-blue-600 text-white hover:bg-blue-500 shadow-md shadow-blue-600/20"
-                    : "bg-slate-800 text-slate-500 cursor-not-allowed"
+                    ? "bg-[var(--ce-surface-raised)] text-[var(--ce-text)] hover:bg-[var(--ce-surface-raised)]  "
+                    : "bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] cursor-not-allowed"
                 }`}
               >
                 <Save size={12} />
@@ -204,13 +207,13 @@ export function NotesPanel() {
             )}
 
             {activeTab === "point" && currentText.trim() && (
-              <span className="text-xs text-blue-400">
+              <span className="text-xs text-[var(--ce-text-muted)]">
                 ✓ Attached to point (saved on point confirm)
               </span>
             )}
 
             {savedFeedback && (
-              <span className="text-xs text-emerald-400 animate-in fade-in duration-300">
+              <span className="text-xs text-[var(--ce-success)]   duration-300">
                 ✓ {savedFeedback}
               </span>
             )}

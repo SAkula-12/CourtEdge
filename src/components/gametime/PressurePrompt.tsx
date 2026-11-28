@@ -8,37 +8,29 @@ const PRESSURE_CONFIG = {
     label: "Break Point",
     description: "Receiver can break serve",
     icon: Zap,
-    gradient: "from-amber-500/20 to-orange-500/20",
-    border: "border-amber-500/40",
-    textColor: "text-amber-400",
-    iconColor: "text-amber-400",
+    textColor: "text-[var(--ce-warning)]",
+    iconColor: "text-[var(--ce-warning)]",
   },
   BREAK_POINT_AGAINST: {
     label: "Break Point Against",
     description: "Opponent can break your serve",
     icon: Shield,
-    gradient: "from-orange-500/20 to-red-500/20",
-    border: "border-orange-500/40",
-    textColor: "text-orange-400",
-    iconColor: "text-orange-400",
+    textColor: "text-[var(--ce-warning)]",
+    iconColor: "text-[var(--ce-warning)]",
   },
   SET_POINT: {
     label: "Set Point",
     description: "This point could decide the set",
     icon: AlertTriangle,
-    gradient: "from-purple-500/20 to-indigo-500/20",
-    border: "border-purple-500/40",
-    textColor: "text-purple-400",
-    iconColor: "text-purple-400",
+    textColor: "text-[var(--ce-warning)]",
+    iconColor: "text-[var(--ce-warning)]",
   },
   MATCH_POINT: {
     label: "Match Point",
     description: "This point could decide the match",
     icon: Trophy,
-    gradient: "from-red-500/20 to-pink-500/20",
-    border: "border-red-500/40",
-    textColor: "text-red-400",
-    iconColor: "text-red-400",
+    textColor: "text-[var(--ce-danger)]",
+    iconColor: "text-[var(--ce-danger)]",
   },
 } as const;
 
@@ -57,11 +49,12 @@ export function PressurePrompt() {
 
   return (
     <div
-      className={`relative bg-gradient-to-r ${config.gradient} border ${config.border} rounded-xl p-3.5 animate-in slide-in-from-top-2 fade-in duration-300`}
+      className="relative border-l-2 border-[var(--ce-warning)] py-2 pl-3 pr-12"
     >
       <button
         onClick={dismiss}
-        className="absolute top-2 right-2 text-slate-500 hover:text-white transition-colors"
+        aria-label="Dismiss pressure prompt"
+        className="absolute top-0 right-0 ce-scoring-tool"
       >
         <X size={14} />
       </button>
@@ -72,19 +65,19 @@ export function PressurePrompt() {
         </div>
         <div className="flex-1 min-w-0">
           <p className={`text-sm font-bold ${config.textColor}`}>{config.label}</p>
-          <p className="text-xs text-slate-400 mt-0.5">{config.description}</p>
+          <p className="text-xs text-[var(--ce-text-muted)] mt-0.5">{config.description}</p>
           <button
             onClick={() => {
               if (!alreadyFlagged) toggleFlag("SYSTEM_DETECTED");
               dismiss();
             }}
-            className={`mt-2 text-xs font-medium px-3 py-1 rounded-lg border transition-all ${
+            className={`mt-2 min-h-11 text-xs font-medium px-3 rounded-lg border transition-all ${
               alreadyFlagged
-                ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400"
-                : "bg-white/5 border-slate-600 text-slate-300 hover:bg-white/10 hover:border-slate-500"
+                ? "bg-[var(--ce-surface-raised)] border-[var(--ce-border)] text-[var(--ce-success)]"
+                : "bg-white/5 border-[var(--ce-border)] text-[var(--ce-text-muted)] hover:bg-white/10 hover:border-[var(--ce-border)]"
             }`}
           >
-            {alreadyFlagged ? "✓ Flagged" : "⚑ Auto-flag as Critical"}
+            {alreadyFlagged ? "Flagged" : "Flag pressure point"}
           </button>
         </div>
       </div>

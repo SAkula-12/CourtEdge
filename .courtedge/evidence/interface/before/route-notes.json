@@ -1,0 +1,326 @@
+[
+  {
+    "name": "home",
+    "w": 390,
+    "href": "/",
+    "h": [
+      "CourtEdge",
+      "Match control",
+      "Start a match"
+    ],
+    "buttons": [],
+    "width": 390,
+    "body": "PLAYER WORKSPACE\n\nMatch control\n\nRecord matches, review local history, and manage player information.\n\nLIVE SCORING\n\nStart a match\n\nSet match details, score points, and keep an undoable local record.\n\nOpen GameTime\n\nPlayer profile\n\nLocal player settings\n\nMy Tennis\n\nAnalytics coming later\n\nLocal match storage\n\nMatch data is stored on this device. Cloud backup and cross-device synchronization are not currently available."
+  },
+  {
+    "name": "setup",
+    "w": 390,
+    "href": "/gametime",
+    "h": [
+      "CourtEdge",
+      "New Match"
+    ],
+    "buttons": [
+      "1 Set",
+      "Best of 3",
+      "Best of 5",
+      "Other",
+      "hard",
+      "clay",
+      "grass",
+      "Other",
+      "You",
+      "Opponent",
+      "Show Advanced Scoring RulesOptional",
+      "Start Match"
+    ],
+    "width": 390,
+    "body": "GAMETIME\n\nNew Match\n\nSet match details before scoring.\n\nYOUR NAME\nOPPONENT\n\nMATCH FORMAT\n\n1 Set\nBest of 3\nBest of 5\nOther\n\nSURFACE\n\nHard\nClay\nGrass\nOther\n\nFIRST SERVER\n\nYou\nOpponent\nShow Advanced Scoring Rules\nOptional\nStart Match"
+  },
+  {
+    "name": "onboarding",
+    "w": 390,
+    "href": "/profile",
+    "h": [
+      "CourtEdge",
+      "Welcome to CourtEdge",
+      "Set Up Your Profile"
+    ],
+    "buttons": [
+      "Get Started",
+      "Cancel",
+      "Next"
+    ],
+    "width": 390,
+    "body": "Welcome to CourtEdge\n\nSet up the local player profile used to identify matches and player preferences on this device.\n\nGet Started\nSet Up Your Profile\nPersonal\nPlayer\nGoals\nWeaknesses\nFull Name *\nAge *\n\nWe ask for your age to find the best tournaments for your specific age division (e.g., U14, U16, U18, or Adult leagues) and provide relevant development benchmarks.\n\nUTR (optional)\n\nJunior Player Detected\n\nYour profile stays on this device. Location, profile sharing, and verified guardian approva"
+  },
+  {
+    "name": "parent",
+    "w": 390,
+    "href": "/parent-approval",
+    "h": [
+      "CourtEdge",
+      "Parent or guardian approval"
+    ],
+    "buttons": [],
+    "width": 390,
+    "body": "Parent or guardian approval\n\nVerified approval is unavailable. Junior profiles can still be used on this device, with location and profile sharing disabled.\n\nReturn to profile"
+  },
+  {
+    "name": "claim",
+    "w": 390,
+    "href": "/claim-match",
+    "h": [
+      "CourtEdge",
+      "Claim Match"
+    ],
+    "buttons": [],
+    "width": 390,
+    "body": "Claim Match\n\nThere is currently no account transfer service.\n\nOpen GameTime"
+  },
+  {
+    "name": "history",
+    "w": 390,
+    "href": "/data",
+    "h": [
+      "CourtEdge",
+      "My Tennis"
+    ],
+    "buttons": [],
+    "width": 390,
+    "body": "PHASE 2\n\nMy Tennis\n\nMatch analytics and history remain intentionally unavailable until the dedicated phase is approved."
+  },
+  {
+    "name": "learn",
+    "w": 390,
+    "href": "/learn",
+    "h": [
+      "CourtEdge",
+      "Learn"
+    ],
+    "buttons": [],
+    "width": 390,
+    "body": "PHASE 3\n\nLearn\n\nLessons, drills, and coaching remain intentionally unavailable until the dedicated phase is approved."
+  },
+  {
+    "name": "match",
+    "w": 390,
+    "href": "/dashboard/match/preview",
+    "h": [
+      "CourtEdge",
+      "Match Dashboard"
+    ],
+    "buttons": [],
+    "width": 390,
+    "body": "Match Dashboard\n\nLive match data is unavailable on this dashboard.\n\nOpen GameTime"
+  },
+  {
+    "name": "spectator",
+    "w": 390,
+    "href": "/live-view/preview",
+    "h": [
+      "CourtEdge",
+      "Live spectator view"
+    ],
+    "buttons": [],
+    "width": 390,
+    "body": "Live spectator view\n\nLive match links are unavailable. You can record a match in Gametime on this device.\n\nOpen Gametime"
+  },
+  {
+    "name": "remote",
+    "w": 390,
+    "href": "/live-score/preview",
+    "h": [
+      "CourtEdge",
+      "Live co-scoring"
+    ],
+    "buttons": [],
+    "width": 390,
+    "body": "Live co-scoring\n\nLive match links are unavailable. You can record a match in Gametime on this device.\n\nOpen Gametime"
+  },
+  {
+    "name": "home",
+    "w": 1440,
+    "href": "/",
+    "h": [
+      "CourtEdge",
+      "Match control",
+      "Start a match"
+    ],
+    "buttons": [],
+    "width": 1440,
+    "body": "PLAYER WORKSPACE\n\nMatch control\n\nRecord matches, review local history, and manage player information.\n\nLIVE SCORING\n\nStart a match\n\nSet match details, score points, and keep an undoable local record.\n\nOpen GameTime\n\nPlayer profile\n\nLocal player settings\n\nMy Tennis\n\nAnalytics coming later\n\nLocal match storage\n\nMatch data is stored on this device. Cloud backup and cross-device synchronization are not currently available."
+  },
+  {
+    "name": "setup",
+    "w": 1440,
+    "href": "/gametime",
+    "h": [
+      "CourtEdge",
+      "New Match"
+    ],
+    "buttons": [
+      "1 Set",
+      "Best of 3",
+      "Best of 5",
+      "Other",
+      "hard",
+      "clay",
+      "grass",
+      "Other",
+      "You",
+      "Opponent",
+      "Show Advanced Scoring RulesOptional",
+      "Start Match"
+    ],
+    "width": 1440,
+    "body": "GAMETIME\n\nNew Match\n\nSet match details before scoring.\n\nYOUR NAME\nOPPONENT\n\nMATCH FORMAT\n\n1 Set\nBest of 3\nBest of 5\nOther\n\nSURFACE\n\nHard\nClay\nGrass\nOther\n\nFIRST SERVER\n\nYou\nOpponent\nShow Advanced Scoring Rules\nOptional\nStart Match"
+  },
+  {
+    "name": "onboarding",
+    "w": 1440,
+    "href": "/profile",
+    "h": [
+      "CourtEdge",
+      "Welcome to CourtEdge",
+      "Set Up Your Profile"
+    ],
+    "buttons": [
+      "Get Started",
+      "Cancel",
+      "Next"
+    ],
+    "width": 1440,
+    "body": "Welcome to CourtEdge\n\nSet up the local player profile used to identify matches and player preferences on this device.\n\nGet Started\nSet Up Your Profile\nPersonal\nPlayer\nGoals\nWeaknesses\nFull Name *\nAge *\n\nWe ask for your age to find the best tournaments for your specific age division (e.g., U14, U16, U18, or Adult leagues) and provide relevant development benchmarks.\n\nUTR (optional)\n\nJunior Player Detected\n\nYour profile stays on this device. Location, profile sharing, and verified guardian approva"
+  },
+  {
+    "name": "parent",
+    "w": 1440,
+    "href": "/parent-approval",
+    "h": [
+      "CourtEdge",
+      "Parent or guardian approval"
+    ],
+    "buttons": [],
+    "width": 1425,
+    "body": "Parent or guardian approval\n\nVerified approval is unavailable. Junior profiles can still be used on this device, with location and profile sharing disabled.\n\nReturn to profile"
+  },
+  {
+    "name": "claim",
+    "w": 1440,
+    "href": "/claim-match",
+    "h": [
+      "CourtEdge",
+      "Claim Match"
+    ],
+    "buttons": [],
+    "width": 1425,
+    "body": "Claim Match\n\nThere is currently no account transfer service.\n\nOpen GameTime"
+  },
+  {
+    "name": "history",
+    "w": 1440,
+    "href": "/data",
+    "h": [
+      "CourtEdge",
+      "My Tennis"
+    ],
+    "buttons": [],
+    "width": 1440,
+    "body": "PHASE 2\n\nMy Tennis\n\nMatch analytics and history remain intentionally unavailable until the dedicated phase is approved."
+  },
+  {
+    "name": "learn",
+    "w": 1440,
+    "href": "/learn",
+    "h": [
+      "CourtEdge",
+      "Learn"
+    ],
+    "buttons": [],
+    "width": 1440,
+    "body": "PHASE 3\n\nLearn\n\nLessons, drills, and coaching remain intentionally unavailable until the dedicated phase is approved."
+  },
+  {
+    "name": "match",
+    "w": 1440,
+    "href": "/dashboard/match/preview",
+    "h": [
+      "CourtEdge",
+      "Match Dashboard"
+    ],
+    "buttons": [],
+    "width": 1425,
+    "body": "Match Dashboard\n\nLive match data is unavailable on this dashboard.\n\nOpen GameTime"
+  },
+  {
+    "name": "spectator",
+    "w": 1440,
+    "href": "/live-view/preview",
+    "h": [
+      "CourtEdge",
+      "Live spectator view"
+    ],
+    "buttons": [],
+    "width": 1425,
+    "body": "Live spectator view\n\nLive match links are unavailable. You can record a match in Gametime on this device.\n\nOpen Gametime"
+  },
+  {
+    "name": "remote",
+    "w": 1440,
+    "href": "/live-score/preview",
+    "h": [
+      "CourtEdge",
+      "Live co-scoring"
+    ],
+    "buttons": [],
+    "width": 1425,
+    "body": "Live co-scoring\n\nLive match links are unavailable. You can record a match in Gametime on this device.\n\nOpen Gametime"
+  },
+  {
+    "name": "scoring",
+    "w": 390,
+    "href": "/gametime",
+    "h": [
+      "CourtEdge",
+      "Live Scoring",
+      "Play-by-Play Timeline0 Points"
+    ],
+    "buttons": [
+      "Share",
+      "Suspend",
+      "Game Done",
+      "Switch Server(Alex Test serving)",
+      "Alex Test",
+      "Sam Test",
+      "Game Done",
+      "Point, Game & Match Notes",
+      "Play-by-Play Timeline0 PointsLive sports point ticker"
+    ],
+    "width": 390,
+    "body": "Alex Test: 0. Sam Test: 0. Alex Test is serving.\nLive Scoring\nGame Done\nLocal storage\nSETS\nGAMES\nPTS\nAlex Test\n0\n0\n0\nSam Test\n0\n0\n0\nSwitch Server\n(Alex Test serving)\n\nWHO WON THE POINT?\n\nAlex Test\nSam Test\nGame Done\nPOINT, GAME & MATCH NOTES\nPlay-by-Play Timeline\n0 Points\n\nLive sports point ticker\n\nNo points recorded yet. Log a point to start the live ticker."
+  },
+  {
+    "name": "scoring",
+    "w": 1440,
+    "href": "/gametime",
+    "h": [
+      "CourtEdge",
+      "Live Scoring",
+      "Play-by-Play Timeline0 Points"
+    ],
+    "buttons": [
+      "Share",
+      "Suspend",
+      "Game Done",
+      "Switch Server(Alex Test serving)",
+      "Alex Test",
+      "Sam Test",
+      "Game Done",
+      "Point, Game & Match Notes",
+      "Play-by-Play Timeline0 PointsLive sports point ticker"
+    ],
+    "width": 1440,
+    "body": "Alex Test: 0. Sam Test: 0. Alex Test is serving.\nLive Scoring\nShare\nSuspend\nGame Done\nLocal storage\nSETS\nGAMES\nPTS\nAlex Test\n0\n0\n0\nSam Test\n0\n0\n0\nSwitch Server\n(Alex Test serving)\n\nWHO WON THE POINT?\n\nAlex Test\nSam Test\nGame Done\nPOINT, GAME & MATCH NOTES\nPlay-by-Play Timeline\n0 Points\n\nLive sports point ticker\n\nNo points recorded yet. Log a point to start the live ticker."
+  }
+]

@@ -1,0 +1,88 @@
+[
+  {
+    "name": "scoring",
+    "w": 390,
+    "href": "/gametime",
+    "h": [
+      "CourtEdge",
+      "Live Scoring",
+      "Play-by-Play Timeline0 Points"
+    ],
+    "buttons": [
+      "Share",
+      "Suspend",
+      "Game Done",
+      "Switch Server(Alex Test serving)",
+      "Alex Test",
+      "Sam Test",
+      "Game Done",
+      "Point, Game & Match Notes",
+      "Play-by-Play Timeline0 PointsLive sports point ticker"
+    ],
+    "width": 390,
+    "body": "Alex Test: 0. Sam Test: 0. Alex Test is serving.\nLive Scoring\nGame Done\nLocal storage\nSETS\nGAMES\nPTS\nAlex Test\n0\n0\n0\nSam Test\n0\n0\n0\nSwitch Server\n(Alex Test serving)\n\nWHO WON THE POINT?\n\nAlex Test\nSam Test\nGame Done\nPOINT, GAME & MATCH NOTES\nPlay-by-Play Timeline\n0 Points\n\nLive sports point ticker\n\nNo points recorded yet. Log a point to start the live ticker."
+  },
+  {
+    "name": "scoring",
+    "w": 1440,
+    "href": "/gametime",
+    "h": [
+      "CourtEdge",
+      "Live Scoring",
+      "Play-by-Play Timeline0 Points"
+    ],
+    "buttons": [
+      "Share",
+      "Suspend",
+      "Game Done",
+      "Switch Server(Alex Test serving)",
+      "Alex Test",
+      "Sam Test",
+      "Game Done",
+      "Point, Game & Match Notes",
+      "Play-by-Play Timeline0 PointsLive sports point ticker"
+    ],
+    "width": 1440,
+    "body": "Alex Test: 0. Sam Test: 0. Alex Test is serving.\nLive Scoring\nShare\nSuspend\nGame Done\nLocal storage\nSETS\nGAMES\nPTS\nAlex Test\n0\n0\n0\nSam Test\n0\n0\n0\nSwitch Server\n(Alex Test serving)\n\nWHO WON THE POINT?\n\nAlex Test\nSam Test\nGame Done\nPOINT, GAME & MATCH NOTES\nPlay-by-Play Timeline\n0 Points\n\nLive sports point ticker\n\nNo points recorded yet. Log a point to start the live ticker."
+  },
+  {
+    "name": "profile",
+    "w": 390,
+    "href": "/profile",
+    "h": [
+      "CourtEdge",
+      "Alex Test",
+      "Tennis Attributes",
+      "Active Goals",
+      "Areas of Focus",
+      "Privacy & Safety"
+    ],
+    "buttons": [
+      "Edit Profile",
+      "Reset Profile",
+      "Delete Local Data"
+    ],
+    "width": 390,
+    "body": "AT\nAlex Test\nEdit Profile\nTennis Attributes\n\nDOMINANT HAND\n\nRight-Handed\n\nBH\n\nBACKHAND\n\nTwo-Handed\n\nEXPERIENCE\n\nNot set\n\nPLAY STYLE\n\nNot set\n\nActive Goals\n\nPRIMARY GOAL\n\nImprove match play\n\nJust getting started — play matches and track progress to advance\n\nAreas of Focus\n\nNo weaknesses identified yet.\n\nThese areas feed into AI-powered recommendations for drills, lessons, and match analysis focus points.\n\nPrivacy & Safety\nAdult Player\n\nNo parental consent required. You have full control over your"
+  },
+  {
+    "name": "profile",
+    "w": 1440,
+    "href": "/profile",
+    "h": [
+      "CourtEdge",
+      "Alex Test",
+      "Tennis Attributes",
+      "Active Goals",
+      "Areas of Focus",
+      "Privacy & Safety"
+    ],
+    "buttons": [
+      "Edit Profile",
+      "Reset Profile",
+      "Delete Local Data"
+    ],
+    "width": 1440,
+    "body": "AT\nAlex Test\nEdit Profile\nTennis Attributes\n\nDOMINANT HAND\n\nRight-Handed\n\nBH\n\nBACKHAND\n\nTwo-Handed\n\nEXPERIENCE\n\nNot set\n\nPLAY STYLE\n\nNot set\n\nActive Goals\n\nPRIMARY GOAL\n\nImprove match play\n\nJust getting started — play matches and track progress to advance\n\nAreas of Focus\n\nNo weaknesses identified yet.\n\nThese areas feed into AI-powered recommendations for drills, lessons, and match analysis focus points.\n\nPrivacy & Safety\nAdult Player\n\nNo parental consent required. You have full control over your"
+  }
+]

@@ -18,7 +18,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body className={`${inter.className} min-h-screen`} style={{ "--font-inter": inter.style.fontFamily } as React.CSSProperties}>
         <Navigation />
-        <main className="md:ml-64 pb-20 md:pb-0 min-h-screen">
+        <main id="main-content" className="ce-main" tabIndex={-1}>
           {children}
         </main>
       </body>

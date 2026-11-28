@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMatchStore } from "@/stores/matchStore";
 import type { ApprovalRequest } from "@/stores/matchStore";
 import { PointClassification } from "@/models/types";
-import { Undo2, CheckCircle2, Check, X, RotateCcw, Trophy, Save, Mic, MicOff, MessageSquare, PauseCircle, CloudRain, ArrowLeftRight, QrCode, Send, ArrowLeft, Loader2, ShieldAlert, AlertCircle } from "lucide-react";
+import { Undo2, CheckCircle2, Check, X, RotateCcw, Save, Mic, MicOff, MessageSquare, PauseCircle, CloudRain, ArrowLeftRight, Send, ArrowLeft, Loader2, ShieldAlert, AlertCircle } from "lucide-react";
 import { CriticalPointFlags } from "./CriticalPointFlags";
 import { PressurePrompt } from "./PressurePrompt";
 import { NotesPanel } from "./NotesPanel";
@@ -13,7 +13,6 @@ import { SyncIndicator } from "./SyncIndicator";
 import { FlaggedPointsSummary } from "./FlaggedPointsSummary";
 import { NotesLog } from "./NotesLog";
 import { FinishMatchModal } from "./FinishMatchModal";
-import { MatchShareModal } from "@/components/share/MatchShareModal";
 import { GuestMatchTransferUI } from "./GuestMatchTransferUI";
 import { PlayByPlayTimeline } from "./PlayByPlayTimeline";
 import { triggerHaptic } from "@/lib/haptics";
@@ -269,14 +268,14 @@ export function PointNoteInput() {
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
+      <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-[var(--ce-text-muted)]">
         <span className="flex items-center gap-1.5">
-          <MessageSquare size={13} className="text-blue-400" />
+          <MessageSquare size={13} className="text-[var(--ce-text-muted)]" />
           Point Note
         </span>
         {isListening && (
-          <span className="flex items-center gap-1.5 text-red-400 font-medium normal-case animate-pulse text-[11px]">
-            <span className="w-1.5 h-1.5 bg-red-400 rounded-full" />
+          <span className="flex items-center gap-1.5 text-[var(--ce-danger)] font-medium normal-case  text-[11px]">
+            <span className="w-1.5 h-1.5 bg-[var(--ce-surface-raised)] rounded-full" />
             Mic listening…
           </span>
         )}
@@ -289,7 +288,7 @@ export function PointNoteInput() {
             key={tag}
             type="button"
             onClick={() => handleTagClick(tag)}
-            className="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 hover:border-slate-600 transition-all shrink-0 active:scale-95 shadow-sm"
+            className="px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] hover:text-[var(--ce-text)] border border-[var(--ce-border)] hover:border-[var(--ce-border)] transition-all shrink-0  "
           >
             {tag}
           </button>
@@ -299,12 +298,13 @@ export function PointNoteInput() {
       {/* Specification 2: Unified Note Textarea with Focus Protection */}
       <div className="relative">
         <textarea
+          aria-label="Point note"
           value={pendingPointNote}
           onChange={handleTextChange}
           onFocus={handleFocus}
           placeholder="Add point note or tap quick tags above…"
           rows={2}
-          className="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 pr-11 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all resize-none shadow-inner"
+          className="w-full bg-[var(--ce-surface)] border border-[var(--ce-border)] rounded-md px-3.5 py-2.5 pr-14 text-sm text-[var(--ce-text)] placeholder:text-[var(--ce-text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--ce-focus)] focus:border-[var(--ce-border)] transition-all resize-none "
         />
 
         {isSupported && voiceAllowed && (
@@ -312,10 +312,10 @@ export function PointNoteInput() {
             type="button"
             onClick={toggleListening}
             aria-label={isListening ? "Stop voice dictation" : "Start voice dictation (uses browser speech service)"}
-            className={`absolute right-2.5 top-2.5 p-1.5 rounded-lg transition-all ${
+            className={`absolute right-1 top-1 grid size-11 place-items-center rounded-lg transition-all ${
               isListening
-                ? "text-red-400 bg-red-500/10 border border-red-500/30 animate-pulse shadow-sm shadow-red-500/20"
-                : "text-slate-400 hover:text-blue-400 hover:bg-slate-800"
+                ? "text-[var(--ce-danger)] bg-[var(--ce-surface-raised)] border border-[var(--ce-border)]   "
+                : "text-[var(--ce-text-muted)] hover:text-[var(--ce-text-muted)] hover:bg-[var(--ce-surface-raised)]"
             }`}
             title={isListening ? "Stop listening" : "Start voice dictation (uses browser speech service)"}
           >
@@ -324,7 +324,7 @@ export function PointNoteInput() {
         )}
       </div>
       {isSupported && (
-        <p className="text-[11px] text-[#98a69d]">
+        <p className="text-[11px] text-[var(--ce-text-muted)]">
           {voiceAllowed
             ? "Voice dictation uses your browser speech service when enabled."
             : "Voice dictation requires a profile with an adult age."}
@@ -332,12 +332,12 @@ export function PointNoteInput() {
       )}
 
       {isListening && (
-        <div className="flex items-center justify-between text-[11px] text-slate-400">
-          <span className="flex items-center gap-1.5 text-red-400">
-            <span className="w-1.5 h-1.5 bg-red-400 rounded-full animate-ping" />
-            Listening… {interimText && <span className="text-slate-300 italic font-mono">&quot;{interimText}&quot;</span>}
+        <div className="flex items-center justify-between text-[11px] text-[var(--ce-text-muted)]">
+          <span className="flex items-center gap-1.5 text-[var(--ce-danger)]">
+            <span className="w-1.5 h-1.5 bg-[var(--ce-surface-raised)] rounded-full " />
+            Listening… {interimText && <span className="text-[var(--ce-text-muted)] italic font-mono">&quot;{interimText}&quot;</span>}
           </span>
-          <span className="text-[10px] text-slate-500">Tap mic to stop</span>
+          <span className="text-[10px] text-[var(--ce-text-muted)]">Tap mic to stop</span>
         </div>
       )}
     </div>
@@ -347,25 +347,25 @@ export function PointNoteInput() {
 /* ---------- Unified classification options (same for both players) ---------- */
 
 const CLASSIFICATIONS = [
-  { value: PointClassification.ACE,            label: "Ace",            color: "bg-[#285d43]", hoverColor: "hover:bg-[#326b4e]" },
-  { value: PointClassification.WINNER,         label: "Winner",         color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
-  { value: PointClassification.FORCED_ERROR,   label: "Forced Error",   color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
-  { value: PointClassification.UNFORCED_ERROR, label: "Unforced Error", color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
+  { value: PointClassification.ACE,            label: "Ace" },
+  { value: PointClassification.WINNER,         label: "Winner" },
+  { value: PointClassification.FORCED_ERROR,   label: "Forced Error" },
+  { value: PointClassification.UNFORCED_ERROR, label: "Unforced Error" },
 ];
 
 
 /* ---------- Shot types for the Winner follow-up ---------- */
 
 const SHOT_TYPES = [
-  { value: "FOREHAND",        label: "Forehand",        color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
-  { value: "BACKHAND",        label: "Backhand",        color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
-  { value: "FOREHAND_SLICE",  label: "Forehand Slice",  color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
-  { value: "BACKHAND_SLICE",  label: "Backhand Slice",  color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
-  { value: "FOREHAND_VOLLEY", label: "Forehand Volley", color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
-  { value: "BACKHAND_VOLLEY", label: "Backhand Volley", color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
-  { value: "OVERHEAD",        label: "Overhead",        color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
-  { value: "DROP_SHOT",       label: "Drop Shot",       color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
-  { value: "LOB",             label: "Lob",             color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
+  { value: "FOREHAND",        label: "Forehand" },
+  { value: "BACKHAND",        label: "Backhand" },
+  { value: "FOREHAND_SLICE",  label: "Forehand Slice" },
+  { value: "BACKHAND_SLICE",  label: "Backhand Slice" },
+  { value: "FOREHAND_VOLLEY", label: "Forehand Volley" },
+  { value: "BACKHAND_VOLLEY", label: "Backhand Volley" },
+  { value: "OVERHEAD",        label: "Overhead" },
+  { value: "DROP_SHOT",       label: "Drop Shot" },
+  { value: "LOB",             label: "Lob" },
 ];
 
 /* ---------- Score Display ---------- */
@@ -379,40 +379,31 @@ export function ScoreDisplay() {
   const opponentLabel = setup?.opponentName || "Opponent";
 
   return (
-    <div className="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
-      {/* Header row */}
-      <div className="grid grid-cols-[1fr_60px_60px_60px] gap-2 items-center text-center px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-800">
-        <span className="text-left"></span>
-        <span>Sets</span>
-        <span>Games</span>
-        <span>Pts</span>
-      </div>
-
-      {/* Player row */}
-      <div className="grid grid-cols-[1fr_60px_60px_60px] gap-2 items-center text-center px-5 py-4 border-b border-slate-800/50">
-        <div className="text-left flex items-center gap-2 min-w-0">
-          <span className="font-bold text-white text-lg truncate">{playerLabel}</span>
-          {score.currentServer === "PLAYER" && (
-            <span className="shrink-0 w-2 h-2 bg-yellow-400 rounded-full" title="Serving" />
-          )}
-        </div>
-        <span className="text-xl font-bold text-blue-400">{score.playerSets}</span>
-        <span className="text-xl font-bold text-white">{score.playerGames}</span>
-        <span className="text-2xl font-black text-emerald-400">{getPointLabel("PLAYER")}</span>
-      </div>
-
-      {/* Opponent row */}
-      <div className="grid grid-cols-[1fr_60px_60px_60px] gap-2 items-center text-center px-5 py-4">
-        <div className="text-left flex items-center gap-2 min-w-0">
-          <span className="font-bold text-white text-lg truncate">{opponentLabel}</span>
-          {score.currentServer === "OPPONENT" && (
-            <span className="shrink-0 w-2 h-2 bg-yellow-400 rounded-full" title="Serving" />
-          )}
-        </div>
-        <span className="text-xl font-bold text-blue-400">{score.opponentSets}</span>
-        <span className="text-xl font-bold text-white">{score.opponentGames}</span>
-        <span className="text-2xl font-black text-emerald-400">{getPointLabel("OPPONENT")}</span>
-      </div>
+    <div className="ce-scoreboard">
+      <table>
+        <caption className="sr-only">Current match score</caption>
+        <thead>
+          <tr><th scope="col">Player</th><th scope="col">Sets</th><th scope="col">Games</th><th scope="col">Points</th></tr>
+        </thead>
+        <tbody>
+          {([
+            ["PLAYER", playerLabel, score.playerSets, score.playerGames],
+            ["OPPONENT", opponentLabel, score.opponentSets, score.opponentGames],
+          ] as const).map(([side, name, sets, games]) => (
+            <tr key={side}>
+              <th scope="row">
+                <span className="ce-score-name" title={name}>{name}</span>
+                <span className="ce-serve" aria-hidden={score.currentServer !== side}>
+                  {score.currentServer === side && <><span /> Serving</>}
+                </span>
+              </th>
+              <td>{sets}</td>
+              <td>{games}</td>
+              <td className="ce-score-points">{getPointLabel(side)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -427,19 +418,19 @@ function ChangeEndsBanner() {
   if (!showChangeEnds) return null;
 
   return (
-    <div className="relative mt-3 flex items-center gap-3 p-3.5 rounded-xl bg-gradient-to-r from-orange-500/20 to-amber-500/20 border border-orange-500/40 animate-in fade-in slide-in-from-top-2 duration-300">
-      <div className="shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-orange-500/30">
-        <RotateCcw size={18} className="text-orange-300 animate-spin" style={{ animationDuration: '3s' }} />
+    <div className="relative mt-3 flex items-center gap-3 p-3.5 rounded-md    border border-[var(--ce-border)]    duration-300">
+      <div className="shrink-0 flex items-center justify-center w-10 h-10 rounded-full bg-[var(--ce-surface-raised)]">
+        <RotateCcw size={18} className="text-[var(--ce-warning)] animate-spin" style={{ animationDuration: '3s' }} />
       </div>
       <div className="flex-1">
-        <div className="text-sm font-bold text-orange-300 uppercase tracking-wider">Change Ends</div>
-        <div className="text-xs text-orange-400/80 mt-0.5">
+        <div className="text-sm font-bold text-[var(--ce-warning)] uppercase tracking-wider">Change Ends</div>
+        <div className="text-xs text-[var(--ce-warning)] mt-0.5">
           {changeEndsReason || "Players switch sides of the court"}
         </div>
       </div>
       <button
         onClick={dismissChangeEnds}
-        className="shrink-0 p-1.5 rounded-lg hover:bg-orange-500/20 text-orange-400 transition-colors"
+        className="shrink-0 p-1.5 rounded-lg hover:bg-[var(--ce-surface-raised)] text-[var(--ce-warning)] transition-colors"
         title="Dismiss"
       >
         <X size={16} />
@@ -462,12 +453,12 @@ function ManualSwitchButton() {
   return (
     <button
       onClick={() => { triggerHaptic(40); switchServer(); }}
-      className="mt-3 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-slate-700 text-slate-400 hover:text-white text-xs font-semibold transition-all active:scale-[0.98] shadow-sm"
+      className="mt-3 min-h-11 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-md bg-[var(--ce-surface)] border border-[var(--ce-border)] hover:border-[var(--ce-border)] text-[var(--ce-text-muted)] hover:text-[var(--ce-text)] text-xs font-semibold transition-all  "
       title="Manually switch who is serving"
     >
-      <ArrowLeftRight size={14} className="text-amber-400" />
+      <ArrowLeftRight size={14} className="text-[var(--ce-warning)]" />
       <span>Switch Server</span>
-      <span className="text-slate-500 font-normal">({serverName} serving)</span>
+      <span className="text-[var(--ce-text-muted)] font-normal">({serverName} serving)</span>
     </button>
   );
 }
@@ -497,8 +488,8 @@ export function CourtSideIndicator() {
         <span className="font-semibold uppercase tracking-wider">{courtSide}</span>
         <span className="opacity-60">Court</span>
       </div>
-      <span className="text-slate-600">•</span>
-      <span className="text-slate-500">
+      <span className="text-[var(--ce-text-muted)]">•</span>
+      <span className="text-[var(--ce-text-muted)]">
         {serverName} serving
       </span>
     </div>
@@ -513,7 +504,7 @@ export function TiebreakBadge() {
 
   if (score.isMatchTiebreak) {
     return (
-      <span className="text-xs font-bold uppercase tracking-wider text-rose-400 bg-rose-400/10 px-3 py-1 rounded-full border border-rose-400/20 animate-pulse">
+      <span className="text-xs font-bold uppercase tracking-wider text-[var(--ce-danger)] bg-[var(--ce-surface-raised)] px-3 py-1 rounded-full border border-[var(--ce-border)] ">
         Match Tiebreak — First to {target}
       </span>
     );
@@ -521,7 +512,7 @@ export function TiebreakBadge() {
 
   if (score.isTiebreak) {
     return (
-      <span className="text-xs font-bold uppercase tracking-wider text-amber-400 bg-amber-400/10 px-3 py-1 rounded-full border border-amber-400/20">
+      <span className="text-xs font-bold uppercase tracking-wider text-[var(--ce-warning)] bg-[var(--ce-surface-raised)] px-3 py-1 rounded-full border border-[var(--ce-border)]">
         Tiebreak — First to {target}
       </span>
     );
@@ -532,9 +523,42 @@ export function TiebreakBadge() {
 
 /* ---------- Interactive Decision Modals for Tiebreaks ---------- */
 
+function ScoringDialog({
+  titleId, onDismiss, children,
+}: { titleId: string; onDismiss?: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    const opener = document.activeElement;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      else document.querySelector<HTMLElement>(".ce-courtside h1")?.focus();
+    };
+  }, []);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    const cancel = (event: Event) => {
+      event.preventDefault();
+      onDismiss?.();
+    };
+    dialog?.addEventListener("cancel", cancel);
+    return () => dialog?.removeEventListener("cancel", cancel);
+  }, [onDismiss]);
+
+  return (
+    <dialog ref={ref} className="ce-dialog" aria-labelledby={titleId}>
+      {children}
+    </dialog>
+  );
+}
+
 function DecisionModal() {
   const pendingDecision = useMatchStore((s) => s.pendingDecision);
   const score = useMatchStore((s) => s.score);
+  const writeError = useMatchStore((s) => s.writeError);
   const resolveSetTiebreakDecision = useMatchStore((s) => s.resolveSetTiebreakDecision);
   const resolveMatchTiebreakDecision = useMatchStore((s) => s.resolveMatchTiebreakDecision);
 
@@ -547,15 +571,10 @@ function DecisionModal() {
 
   if (pendingDecision === 'SET_TIEBREAK') {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-        <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 p-6 text-center">
-          <div className="mx-auto w-12 h-12 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center mb-4 text-amber-400">
-            <Trophy size={24} />
-          </div>
-
-          <h3 className="text-xl font-bold text-white mb-2">Set Tiebreak Decision</h3>
-          <p className="text-slate-300 text-sm mb-6">
-            Games are tied at <span className="text-amber-400 font-bold">{score.playerGames}–{score.opponentGames}</span>. Play a tiebreak or continue (Win by 2)?
+      <ScoringDialog titleId="tiebreak-title">
+          <h2 id="tiebreak-title">Set Tiebreak Decision</h2>
+          <p className="text-[var(--ce-text-muted)] text-sm mb-6">
+            Games are tied at <span className="text-[var(--ce-warning)] font-bold">{score.playerGames}–{score.opponentGames}</span>. Play a tiebreak or continue (Win by 2)?
           </p>
 
           {step === 'CHOICE' ? (
@@ -566,7 +585,7 @@ function DecisionModal() {
                   setCustomPoints(7);
                   setStep('POINTS');
                 }}
-                className="w-full py-3.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg shadow-amber-600/20 active:scale-95 transition-all"
+                className="ce-secondary ce-action w-full"
               >
                 Play Tiebreak
               </button>
@@ -575,31 +594,32 @@ function DecisionModal() {
                   triggerHaptic(40);
                   resolveSetTiebreakDecision(false).catch(handleReportedWriteError);
                 }}
-                className="w-full py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700 active:scale-95 transition-all"
+                className="ce-secondary ce-action w-full"
               >
                 Continue (Win by 2)
               </button>
             </div>
           ) : (
-            <div className="space-y-4 text-left animate-in fade-in duration-200">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <div className="space-y-4 text-left   duration-200">
+              <label htmlFor="tiebreak-points" className="block text-sm font-medium ce-muted">
                 Play to how many points?
               </label>
               <div className="flex items-center gap-3">
                 <input
+                  id="tiebreak-points"
                   type="number"
                   min={1}
                   max={99}
                   value={customPoints}
                   onChange={(e) => setCustomPoints(Math.max(1, parseInt(e.target.value, 10) || 7))}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white text-lg font-bold text-center focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  className="ce-field text-center tabular-nums"
                 />
               </div>
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setStep('CHOICE')}
-                  className="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm border border-slate-700"
+                  className="ce-secondary ce-action flex-1"
                 >
                   Back
                 </button>
@@ -609,29 +629,24 @@ function DecisionModal() {
                     triggerHaptic(60);
                     resolveSetTiebreakDecision(true, customPoints).catch(handleReportedWriteError);
                   }}
-                  className="flex-[2] py-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg shadow-amber-600/20 active:scale-95 transition-all"
+                  className="ce-primary ce-action flex-[2]"
                 >
                   Start Tiebreak ({customPoints} pts)
                 </button>
               </div>
             </div>
           )}
-        </div>
-      </div>
+          {writeError && <p role="alert" className="text-[var(--ce-danger)]">{writeError}</p>}
+      </ScoringDialog>
     );
   }
 
   if (pendingDecision === 'MATCH_TIEBREAK') {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-        <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 p-6 text-center">
-          <div className="mx-auto w-12 h-12 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center mb-4 text-rose-400">
-            <Trophy size={24} />
-          </div>
-
-          <h3 className="text-xl font-bold text-white mb-2">Final Set Decision</h3>
-          <p className="text-slate-300 text-sm mb-6">
-            Sets are tied at <span className="text-rose-400 font-bold">{score.playerSets}–{score.opponentSets}</span>. Play a full set or a Match Tiebreak?
+      <ScoringDialog titleId="tiebreak-title">
+          <h2 id="tiebreak-title">Final Set Decision</h2>
+          <p className="text-[var(--ce-text-muted)] text-sm mb-6">
+            Sets are tied at <span className="text-[var(--ce-danger)] font-bold">{score.playerSets}–{score.opponentSets}</span>. Play a full set or a Match Tiebreak?
           </p>
 
           {step === 'CHOICE' ? (
@@ -642,7 +657,7 @@ function DecisionModal() {
                   setCustomPoints(10);
                   setStep('POINTS');
                 }}
-                className="w-full py-3.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-600/20 active:scale-95 transition-all"
+                className="ce-secondary ce-action w-full"
               >
                 Match Tiebreak
               </button>
@@ -651,31 +666,32 @@ function DecisionModal() {
                   triggerHaptic(40);
                   resolveMatchTiebreakDecision(false).catch(handleReportedWriteError);
                 }}
-                className="w-full py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700 active:scale-95 transition-all"
+                className="ce-secondary ce-action w-full"
               >
                 Play Full Set
               </button>
             </div>
           ) : (
-            <div className="space-y-4 text-left animate-in fade-in duration-200">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <div className="space-y-4 text-left   duration-200">
+              <label htmlFor="tiebreak-points" className="block text-sm font-medium ce-muted">
                 Play to how many points?
               </label>
               <div className="flex items-center gap-3">
                 <input
+                  id="tiebreak-points"
                   type="number"
                   min={1}
                   max={99}
                   value={customPoints}
                   onChange={(e) => setCustomPoints(Math.max(1, parseInt(e.target.value, 10) || 10))}
-                  className="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white text-lg font-bold text-center focus:outline-none focus:ring-2 focus:ring-rose-500"
+                  className="ce-field text-center tabular-nums"
                 />
               </div>
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setStep('CHOICE')}
-                  className="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-sm border border-slate-700"
+                  className="ce-secondary ce-action flex-1"
                 >
                   Back
                 </button>
@@ -685,15 +701,15 @@ function DecisionModal() {
                     triggerHaptic(60);
                     resolveMatchTiebreakDecision(true, customPoints).catch(handleReportedWriteError);
                   }}
-                  className="flex-[2] py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-600/20 active:scale-95 transition-all"
+                  className="ce-primary ce-action flex-[2]"
                 >
                   Start Tiebreak ({customPoints} pts)
                 </button>
               </div>
             </div>
           )}
-        </div>
-      </div>
+          {writeError && <p role="alert" className="text-[var(--ce-danger)]">{writeError}</p>}
+      </ScoringDialog>
     );
   }
 
@@ -712,9 +728,9 @@ function NoAdIndicator() {
   // Only show when at deuce (both >= 3 and equal)
   if (score.playerPoints >= 3 && score.opponentPoints >= 3 && score.playerPoints === score.opponentPoints) {
     return (
-      <div className="mt-2 flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20">
-        <span className="text-xs font-bold text-red-400 uppercase tracking-wider">Deciding Point</span>
-        <span className="text-xs text-red-400/60">• No-Ad</span>
+      <div className="mt-2 flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--ce-surface-raised)] border border-[var(--ce-border)]">
+        <span className="text-xs font-bold text-[var(--ce-danger)] uppercase tracking-wider">Deciding Point</span>
+        <span className="text-xs text-[var(--ce-danger)]">• No-Ad</span>
       </div>
     );
   }
@@ -753,19 +769,13 @@ function MatchCompletionModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200"
-      onClick={(e) => { if (e.target === e.currentTarget) handleCloseModal(); }}
-    >
-      <div className="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl shadow-black/50 animate-in zoom-in-95 fade-in slide-in-from-bottom-4 duration-300 overflow-hidden max-h-[90vh] overflow-y-auto">
-        {/* Decorative top gradient bar */}
-        <div className="h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500" />
-
+    <ScoringDialog titleId="match-complete-title" onDismiss={handleCloseModal}>
+      <h2 id="match-complete-title">{showTransferUI ? "Match transfer" : "Match complete"}</h2>
         {showTransferUI ? (
-          <div className="p-6 text-left">
+          <div className="mt-4">
             <button
               onClick={() => { triggerHaptic(); setShowTransferUI(false); }}
-              className="mb-4 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 text-xs font-semibold border border-slate-700 hover:text-white transition-all"
+              className="mb-4 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] text-xs font-semibold border border-[var(--ce-border)] hover:text-[var(--ce-text)] transition-all"
             >
               <ArrowLeft size={14} />
               Back to Match Summary
@@ -773,20 +783,14 @@ function MatchCompletionModal({
             <GuestMatchTransferUI />
           </div>
         ) : (
-          <div className="p-6 text-center">
-            {/* Trophy icon */}
-            <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center mb-5 shadow-lg shadow-amber-500/30">
-              <Trophy size={28} className="text-white" />
-            </div>
-
-            <h2 className="text-xl font-bold text-white mb-1">Match Complete</h2>
-            <p className="text-slate-400 text-sm mb-6">
-              <span className="text-white font-semibold">{winner}</span> wins the match{" "}
-              <span className="text-emerald-400 font-bold">{playerSets} – {opponentSets}</span>
+          <div>
+            <p className="text-[var(--ce-text-muted)] text-sm mb-6">
+              <span className="text-[var(--ce-text)] font-semibold">{winner}</span> wins the match{" "}
+              <span className="text-[var(--ce-success)] font-bold">{playerSets} – {opponentSets}</span>
             </p>
 
             {/* Saved confirmation */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-6">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--ce-surface-raised)] border border-[var(--ce-border)] text-[var(--ce-success)] text-xs font-semibold mb-6">
               <Check size={13} className="shrink-0" />
               <span>All match data has been saved</span>
             </div>
@@ -795,15 +799,15 @@ function MatchCompletionModal({
             <div className="space-y-3">
               <button
                 onClick={() => { triggerHaptic(60); onSave(); }}
-                className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-lg shadow-emerald-600/30 active:scale-95 transition-all"
+                className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-md bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text)] font-bold text-base    transition-all"
               >
                 <Save size={18} />
-                Save & View Recap
+                Done
               </button>
 
               <button
                 onClick={() => { triggerHaptic(); handleCloseModal(); }}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 text-slate-300 text-sm font-medium border border-slate-700 hover:border-slate-600 hover:text-white transition-all"
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] text-sm font-medium border border-[var(--ce-border)] hover:border-[var(--ce-border)] hover:text-[var(--ce-text)] transition-all"
               >
                 <Undo2 size={14} />
                 Return to Match
@@ -811,7 +815,7 @@ function MatchCompletionModal({
 
               <button
                 onClick={() => { triggerHaptic(); setShowTransferUI(true); }}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-sm font-semibold border border-indigo-500/40 hover:border-indigo-500/60 transition-all"
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] text-sm font-semibold border border-[var(--ce-border)] hover:border-[var(--ce-border)] transition-all"
               >
                 <Send size={15} />
                 Match Transfer Availability
@@ -819,8 +823,7 @@ function MatchCompletionModal({
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </ScoringDialog>
   );
 }
 
@@ -851,9 +854,16 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
     setRole(role);
   }, [role, setRole]);
 
+  const previousPhase = useRef(phase);
+  useEffect(() => {
+    if (previousPhase.current !== phase && document.activeElement === document.body && !document.querySelector("dialog[open]")) {
+      document.querySelector<HTMLElement>("[data-score-prompt]")?.focus({ preventScroll: true });
+    }
+    previousPhase.current = phase;
+  }, [phase]);
+
   const [isFinishModalOpen, setIsFinishModalOpen] = useState(false);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
-  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [showSuspendMenu, setShowSuspendMenu] = useState(false);
   const [coScorerConfirmModal, setCoScorerConfirmModal] = useState<{
     type: 'END_MATCH' | 'SUSPEND_MATCH';
@@ -1015,7 +1025,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
   /* ---- Match finished ---- */
   if (phase === "FINISHED") {
     return (
-      <div className="max-w-lg mx-auto p-6 md:p-10 text-center animate-in fade-in">
+      <div className="ce-page ce-courtside">
         {/* Match Completion Modal */}
         <MatchCompletionModal
           isOpen={showCompletionModal}
@@ -1031,17 +1041,17 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
           opponentSets={score.opponentSets}
         />
 
-        <div className="text-6xl mb-4">🏆</div>
-        
+
+
         {/* Saved confirmation badge */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold mb-4">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--ce-surface-raised)] border border-[var(--ce-border)] text-[var(--ce-success)] text-xs font-semibold mb-4">
           <Check size={14} className="shrink-0" />
-          <span>Match data saved to local storage</span>
+          <span>Match saved on this device</span>
         </div>
 
-        <h1 className="text-3xl font-bold mb-2">Match Complete</h1>
-        <p className="text-slate-400 mb-8">
-          <span className="text-white font-semibold">
+        <h1 className="ce-title mb-2" tabIndex={-1}>Match complete</h1>
+        <p className="text-[var(--ce-text-muted)] mb-8">
+          <span className="text-[var(--ce-text)] font-semibold">
             {score.playerSets > score.opponentSets ? playerLabel : opponentLabel}
           </span> wins!{" "}
           {score.playerSets} – {score.opponentSets}
@@ -1060,7 +1070,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
             {/* Full-width Finish Match & Save — opens the completion modal */}
             <button
               onClick={() => { triggerHaptic(60); setShowCompletionModal(true); }}
-              className="w-full flex items-center justify-center gap-2.5 py-4 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base shadow-xl shadow-emerald-600/30 active:scale-95 transition-all"
+              className="w-full flex items-center justify-center gap-2.5 py-4 px-6 rounded-md bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text)] font-bold text-base    transition-all"
             >
               <CheckCircle2 size={20} />
               Finish Match & Save
@@ -1069,7 +1079,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
             {canUndo && (
               <button
                 onClick={() => { triggerHaptic(); undoLastPoint().catch(handleReportedWriteError); }}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm font-medium hover:bg-slate-700 hover:text-white transition-all border border-slate-700"
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] text-sm font-medium hover:bg-[var(--ce-surface-raised)] hover:text-[var(--ce-text)] transition-all border border-[var(--ce-border)]"
               >
                 <Undo2 size={14} />
                 Undo Last Point
@@ -1093,7 +1103,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
 
   /* ---- Live scoring ---- */
   return (
-    <div className="max-w-lg mx-auto p-4 md:p-10">
+    <div className="ce-page ce-courtside">
       <div className="sr-only" role="status" aria-live="polite">
         {score.isDeuce
           ? `Deuce. ${score.advantage ? `${score.advantage === "PLAYER" ? playerLabel : opponentLabel} has advantage` : ""}`
@@ -1115,30 +1125,18 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
         }}
       />
 
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-xl md:text-2xl font-bold">Live Scoring</h1>
-        <div className="flex items-center gap-2">
-          <TiebreakBadge />
+      <header className="ce-scoring-header">
+        <h1 className="ce-title" tabIndex={-1}>Live scoring</h1>
+        <div className="ce-scoring-tools">
 
           {role !== 'OBSERVER' && (
             <>
-              {/* Share QR Code Button */}
-              <button
-                onClick={() => { triggerHaptic(); setIsShareModalOpen(true); }}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 text-xs font-semibold transition-all"
-                title="Share live match"
-              >
-                <QrCode size={13} />
-                <span className="hidden sm:inline">Share</span>
-              </button>
-
-              {/* Suspend Match dropdown */}
               {/* Suspend Match dropdown */}
               <div className="relative">
                 <button
                   onClick={() => { triggerHaptic(); setShowSuspendMenu(!showSuspendMenu); }}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 text-xs font-semibold transition-all"
-                  title="Suspend match (rain delay)"
+                  className="ce-scoring-tool"
+                  aria-expanded={showSuspendMenu} aria-label="Suspend match" title="Suspend match"
                 >
                   <PauseCircle size={13} />
                   <span className="hidden sm:inline">Suspend</span>
@@ -1146,15 +1144,15 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
                 {showSuspendMenu && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setShowSuspendMenu(false)} />
-                    <div className="absolute right-0 top-full mt-1 z-50 w-56 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl shadow-black/40 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="absolute right-0 top-full mt-1 z-50 w-56 bg-[var(--ce-surface-raised)] border border-[var(--ce-border)] rounded-md   overflow-hidden    duration-200">
                       <button
                         onClick={handleSuspendClick}
-                        className="w-full flex items-center gap-3 px-4 py-3 text-sm text-amber-300 hover:bg-amber-500/10 transition-colors text-left"
+                        className="w-full flex items-center gap-3 px-4 py-3 text-sm text-[var(--ce-warning)] hover:bg-[var(--ce-surface-raised)] transition-colors text-left"
                       >
-                        <CloudRain size={16} className="shrink-0 text-amber-400" />
+                        <CloudRain size={16} className="shrink-0 text-[var(--ce-warning)]" />
                         <div>
                           <div className="font-semibold">Suspend Match</div>
-                          <div className="text-[11px] text-slate-400 mt-0.5">Rain delay, break, or pause — resume later</div>
+                          <div className="text-[11px] text-[var(--ce-text-muted)] mt-0.5">Rain delay, break, or pause — resume later</div>
                         </div>
                       </button>
                     </div>
@@ -1164,38 +1162,31 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
 
               <button
                 onClick={() => { triggerHaptic(); handleGameDoneClick(); }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition-all"
+                className="ce-scoring-tool"
                 title="Finish match options"
               >
                 <CheckCircle2 size={13} />
-                <span>Game Done</span>
+                <span>Finish</span>
               </button>
             </>
           )}
           <SyncIndicator />
         </div>
-      </div>
-
-      {/* Split-Screen Match Share Modal */}
-      <MatchShareModal
-        isOpen={isShareModalOpen}
-        onClose={() => setIsShareModalOpen(false)}
-        matchId={matchId || "live_match"}
-      />
+      </header>
 
       {/* Denial Notification Toast */}
       {denialNotice && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] p-4 rounded-2xl bg-rose-950/95 border border-rose-500/50 shadow-2xl shadow-rose-950/50 text-rose-200 flex items-start gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
-          <div className="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center shrink-0 text-rose-400 mt-0.5">
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-[92%] p-4 rounded-md bg-[var(--ce-surface)] border border-[var(--ce-border)]   text-[var(--ce-danger)] flex items-start gap-3    duration-300">
+          <div className="w-8 h-8 rounded-md bg-[var(--ce-surface-raised)] border border-[var(--ce-border)] flex items-center justify-center shrink-0 text-[var(--ce-danger)] mt-0.5">
             <AlertCircle size={18} />
           </div>
           <div className="flex-1 text-xs">
-            <div className="font-bold text-white text-sm mb-0.5">Request Rejected</div>
-            <div className="text-rose-200/90 leading-relaxed">{denialNotice}</div>
+            <div className="font-bold text-[var(--ce-text)] text-sm mb-0.5">Request Rejected</div>
+            <div className="text-[var(--ce-danger)] leading-relaxed">{denialNotice}</div>
           </div>
           <button
             onClick={() => setDenialNotice(null)}
-            className="p-1 rounded-lg text-rose-400 hover:text-white hover:bg-rose-900/50 transition-colors"
+            className="p-1 rounded-lg text-[var(--ce-danger)] hover:text-[var(--ce-text)] hover:bg-[var(--ce-surface)] transition-colors"
             title="Close notification"
           >
             <X size={16} />
@@ -1205,28 +1196,28 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
 
       {/* Co-Scorer Confirmation Modal (Are you sure prompt) */}
       {coScorerConfirmModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="w-full max-w-sm bg-slate-900 border border-slate-700/80 rounded-3xl p-6 text-center shadow-2xl shadow-black/60 animate-in zoom-in-95 duration-200">
-            <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 mb-4 shadow-md shadow-amber-500/5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ce-scrim    duration-200">
+          <div className="w-full max-w-sm bg-[var(--ce-surface)] border border-[var(--ce-border)] rounded-md p-6 text-center     duration-200">
+            <div className="mx-auto w-14 h-14 rounded-md bg-[var(--ce-surface-raised)] border border-[var(--ce-border)] flex items-center justify-center text-[var(--ce-warning)] mb-4  ">
               <ShieldAlert size={28} />
             </div>
-            <div className="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-bold uppercase tracking-wider mb-2">
+            <div className="inline-block px-2.5 py-0.5 rounded-full bg-[var(--ce-surface-raised)] text-[var(--ce-warning)] border border-[var(--ce-border)] text-[10px] font-bold uppercase tracking-wider mb-2">
               Co-Scorer Confirmation
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">{coScorerConfirmModal.title}</h3>
-            <p className="text-xs text-slate-300 leading-relaxed mb-6">
+            <h3 className="text-lg font-bold text-[var(--ce-text)] mb-2">{coScorerConfirmModal.title}</h3>
+            <p className="text-xs text-[var(--ce-text-muted)] leading-relaxed mb-6">
               {coScorerConfirmModal.message}
             </p>
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={() => { triggerHaptic(30); setCoScorerConfirmModal(null); }}
-                className="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-750 text-slate-300 text-xs font-semibold border border-slate-700 active:scale-95 transition-all"
+                className="py-3 px-4 rounded-md bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] text-xs font-semibold border border-[var(--ce-border)]  transition-all"
               >
                 Cancel
               </button>
               <button
                 onClick={() => { triggerHaptic(60); sendApprovalRequest(coScorerConfirmModal.type); }}
-                className="py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-lg shadow-amber-600/30 active:scale-95 transition-all"
+                className="py-3 px-4 rounded-md bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text)] text-xs font-bold    transition-all"
               >
                 Yes, Request
               </button>
@@ -1237,25 +1228,25 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
 
       {/* Co-Scorer Waiting for Primary Approval Spinner Overlay */}
       {waitingForApproval && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="w-full max-w-sm bg-slate-900 border border-indigo-500/40 rounded-3xl p-6 text-center shadow-2xl shadow-indigo-500/10 animate-in zoom-in-95 duration-200">
-            <div className="relative mx-auto w-16 h-16 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-indigo-400 mb-4">
-              <Loader2 size={32} className="animate-spin text-indigo-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ce-scrim    duration-200">
+          <div className="w-full max-w-sm bg-[var(--ce-surface)] border border-[var(--ce-border)] rounded-md p-6 text-center     duration-200">
+            <div className="relative mx-auto w-16 h-16 rounded-md bg-[var(--ce-surface-raised)] border border-[var(--ce-border)] flex items-center justify-center text-[var(--ce-text-muted)] mb-4">
+              <Loader2 size={32} className="animate-spin text-[var(--ce-text-muted)]" />
             </div>
-            <div className="inline-block px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 text-[10px] font-bold uppercase tracking-wider mb-2">
+            <div className="inline-block px-2.5 py-0.5 rounded-full bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] border border-[var(--ce-border)] text-[10px] font-bold uppercase tracking-wider mb-2">
               Awaiting Approval
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">Request Submitted</h3>
-            <p className="text-xs text-slate-300 leading-relaxed mb-6">
+            <h3 className="text-lg font-bold text-[var(--ce-text)] mb-2">Request Submitted</h3>
+            <p className="text-xs text-[var(--ce-text-muted)] leading-relaxed mb-6">
               Waiting for Primary Recorder to approve request to{" "}
-              <span className="font-semibold text-indigo-300">
+              <span className="font-semibold text-[var(--ce-text-muted)]">
                 {waitingForApproval.type === 'END_MATCH' ? 'End the Match' : 'Suspend the Match'}
               </span>
               ...
             </p>
             <button
               onClick={() => { triggerHaptic(40); cancelApprovalRequest(); }}
-              className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 active:scale-95 transition-all"
+              className="w-full py-2.5 px-4 rounded-md bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] text-xs font-semibold border border-[var(--ce-border)]  transition-all"
             >
               Cancel Request
             </button>
@@ -1265,18 +1256,18 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
 
       {/* Primary Recorder Guardrail Approval Modal */}
       {pendingApprovalRequest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="w-full max-w-md bg-slate-900 border border-amber-500/50 rounded-3xl p-6 text-center shadow-2xl shadow-amber-500/15 animate-in zoom-in-95 duration-200">
-            <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4 animate-bounce">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 ce-scrim    duration-200">
+          <div className="w-full max-w-md bg-[var(--ce-surface)] border border-[var(--ce-border)] rounded-md p-6 text-center     duration-200">
+            <div className="mx-auto w-16 h-16 rounded-md bg-[var(--ce-surface-raised)] border border-[var(--ce-border)] flex items-center justify-center text-[var(--ce-warning)] mb-4 ">
               <ShieldAlert size={32} />
             </div>
-            <div className="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-bold uppercase tracking-wider mb-2">
+            <div className="inline-block px-2.5 py-0.5 rounded-full bg-[var(--ce-surface-raised)] text-[var(--ce-warning)] border border-[var(--ce-border)] text-[10px] font-bold uppercase tracking-wider mb-2">
               Co-Scorer Guardrail
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">Action Approval Required</h3>
-            <p className="text-sm text-slate-300 leading-relaxed mb-6">
+            <h3 className="text-lg font-bold text-[var(--ce-text)] mb-2">Action Approval Required</h3>
+            <p className="text-sm text-[var(--ce-text-muted)] leading-relaxed mb-6">
               A Co-Scorer has requested to{" "}
-              <span className="font-bold text-amber-300">
+              <span className="font-bold text-[var(--ce-warning)]">
                 {pendingApprovalRequest.type === 'END_MATCH' ? 'End Match' : 'Suspend Match'}
               </span>
               . Do you approve this action?
@@ -1284,13 +1275,13 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={() => { triggerHaptic(40); handleDeny(); }}
-                className="py-3 px-4 rounded-xl bg-slate-800 hover:bg-rose-950/60 hover:border-rose-500/40 text-rose-300 text-sm font-semibold border border-slate-700 active:scale-95 transition-all"
+                className="py-3 px-4 rounded-md bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface)] hover:border-[var(--ce-border)] text-[var(--ce-danger)] text-sm font-semibold border border-[var(--ce-border)]  transition-all"
               >
                 Deny
               </button>
               <button
                 onClick={() => { triggerHaptic(60); handleApprove(); }}
-                className="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg shadow-emerald-600/30 active:scale-95 transition-all"
+                className="py-3 px-4 rounded-md bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text)] text-sm font-bold    transition-all"
               >
                 Approve
               </button>
@@ -1301,6 +1292,103 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
 
       <ScoreDisplay />
 
+      {/* Step 1: Who won the point? */}
+      <div className="mt-6">
+        {phase === "PLAYING" && (
+          <>
+            <h2 data-score-prompt tabIndex={-1} className="ce-score-prompt">Who won the point?</h2>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => { triggerHaptic(); selectPointWinner("PLAYER"); }}
+                className="ce-point-button"
+              >
+                {playerLabel}
+              </button>
+              <button
+                onClick={() => { triggerHaptic(); selectPointWinner("OPPONENT"); }}
+                className="ce-point-button"
+              >
+                {opponentLabel}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => { triggerHaptic(); undoLastPoint().catch(handleReportedWriteError); }}
+              disabled={!canUndo}
+              className="ce-secondary ce-action mt-2"
+            >
+              <Undo2 size={16} aria-hidden="true" />
+              Undo last point
+            </button>
+          </>
+        )}
+
+        {/* Step 2: How did it end? (same options for both players) */}
+        {phase === "POINT_DETAIL" && pendingPointWinner && (
+          <div className="   duration-200">
+            <div className="flex items-center justify-between mb-4">
+              <p data-score-prompt tabIndex={-1} className="text-sm text-[var(--ce-text-muted)] font-medium">
+                <span className="text-[var(--ce-text)] font-semibold">
+                  {pendingPointWinner === "PLAYER" ? playerLabel : opponentLabel}
+                </span>{" "}
+                won — How did it end?
+              </p>
+              <button onClick={() => { triggerHaptic(); cancelPointDetail(); }} aria-label="Back to point winner" className="ce-scoring-tool">
+                <Undo2 size={18} />
+              </button>
+            </div>
+
+            <details className="ce-point-extras">
+              <summary>Point note and flags</summary>
+              <div className="space-y-3 pb-3"><PointNoteInput /><CriticalPointFlags /></div>
+            </details>
+
+            <div className="grid grid-cols-2 gap-2">
+              {CLASSIFICATIONS.filter(
+                (btn) => pendingPointWinner === score.currentServer || btn.value !== PointClassification.ACE
+              ).map((btn) => (
+                <button
+                  key={btn.value}
+                  onClick={() => { triggerHaptic(); selectClassification(btn.value).catch(handleReportedWriteError); }}
+                  className="ce-secondary px-2 text-sm"
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Step 3: What type of winner? (only shown after selecting "Winner") */}
+        {phase === "SHOT_DETAIL" && (
+          <div className="   duration-200">
+            <div className="flex items-center justify-between mb-4">
+              <p data-score-prompt tabIndex={-1} className="text-sm text-[var(--ce-text-muted)] font-medium">
+                What type of winner?
+              </p>
+              <button onClick={() => { triggerHaptic(); cancelPointDetail(); }} aria-label="Back to point winner" className="ce-scoring-tool">
+                <Undo2 size={18} />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              {SHOT_TYPES.map((btn) => (
+                <button
+                  key={btn.value}
+                  onClick={() => { triggerHaptic(); confirmShotType(btn.value).catch(handleReportedWriteError); }}
+                  className="ce-secondary px-2 text-sm"
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="ce-match-context">
+        <TiebreakBadge />
       {/* Court side indicator (tiebreaks only) */}
       <CourtSideIndicator />
 
@@ -1318,132 +1406,6 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
         <PressurePrompt />
       </div>
 
-      {/* Step 1: Who won the point? */}
-      <div className="mt-6">
-        {phase === "PLAYING" && (
-          <>
-            <p className="ce-kicker mb-4 text-center">Who won the point?</p>
-            <div className="grid grid-cols-2 gap-4">
-              <button
-                onClick={() => { triggerHaptic(); selectPointWinner("PLAYER"); }}
-                className="ce-primary py-6 text-lg"
-              >
-                {playerLabel}
-              </button>
-              <button
-                onClick={() => { triggerHaptic(); selectPointWinner("OPPONENT"); }}
-                className="ce-secondary py-6 text-lg"
-              >
-                {opponentLabel}
-              </button>
-            </div>
-
-            {/* Bottom Controls */}
-            <div className="mt-4">
-              {role === 'OBSERVER' ? (
-                canUndo && (
-                  <button
-                    onClick={() => { triggerHaptic(); undoLastPoint().catch(handleReportedWriteError); }}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-800/60 text-slate-400 text-sm font-medium hover:bg-slate-800 hover:text-white transition-all border border-slate-700/50"
-                  >
-                    <Undo2 size={14} />
-                    Undo Last Point
-                  </button>
-                )
-              ) : (
-                !canUndo ? (
-                  <button
-                    onClick={() => { triggerHaptic(); handleGameDoneClick(); }}
-                    className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 border border-emerald-500/40 text-sm font-semibold transition-all shadow-md active:scale-95"
-                  >
-                    <CheckCircle2 size={15} />
-                    <span>Game Done</span>
-                  </button>
-                ) : (
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      onClick={() => { triggerHaptic(); undoLastPoint().catch(handleReportedWriteError); }}
-                      className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-800/60 text-slate-400 text-sm font-medium hover:bg-slate-800 hover:text-white transition-all border border-slate-700/50"
-                    >
-                      <Undo2 size={14} />
-                      Undo Last Point
-                    </button>
-                    <button
-                      onClick={() => { triggerHaptic(); handleGameDoneClick(); }}
-                      className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 border border-emerald-500/40 text-sm font-semibold transition-all"
-                    >
-                      <CheckCircle2 size={15} />
-                      <span>Game Done</span>
-                    </button>
-                  </div>
-                )
-              )}
-            </div>
-          </>
-        )}
-
-        {/* Step 2: How did it end? (same options for both players) */}
-        {phase === "POINT_DETAIL" && pendingPointWinner && (
-          <div className="animate-in slide-in-from-bottom-4 fade-in duration-200">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm text-slate-400 font-medium">
-                <span className="text-white font-semibold">
-                  {pendingPointWinner === "PLAYER" ? playerLabel : opponentLabel}
-                </span>{" "}
-                won — How did it end?
-              </p>
-              <button onClick={() => { triggerHaptic(); cancelPointDetail(); }} className="text-slate-500 hover:text-white transition-colors p-1">
-                <Undo2 size={18} />
-              </button>
-            </div>
-
-            {/* Point note + flags BEFORE classification selection */}
-            <div className="space-y-3 mb-4">
-              <PointNoteInput />
-              <CriticalPointFlags />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3">
-              {CLASSIFICATIONS.filter(
-                (btn) => pendingPointWinner === score.currentServer || btn.value !== PointClassification.ACE
-              ).map((btn) => (
-                <button
-                  key={btn.value}
-                  onClick={() => { triggerHaptic(); selectClassification(btn.value).catch(handleReportedWriteError); }}
-                  className={`py-4 rounded-xl ${btn.color} ${btn.hoverColor} text-white font-semibold text-base shadow-md active:scale-95 transition-all`}
-                >
-                  {btn.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Step 3: What type of winner? (only shown after selecting "Winner") */}
-        {phase === "SHOT_DETAIL" && (
-          <div className="animate-in slide-in-from-bottom-4 fade-in duration-200">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm text-slate-400 font-medium">
-                What type of winner?
-              </p>
-              <button onClick={() => { triggerHaptic(); cancelPointDetail(); }} className="text-slate-500 hover:text-white transition-colors p-1">
-                <Undo2 size={18} />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              {SHOT_TYPES.map((btn) => (
-                <button
-                  key={btn.value}
-                  onClick={() => { triggerHaptic(); confirmShotType(btn.value).catch(handleReportedWriteError); }}
-                  className={`py-4 rounded-xl ${btn.color} ${btn.hoverColor} text-white font-semibold text-sm shadow-md active:scale-95 transition-all`}
-                >
-                  {btn.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Notes panel (Section 16 — game & match level) */}

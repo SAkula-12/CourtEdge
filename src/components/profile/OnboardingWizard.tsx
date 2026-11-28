@@ -1,25 +1,11 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef } from 'react';
-import {
-  X,
-  ChevronRight,
-  ChevronLeft,
-  Check,
-  AlertTriangle,
-  User,
-  Target,
-  Zap,
-  Shield,
-} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, X } from 'lucide-react';
 import { useProfileStore } from '@/stores/profileStore';
 import type { PlayerProfile, LocationData } from '@/models/types';
 import { hasEligibleAdultAge } from '@/lib/privacy';
 import GlobalCitySearch from '@/components/profile/GlobalCitySearch';
-
-/* ------------------------------------------------------------------ */
-/*  Pre-set chip options                                               */
-/* ------------------------------------------------------------------ */
 
 const PRIMARY_GOALS = [
   'Reach Target UTR',
@@ -50,26 +36,9 @@ const WEAKNESSES = [
   'First Serve Percentage',
 ];
 
-/* ------------------------------------------------------------------ */
-/*  Step config                                                        */
-/* ------------------------------------------------------------------ */
+const STEPS = ['Player details', 'Tennis background', 'Goals', 'Areas to improve'];
 
-const STEPS = [
-  { label: 'Personal', icon: User },
-  { label: 'Player', icon: Target },
-  { label: 'Goals', icon: Zap },
-  { label: 'Weaknesses', icon: Shield },
-] as const;
-
-/* ------------------------------------------------------------------ */
-/*  Chip component                                                     */
-/* ------------------------------------------------------------------ */
-
-function Chip({
-  label,
-  selected,
-  onClick,
-}: {
+function Choice({ label, selected, onClick }: {
   label: string;
   selected: boolean;
   onClick: () => void;
@@ -77,176 +46,147 @@ function Chip({
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 border cursor-pointer ${
-        selected
-          ? 'bg-blue-500/20 border-blue-400/60 text-blue-300 shadow-md shadow-blue-500/10'
-          : 'bg-slate-800/60 border-slate-700/60 text-slate-400 hover:bg-slate-700/60 hover:text-slate-300 hover:border-slate-600/60'
-      }`}
+      className={selected
+        ? 'ce-secondary inline-flex max-w-full items-center gap-2 px-3 !border-[var(--ce-accent)] !bg-[var(--ce-surface-raised)] text-left'
+        : 'ce-secondary max-w-full px-3 text-left'}
     >
-      {selected && <Check size={14} className="text-blue-400" />}
-      {label}
+      {selected && <Check size={15} className="shrink-0" aria-hidden="true" />}
+      <span className="min-w-0 break-words">{label}</span>
     </button>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Toggle button pair                                                 */
-/* ------------------------------------------------------------------ */
+const labelClass = 'grid min-w-0 content-start gap-2 text-sm font-medium';
 
-function TogglePair({
-  label,
-  optionA,
-  optionB,
-  value,
-  onChange,
-}: {
-  label: string;
-  optionA: { label: string; value: string };
-  optionB: { label: string; value: string };
-  value: string | undefined;
-  onChange: (val: string) => void;
-}) {
-  return (
-    <div>
-      <label className="block text-sm font-medium text-slate-300 mb-2">
-        {label}
-      </label>
-      <div className="grid grid-cols-2 gap-2">
-        {[optionA, optionB].map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            onClick={() => onChange(opt.value)}
-            className={`py-3 px-4 rounded-xl text-sm font-semibold transition-all duration-200 border cursor-pointer ${
-              value === opt.value
-                ? 'bg-blue-500/20 border-blue-400/50 text-blue-300 shadow-lg shadow-blue-500/10'
-                : 'bg-slate-800/60 border-slate-700/50 text-slate-400 hover:bg-slate-700/50 hover:text-slate-300'
-            }`}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
+function InputLabel({ text, optional }: { text: string; optional?: boolean }) {
+  return <span>{text}{optional && <span className="ce-muted font-normal"> (optional)</span>}</span>;
 }
 
-/* ------------------------------------------------------------------ */
-/*  OnboardingWizard                                                   */
-/* ------------------------------------------------------------------ */
+function toggleValue(value: string, values: string[]) {
+  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
+}
 
 interface OnboardingWizardProps {
   onClose: () => void;
   existingProfile?: PlayerProfile | null;
 }
 
-export default function OnboardingWizard({
-  onClose,
-  existingProfile,
-}: OnboardingWizardProps) {
+export default function OnboardingWizard({ onClose, existingProfile }: OnboardingWizardProps) {
   const setProfile = useProfileStore((s) => s.setProfile);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [currentStep, setCurrentStep] = useState(0);
-  const totalSteps = STEPS.length;
+  const [error, setError] = useState('');
 
-  /* ---------- form state ---------- */
   const [name, setName] = useState(existingProfile?.name ?? '');
   const [age, setAge] = useState<number | ''>(existingProfile?.age ?? '');
   const [location, setLocation] = useState<LocationData | undefined>(existingProfile?.location);
   const [utr, setUtr] = useState<number | ''>(existingProfile?.utr ?? '');
-  const [dominantHand, setDominantHand] = useState<string | undefined>(
-    existingProfile?.dominantHand
-  );
-  const [backhandType, setBackhandType] = useState<string | undefined>(
-    existingProfile?.backhandType
-  );
-  const [yearsPlaying, setYearsPlaying] = useState<number | ''>(
-    existingProfile?.yearsPlaying ?? ''
-  );
-  const [competitiveStatus, setCompetitiveStatus] = useState<string | undefined>(
-    existingProfile?.competitiveStatus
-  );
-  const [primaryGoal, setPrimaryGoal] = useState(
-    existingProfile?.primaryGoal ?? ''
-  );
-  const [customGoal, setCustomGoal] = useState('');
-  const [subGoals, setSubGoals] = useState<string[]>(
-    existingProfile?.subGoals ?? []
-  );
-  const [weaknesses, setWeaknesses] = useState<string[]>(
-    existingProfile?.selfIdentifiedWeaknesses ?? []
-  );
+  const [dominantHand, setDominantHand] = useState(existingProfile?.dominantHand);
+  const [backhandType, setBackhandType] = useState(existingProfile?.backhandType);
+  const [yearsPlaying, setYearsPlaying] = useState<number | ''>(existingProfile?.yearsPlaying ?? '');
+  const [competitiveStatus, setCompetitiveStatus] = useState(existingProfile?.competitiveStatus);
+  const existingGoal = existingProfile?.primaryGoal ?? '';
+  const isCustomGoal = !!existingGoal && !PRIMARY_GOALS.includes(existingGoal);
+  const [primaryGoal, setPrimaryGoal] = useState(isCustomGoal ? '__custom__' : existingGoal);
+  const [customGoal, setCustomGoal] = useState(isCustomGoal ? existingGoal : '');
+  const [subGoals, setSubGoals] = useState(existingProfile?.subGoals ?? []);
+  const [weaknesses, setWeaknesses] = useState(existingProfile?.selfIdentifiedWeaknesses ?? []);
   const [customWeakness, setCustomWeakness] = useState('');
 
-  /* Junior / parent consent (fail closed if age is unset or invalid) */
   const isMinor = !hasEligibleAdultAge(age);
+  const validAge = typeof age === 'number' && Number.isInteger(age) && age >= 5 && age <= 99;
+  const resolvedGoal = (primaryGoal === '__custom__' ? customGoal : primaryGoal).trim();
 
-  /* ---------- step validation ---------- */
-  const canProceed = useCallback((): boolean => {
-    switch (currentStep) {
-      case 0:
-        if (
-          name.trim().length < 2 ||
-          typeof age !== 'number' ||
-          !Number.isInteger(age) ||
-          age < 5 ||
-          age > 99
-        ) {
-          return false;
-        }
-        return true;
-      case 1:
-        return !!dominantHand && !!backhandType;
-      case 2:
-        return (primaryGoal === '__custom__' ? customGoal : primaryGoal).trim().length > 0;
-      case 3:
-        return true; // weaknesses are optional
-      default:
-        return true;
-    }
-  }, [currentStep, name, age, dominantHand, backhandType, primaryGoal, customGoal]);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialog.showModal();
+    closeButtonRef.current?.focus();
+    return () => {
+      if (dialog.open) dialog.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
 
-  /* ---------- chip toggles ---------- */
-  const toggleSubGoal = (goal: string) => {
-    setSubGoals((prev) =>
-      prev.includes(goal) ? prev.filter((g) => g !== goal) : [...prev, goal]
-    );
-  };
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    const cancel = (event: Event) => {
+      event.preventDefault();
+      onClose();
+    };
+    dialog?.addEventListener('cancel', cancel);
+    return () => dialog?.removeEventListener('cancel', cancel);
+  }, [onClose]);
 
-  const toggleWeakness = (w: string) => {
-    setWeaknesses((prev) =>
-      prev.includes(w) ? prev.filter((x) => x !== w) : [...prev, w]
-    );
-  };
+  useEffect(() => {
+    if (currentStep > 0) headingRef.current?.focus();
+  }, [currentStep]);
 
-  const addCustomWeakness = () => {
+  function changeStep(step: number) {
+    setError('');
+    setCurrentStep(step);
+    if (step === 0) requestAnimationFrame(() => headingRef.current?.focus());
+  }
+
+  function addCustomWeakness() {
     const trimmed = customWeakness.trim();
     if (trimmed && !weaknesses.includes(trimmed)) {
-      setWeaknesses((prev) => [...prev, trimmed]);
+      setWeaknesses((previous) => [...previous, trimmed]);
       setCustomWeakness('');
     }
-  };
+  }
 
-  /* ---------- submit ---------- */
-  const handleFinish = () => {
-    const resolvedGoal = primaryGoal === '__custom__' ? customGoal : primaryGoal;
+  function handleNext() {
+    if (currentStep === 0) {
+      if (name.trim().length < 2) {
+        setError('Enter a name with at least two characters.');
+        return;
+      }
+      if (!validAge) {
+        setError('Enter an age between 5 and 99 in whole years.');
+        return;
+      }
+      if (typeof utr === 'number' && (utr < 1 || utr > 16)) {
+        setError('Enter a UTR from 1 to 16, or leave it blank.');
+        return;
+      }
+    }
+    if (currentStep === 1) {
+      if (!dominantHand || !backhandType) {
+        setError('Choose your dominant hand and backhand.');
+        return;
+      }
+      if (typeof yearsPlaying === 'number' && (!Number.isInteger(yearsPlaying) || yearsPlaying < 0 || yearsPlaying > 60)) {
+        setError('Enter years playing as a whole number from 0 to 60, or leave it blank.');
+        return;
+      }
+    }
+    if (currentStep === 2 && !resolvedGoal) {
+      setError('Choose a primary goal or enter your own.');
+      return;
+    }
+    changeStep(currentStep + 1);
+  }
 
+  function handleFinish() {
+    if (!validAge || !dominantHand || !backhandType) return;
     const profile: PlayerProfile = {
       id: existingProfile?.id ?? crypto.randomUUID(),
       userId: existingProfile?.userId ?? 'local-user',
       name: name.trim(),
-      age: typeof age === 'number' ? age : undefined,
+      age,
       location: !isMinor && (location?.cityName.trim() || location?.country.trim()) ? location : undefined,
       utr: typeof utr === 'number' ? utr : undefined,
-      dominantHand: dominantHand as 'LEFT' | 'RIGHT',
-      backhandType: backhandType as 'ONE_HANDED' | 'TWO_HANDED',
+      dominantHand,
+      backhandType,
       yearsPlaying: typeof yearsPlaying === 'number' ? yearsPlaying : undefined,
-      competitiveStatus: competitiveStatus as 'COMPETITIVE' | 'RECREATIONAL' | undefined,
+      competitiveStatus,
       primaryGoal: resolvedGoal,
       subGoals,
       selfIdentifiedWeaknesses: weaknesses,
@@ -256,415 +196,201 @@ export default function OnboardingWizard({
       createdAt: existingProfile?.createdAt ?? new Date(),
     };
 
-    setProfile(profile);
-    onClose();
-  };
+    try {
+      setProfile(profile);
+      onClose();
+    } catch {
+      setError('This browser could not save your profile. Check browser storage settings and try again.');
+    }
+  }
 
-  /* ---------- prevent background scroll ---------- */
-  useEffect(() => {
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    document.body.style.overflow = 'hidden';
-    const frame = window.requestAnimationFrame(() => {
-      const firstFocusable = dialogRef.current?.querySelector<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
-      );
-      firstFocusable?.focus();
-    });
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onCloseRef.current();
-        return;
-      }
-      if (event.key !== 'Tab' || !dialogRef.current) return;
-      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
-      ));
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = '';
-      previouslyFocused?.focus();
-    };
-  }, []);
-
-  /* ================================================================ */
-  /*  RENDER                                                          */
-  /* ================================================================ */
+  const lastStep = currentStep === STEPS.length - 1;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden="true"
-      />
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="profile-onboarding-title"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-xl border border-[var(--ce-border)] bg-[var(--ce-surface)] text-[var(--ce-text)] backdrop:bg-black/65"
 
-      {/* Modal */}
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="profile-onboarding-title"
-        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto ce-panel-raised"
+    >
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (lastStep) handleFinish();
+          else handleNext();
+        }}
+        className="grid max-h-[calc(100dvh-2rem)] min-h-0 grid-rows-[auto_minmax(0,1fr)_auto]"
       >
-        {/* --- Header --- */}
-        <div className="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-md border-b border-slate-800/60 px-6 pt-5 pb-4 rounded-t-3xl">
-          <div className="flex items-center justify-between mb-4">
-            <h2 id="profile-onboarding-title" className="text-xl font-bold text-white">
-              {existingProfile?.onboardingComplete
-                ? 'Edit Profile'
-                : 'Set Up Your Profile'}
+        <header className="border-b border-[var(--ce-border)] px-4 pb-4 pt-3 sm:px-6">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="profile-onboarding-title" className="text-lg font-semibold">
+              {existingProfile?.onboardingComplete ? 'Edit profile' : 'Set up your profile'}
             </h2>
             <button
+              ref={closeButtonRef}
+              type="button"
               onClick={onClose}
               aria-label="Close profile setup"
-              className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#344139] bg-[#202923] text-[#98a69d] hover:text-[#f7f9f6]"
+              title="Close profile setup"
+              className="ce-secondary inline-grid min-h-11 min-w-11 place-items-center"
             >
-              <X size={20} />
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
-
-          {/* Step indicators */}
-          <div className="flex items-center gap-2">
-            {STEPS.map((step, i) => {
-              const Icon = step.icon;
-              const isActive = i === currentStep;
-              const isCompleted = i < currentStep;
-              return (
-                <div key={step.label} className="flex items-center gap-2 flex-1">
-                  <div
-                    className={`flex items-center justify-center w-8 h-8 rounded-full transition-all duration-300 ${
-                      isActive
-                        ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30'
-                        : isCompleted
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-slate-800 text-slate-500 border border-slate-700/50'
-                    }`}
-                  >
-                    {isCompleted ? <Check size={14} /> : <Icon size={14} />}
-                  </div>
-                  {i < STEPS.length - 1 && (
-                    <div
-                      className={`flex-1 h-0.5 rounded-full transition-all duration-300 ${
-                        isCompleted ? 'bg-emerald-500/40' : 'bg-slate-800'
-                      }`}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <div className="flex justify-between mt-2">
-            {STEPS.map((step, i) => (
-              <span
-                key={step.label}
-                className={`text-[10px] font-medium ${
-                  i === currentStep ? 'text-blue-400' : 'text-slate-500'
-                }`}
-              >
-                {step.label}
-              </span>
+          <div className="mt-3 flex gap-1" aria-hidden="true">
+            {STEPS.map((step, index) => (
+              <span key={step} className={index <= currentStep
+                ? 'h-0.5 flex-1 bg-[var(--ce-accent)]'
+                : 'h-0.5 flex-1 bg-[var(--ce-border)]'} />
             ))}
           </div>
-        </div>
+        </header>
 
-        {/* --- Step content --- */}
-        <div className="px-6 py-6 space-y-5">
-          {/* ===== STEP 1: Personal Basics ===== */}
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
+          <p className="ce-muted text-xs tabular-nums">Step {currentStep + 1} of {STEPS.length}</p>
+          <h3 ref={headingRef} tabIndex={-1} className="mb-4 mt-1 text-lg font-semibold">{STEPS[currentStep]}</h3>
+
           {currentStep === 0 && (
-            <>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                  Full Name <span className="text-red-400">*</span>
+            <div className="grid gap-4">
+              <label className={labelClass}>
+                <InputLabel text="Name" />
+                <input type="text" required minLength={2} autoComplete="off" value={name}
+                  className="ce-field w-full" onChange={(event) => setName(event.target.value)} />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className={labelClass}>
+                  <InputLabel text="Age" />
+                  <input type="number" required min={5} max={99} inputMode="numeric" value={age}
+                    aria-describedby="onboarding-age-help" className="ce-field w-full"
+                    onChange={(event) => setAge(event.target.value === '' ? '' : Number(event.target.value))} />
                 </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g., Alex Rivera"
-                  className="w-full bg-slate-800/60 border border-slate-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 transition-all"
-                />
+                <label className={labelClass}>
+                  <InputLabel text="UTR" optional />
+                  <input type="number" min={1} max={16} step={0.1} inputMode="decimal" value={utr}
+                    className="ce-field w-full"
+                    onChange={(event) => setUtr(event.target.value === '' ? '' : Number(event.target.value))} />
+                </label>
               </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                    Age <span className="text-red-400">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    value={age}
-                    onChange={(e) => {
-                      const parsed = Number.parseInt(e.target.value, 10);
-                      setAge(Number.isInteger(parsed) ? parsed : '');
-                    }}
-                    placeholder="16"
-                    min={5}
-                    max={99}
-                    className="w-full bg-slate-800/60 border border-slate-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 transition-all"
-                  />
-                  <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
-                    We ask for your age to find the best tournaments for your specific age division (e.g., U14, U16, U18, or Adult leagues) and provide relevant development benchmarks.
-                  </p>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                    UTR{' '}
-                    <span className="text-slate-500 font-normal">(optional)</span>
-                  </label>
-                  <input
-                    type="number"
-                    value={utr}
-                    onChange={(e) =>
-                      setUtr(e.target.value ? parseFloat(e.target.value) : '')
-                    }
-                    placeholder="6.5"
-                    step={0.1}
-                    min={1}
-                    max={16}
-                    className="w-full bg-slate-800/60 border border-slate-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 transition-all"
-                  />
-                </div>
-              </div>
-
-              {typeof age === 'number' && !isMinor && (
-                <div>
-                  <GlobalCitySearch
-                    value={location}
-                    onChange={setLocation}
-                  />
-                </div>
+              <p id="onboarding-age-help" className="ce-muted text-sm">Age determines which privacy protections apply.</p>
+              {!isMinor && <GlobalCitySearch value={location} onChange={setLocation} />}
+              {validAge && isMinor && (
+                <p className="border-l-2 border-[var(--ce-warning)] pl-3 text-sm leading-6">
+                  Junior profiles stay in this browser. Location, dictation, sharing and verified guardian approval are unavailable.
+                </p>
               )}
-
-              {/* Junior safety callout (PRD Section 49) */}
-              {isMinor && (
-                <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 space-y-3">
-                  <div className="flex items-start gap-3">
-                    <AlertTriangle
-                      size={20}
-                      className="text-amber-400 mt-0.5 shrink-0"
-                    />
-                    <div>
-                      <p className="text-sm font-semibold text-amber-300">
-                        Junior Player Detected
-                      </p>
-                      <p className="text-xs text-amber-400/80 mt-0.5">
-                        Your profile stays on this device. Location, profile sharing,
-                        and verified guardian approval are unavailable for junior profiles.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </>
+            </div>
           )}
 
-          {/* ===== STEP 2: Player Characteristics ===== */}
           {currentStep === 1 && (
-            <>
-              <TogglePair
-                label="Dominant Hand"
-                optionA={{ label: '🫲 Left-Handed', value: 'LEFT' }}
-                optionB={{ label: '🫱 Right-Handed', value: 'RIGHT' }}
-                value={dominantHand}
-                onChange={setDominantHand}
-              />
-
-              <TogglePair
-                label="Backhand Style"
-                optionA={{ label: 'Two-Handed', value: 'TWO_HANDED' }}
-                optionB={{ label: 'One-Handed', value: 'ONE_HANDED' }}
-                value={backhandType}
-                onChange={setBackhandType}
-              />
-
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                  Years Playing
+            <div className="grid gap-4">
+              <label className={labelClass}>
+                <InputLabel text="Dominant hand" />
+                <select required className="ce-field w-full" value={dominantHand ?? ''}
+                  onChange={(event) => setDominantHand(event.target.value as PlayerProfile['dominantHand'])}>
+                  <option value="">Select a hand</option>
+                  <option value="LEFT">Left</option>
+                  <option value="RIGHT">Right</option>
+                </select>
+              </label>
+              <label className={labelClass}>
+                <InputLabel text="Backhand" />
+                <select required className="ce-field w-full" value={backhandType ?? ''}
+                  onChange={(event) => setBackhandType(event.target.value as PlayerProfile['backhandType'])}>
+                  <option value="">Select a backhand</option>
+                  <option value="ONE_HANDED">One-handed</option>
+                  <option value="TWO_HANDED">Two-handed</option>
+                </select>
+              </label>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className={labelClass}>
+                  <InputLabel text="Years playing" optional />
+                  <input type="number" min={0} max={60} inputMode="numeric" value={yearsPlaying}
+                    className="ce-field w-full"
+                    onChange={(event) => setYearsPlaying(event.target.value === '' ? '' : Number(event.target.value))} />
                 </label>
-                <input
-                  type="number"
-                  value={yearsPlaying}
-                  onChange={(e) =>
-                    setYearsPlaying(
-                      e.target.value ? parseInt(e.target.value) : ''
-                    )
-                  }
-                  placeholder="3"
-                  min={0}
-                  max={60}
-                  className="w-full bg-slate-800/60 border border-slate-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 transition-all"
-                />
+                <label className={labelClass}>
+                  <InputLabel text="Play type" optional />
+                  <select className="ce-field w-full" value={competitiveStatus ?? ''}
+                    onChange={(event) => setCompetitiveStatus((event.target.value || undefined) as PlayerProfile['competitiveStatus'])}>
+                    <option value="">Not set</option>
+                    <option value="COMPETITIVE">Competitive</option>
+                    <option value="RECREATIONAL">Recreational</option>
+                  </select>
+                </label>
               </div>
-
-              <TogglePair
-                label="Play Style"
-                optionA={{ label: '🏆 Competitive', value: 'COMPETITIVE' }}
-                optionB={{ label: '🎾 Recreational', value: 'RECREATIONAL' }}
-                value={competitiveStatus}
-                onChange={setCompetitiveStatus}
-              />
-            </>
+            </div>
           )}
 
-          {/* ===== STEP 3: Goals & Sub-Goals (PRD Section 9) ===== */}
           {currentStep === 2 && (
-            <>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-3">
-                  Primary Goal <span className="text-red-400">*</span>
+            <div className="grid gap-5">
+              <label className={labelClass}>
+                <InputLabel text="Primary goal" />
+                <select required className="ce-field w-full" value={primaryGoal} onChange={(event) => setPrimaryGoal(event.target.value)}>
+                  <option value="">Select a goal</option>
+                  {PRIMARY_GOALS.map((goal) => <option key={goal} value={goal}>{goal}</option>)}
+                  <option value="__custom__">Write my own</option>
+                </select>
+              </label>
+              {primaryGoal === '__custom__' && (
+                <label className={labelClass}>
+                  <InputLabel text="Your primary goal" />
+                  <input type="text" required value={customGoal} className="ce-field w-full" onChange={(event) => setCustomGoal(event.target.value)} />
                 </label>
+              )}
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-sm font-medium"><InputLabel text="Additional goals" optional /></legend>
                 <div className="flex flex-wrap gap-2">
-                  {PRIMARY_GOALS.map((goal) => (
-                    <Chip
-                      key={goal}
-                      label={goal}
-                      selected={primaryGoal === goal}
-                      onClick={() => setPrimaryGoal(goal)}
-                    />
-                  ))}
-                  <Chip
-                    label="Custom Goal…"
-                    selected={primaryGoal === '__custom__'}
-                    onClick={() => setPrimaryGoal('__custom__')}
-                  />
-                </div>
-                {primaryGoal === '__custom__' && (
-                  <input
-                    type="text"
-                    value={customGoal}
-                    onChange={(e) => setCustomGoal(e.target.value)}
-                    placeholder="Describe your primary goal…"
-                    className="mt-3 w-full bg-slate-800/60 border border-slate-700/50 rounded-xl px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 transition-all"
-                    autoFocus
-                  />
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-3">
-                  Sub-Goals{' '}
-                  <span className="text-slate-500 font-normal">
-                    (select all that apply)
-                  </span>
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {SUB_GOALS.map((goal) => (
-                    <Chip
-                      key={goal}
-                      label={goal}
-                      selected={subGoals.includes(goal)}
-                      onClick={() => toggleSubGoal(goal)}
-                    />
+                  {Array.from(new Set([...SUB_GOALS, ...subGoals])).map((goal) => (
+                    <Choice key={goal} label={goal} selected={subGoals.includes(goal)}
+                      onClick={() => setSubGoals((previous) => toggleValue(goal, previous))} />
                   ))}
                 </div>
-              </div>
-            </>
+              </fieldset>
+            </div>
           )}
 
-          {/* ===== STEP 4: Self-Identified Weaknesses ===== */}
-          {currentStep === 3 && (
-            <>
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-3">
-                  Areas of Weakness{' '}
-                  <span className="text-slate-500 font-normal">
-                    (these feed into AI recommendations)
-                  </span>
-                </label>
+          {lastStep && (
+            <div className="grid gap-4">
+              <fieldset className="min-w-0">
+                <legend className="mb-2 text-sm font-medium"><InputLabel text="Training focus" optional /></legend>
                 <div className="flex flex-wrap gap-2">
-                  {WEAKNESSES.map((w) => (
-                    <Chip
-                      key={w}
-                      label={w}
-                      selected={weaknesses.includes(w)}
-                      onClick={() => toggleWeakness(w)}
-                    />
+                  {[...WEAKNESSES, ...weaknesses.filter((value) => !WEAKNESSES.includes(value))].map((value) => (
+                    <Choice key={value} label={value} selected={weaknesses.includes(value)}
+                      onClick={() => setWeaknesses((previous) => toggleValue(value, previous))} />
                   ))}
-                  {/* Show custom-added chips */}
-                  {weaknesses
-                    .filter((w) => !WEAKNESSES.includes(w))
-                    .map((w) => (
-                      <Chip
-                        key={w}
-                        label={w}
-                        selected={true}
-                        onClick={() => toggleWeakness(w)}
-                      />
-                    ))}
                 </div>
-              </div>
-
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={customWeakness}
-                  onChange={(e) => setCustomWeakness(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && addCustomWeakness()}
-                  placeholder="Add a custom weakness…"
-                  className="flex-1 bg-slate-800/60 border border-slate-700/50 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={addCustomWeakness}
-                  disabled={!customWeakness.trim()}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700/50 text-sm font-medium text-slate-300 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
-                >
-                  Add
-                </button>
-              </div>
-            </>
+              </fieldset>
+              <label className={labelClass}>
+                <InputLabel text="Custom focus" optional />
+                <input type="text" value={customWeakness} className="ce-field w-full"
+                  onChange={(event) => setCustomWeakness(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      addCustomWeakness();
+                    }
+                  }} />
+              </label>
+              <button type="button" onClick={addCustomWeakness} disabled={!customWeakness.trim()}
+                className="ce-secondary justify-self-start px-4">Add focus</button>
+            </div>
           )}
         </div>
 
-        {/* --- Footer --- */}
-        <div className="sticky bottom-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800/60 px-6 py-4 flex items-center justify-between rounded-b-3xl">
-          <button
-            type="button"
-            onClick={() => (currentStep === 0 ? onClose() : setCurrentStep((s) => s - 1))}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition-all cursor-pointer"
-          >
-            <ChevronLeft size={16} />
-            {currentStep === 0 ? 'Cancel' : 'Back'}
-          </button>
-
-          {currentStep < totalSteps - 1 ? (
-            <button
-              type="button"
-              onClick={() => setCurrentStep((s) => s + 1)}
-              disabled={!canProceed()}
-              className="ce-primary flex items-center gap-1.5 px-6"
-            >
-              Next
-              <ChevronRight size={16} />
+        <footer className="border-t border-[var(--ce-border)] px-4 py-3 sm:px-6">
+          {error && <p role="alert" className="mb-3 text-sm text-[var(--ce-danger)]">{error}</p>}
+          <div className="flex justify-between gap-2">
+            <button type="button" onClick={() => currentStep === 0 ? onClose() : changeStep(currentStep - 1)}
+              className="ce-secondary px-4">
+              {currentStep === 0 ? 'Cancel' : 'Back'}
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleFinish}
-              className="ce-primary flex items-center gap-1.5 px-6"
-            >
-              <Check size={16} />
-              Finish
+            <button type="submit" className="ce-primary px-4">
+              {lastStep ? 'Save profile' : 'Continue'}
             </button>
-          )}
-        </div>
-      </div>
-    </div>
+          </div>
+        </footer>
+      </form>
+    </dialog>
   );
 }

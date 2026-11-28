@@ -1,15 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { useMatchStore, type MatchSetup } from "@/stores/matchStore";
-import { ChevronRight, CircleDot, Settings2 } from "lucide-react";
 
-const PRESET_FORMATS = ["BEST_OF_1", "BEST_OF_3", "BEST_OF_5"] as const;
-const PRESET_SURFACES = ["HARD", "CLAY", "GRASS"];
+const PRESET_FORMATS = [
+  { value: "BEST_OF_1", label: "1 set" },
+  { value: "BEST_OF_3", label: "Best of 3" },
+  { value: "BEST_OF_5", label: "Best of 5" },
+] as const;
+const PRESET_SURFACES = [
+  { value: "HARD", label: "Hard" },
+  { value: "CLAY", label: "Clay" },
+  { value: "GRASS", label: "Grass" },
+] as const;
+
+const labelClass = "mb-1 block text-sm font-medium";
+const fieldClass = "ce-field text-base";
+const sectionClass = "min-w-0 border-t border-[var(--ce-border)] pt-2 md:pt-4";
 
 export function MatchSetupForm() {
   const confirmSetup = useMatchStore((s) => s.confirmSetup);
-
   const [form, setForm] = useState<MatchSetup>({
     playerName: "",
     opponentName: "",
@@ -20,329 +31,197 @@ export function MatchSetupForm() {
     thirdSetFormat: "full-set",
     scoringFormat: "ad",
   });
-
-  const [showCustomFormat, setShowCustomFormat] = useState(false);
   const [customFormat, setCustomFormat] = useState("");
-  const [showCustomSurface, setShowCustomSurface] = useState(false);
   const [customSurface, setCustomSurface] = useState("");
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const canStart = form.playerName.trim() !== "" && form.opponentName.trim() !== "";
+  const otherFormat = form.format === "";
+  const otherSurface = form.surface === "";
+  const playerMissing = form.playerName.trim() === "";
+  const opponentMissing = form.opponentName.trim() === "";
 
-  const handleSubmit = async () => {
-    if (!canStart) return;
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitted(true);
+    if (playerMissing || opponentMissing) {
+      const target = playerMissing ? "player-name" : "opponent-name";
+      event.currentTarget.querySelector<HTMLInputElement>("#" + target)?.focus();
+      return;
+    }
+    if (saving) return;
+
+    setSaving(true);
     const finalForm = { ...form };
-    if (showCustomFormat && customFormat.trim()) {
-      finalForm.format = customFormat.trim();
-    }
-    if (showCustomSurface && customSurface.trim()) {
-      finalForm.surface = customSurface.trim();
-    }
-    await confirmSetup(finalForm).catch(() => {
+    if (otherFormat && customFormat.trim()) finalForm.format = customFormat.trim();
+    if (otherSurface && customSurface.trim()) finalForm.surface = customSurface.trim();
+    try {
+      await confirmSetup(finalForm);
+    } catch {
       // GameTime displays the store's save error.
-    });
-  };
-
-  const formatLabel = (fmt: string) =>
-    fmt === "BEST_OF_1" ? "1 Set" : fmt === "BEST_OF_3" ? "Best of 3" : "Best of 5";
-
-  // Only show 3rd-set format when Best of 3 (the only format where it applies)
-  const showThirdSetOption = form.format === "BEST_OF_3" && !showCustomFormat;
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8 md:px-8 md:py-10">
-      <header className="mb-6 border-b border-[#344139] pb-5">
-        <p className="ce-kicker mb-2">GameTime</p>
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">New Match</h1>
-        <p className="mt-2 text-sm text-[#98a69d]">Set match details before scoring.</p>
+    <div className="ce-page ce-setup">
+      <header className="mb-3 md:mb-6">
+        <h1 className="ce-title">New match</h1>
       </header>
 
-      <div className="ce-panel p-4 md:p-6 space-y-6">
-        {/* Player Name */}
-        <div>
-          <label htmlFor="player-name" className="ce-kicker block mb-2">Your Name</label>
-          <input
-            id="player-name"
-            type="text"
-            value={form.playerName}
-            onChange={(e) => setForm({ ...form, playerName: e.target.value })}
-            placeholder="e.g. Alex"
-            className="ce-field"
-          />
-        </div>
-
-        {/* Opponent Name */}
-        <div>
-          <label htmlFor="opponent-name" className="ce-kicker block mb-2">Opponent</label>
-          <input
-            id="opponent-name"
-            type="text"
-            value={form.opponentName}
-            onChange={(e) => setForm({ ...form, opponentName: e.target.value })}
-            placeholder="e.g. Jordan"
-            className="ce-field"
-          />
-        </div>
-
-        {/* Match Format */}
-        <div>
-          <p className="ce-kicker mb-2">Match Format</p>
-          <div className="grid grid-cols-4 gap-2">
-            {PRESET_FORMATS.map((fmt) => {
-              const isActive = !showCustomFormat && form.format === fmt;
-              return (
-                <button
-                  key={fmt}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => {
-                    setShowCustomFormat(false);
-                    setForm({ ...form, format: fmt });
-                  }}
-                  className={`py-3 rounded-xl text-sm font-medium border transition-all ${
-                    isActive
-                      ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
-                      : "ce-secondary text-[#98a69d]"
-                  }`}
-                >
-                  {formatLabel(fmt)}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              aria-pressed={showCustomFormat}
-              onClick={() => {
-                setShowCustomFormat(true);
-                setForm({ ...form, format: "" });
-              }}
-              className={`py-3 rounded-xl text-sm font-medium border transition-all ${
-                showCustomFormat
-                  ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
-                  : "ce-secondary text-[#98a69d]"
-              }`}
-            >
-              Other
-            </button>
-          </div>
-          {showCustomFormat && (
-            <input
-              type="text"
-              value={customFormat}
-              onChange={(e) => setCustomFormat(e.target.value)}
-              placeholder="e.g. 8-game pro set"
-              autoFocus
-              className="ce-field mt-3"
-            />
-          )}
-        </div>
-
-        {/* Surface */}
-        <div>
-          <p className="ce-kicker mb-2">Surface</p>
-          <div className="grid grid-cols-4 gap-2">
-            {PRESET_SURFACES.map((s) => {
-              const isActive = !showCustomSurface && form.surface === s;
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => {
-                    setShowCustomSurface(false);
-                    setForm({ ...form, surface: s });
-                  }}
-                  className={`py-2.5 rounded-xl text-xs font-medium border transition-all capitalize ${
-                    isActive
-                      ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
-                      : "ce-secondary text-[#98a69d]"
-                  }`}
-                >
-                  {s.toLowerCase()}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              aria-pressed={showCustomSurface}
-              onClick={() => {
-                setShowCustomSurface(true);
-                setForm({ ...form, surface: "" });
-              }}
-              className={`py-2.5 rounded-xl text-xs font-medium border transition-all ${
-                showCustomSurface
-                  ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
-                  : "ce-secondary text-[#98a69d]"
-              }`}
-            >
-              Other
-            </button>
-          </div>
-          {showCustomSurface && (
-            <input
-              type="text"
-              value={customSurface}
-              onChange={(e) => setCustomSurface(e.target.value)}
-              placeholder="e.g. Indoor carpet"
-              autoFocus
-              className="ce-field mt-3"
-            />
-          )}
-        </div>
-
-        {/* First Server */}
-        <div>
-          <p className="ce-kicker mb-2">First Server</p>
-          <div className="grid grid-cols-2 gap-3">
-            {(["PLAYER", "OPPONENT"] as const).map((who) => {
-              const isActive = form.firstServer === who;
-              const displayName = who === "PLAYER" ? (form.playerName || "You") : (form.opponentName || "Opponent");
-              return (
-                <button
-                  key={who}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => setForm({ ...form, firstServer: who })}
-                  className={`flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium border transition-all ${
-                    isActive
-                      ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
-                      : "ce-secondary text-[#98a69d]"
-                  }`}
-                >
-                  <CircleDot size={14} />
-                  {displayName}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Advanced Scoring Options Toggle */}
-        <div>
-          <button
-            onClick={() => setShowAdvanced(!showAdvanced)}
-            aria-expanded={showAdvanced}
-            className="ce-secondary flex w-full items-center justify-center gap-2 px-4 text-sm"
-          >
-            <Settings2 size={15} />
-            <span>{showAdvanced ? 'Hide' : 'Show'} Advanced Scoring Rules</span>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-500 ml-1">Optional</span>
-          </button>
-
-          {showAdvanced && (
-            <div className="mt-4 space-y-5 p-4 rounded-xl bg-slate-900/50 border border-slate-800 animate-in fade-in slide-in-from-top-2 duration-200">
-
-              {/* Scoring Format (Ad vs No-Ad) */}
+      <form noValidate onSubmit={handleSubmit} aria-busy={saving}>
+        <div className="grid gap-3 md:grid-cols-2 md:gap-8">
+          <section aria-labelledby="setup-players" className={sectionClass}>
+            <h2 id="setup-players" className="mb-2 md:mb-4 text-base font-semibold">Players</h2>
+            <div className="space-y-2 md:space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                  Scoring Format
-                  <span className="ml-2 text-slate-600 normal-case font-normal">Deuce behavior</span>
-                </label>
+                <label htmlFor="player-name" className={labelClass}>Your name</label>
+                <input
+                  id="player-name"
+                  type="text"
+                  required
+                  value={form.playerName}
+                  onChange={(event) => setForm({ ...form, playerName: event.target.value })}
+                  aria-invalid={submitted && playerMissing}
+                  aria-describedby={submitted && playerMissing ? "player-name-error" : undefined}
+                  className={fieldClass}
+                />
+                {submitted && playerMissing && <p id="player-name-error" role="alert" className="mt-2 text-sm text-[var(--ce-danger)]">Enter your name.</p>}
+              </div>
+              <div>
+                <label htmlFor="opponent-name" className={labelClass}>Opponent</label>
+                <input
+                  id="opponent-name"
+                  type="text"
+                  required
+                  value={form.opponentName}
+                  onChange={(event) => setForm({ ...form, opponentName: event.target.value })}
+                  aria-invalid={submitted && opponentMissing}
+                  aria-describedby={submitted && opponentMissing ? "opponent-name-error" : undefined}
+                  className={fieldClass}
+                />
+                {submitted && opponentMissing && <p id="opponent-name-error" role="alert" className="mt-2 text-sm text-[var(--ce-danger)]">Enter your opponent’s name.</p>}
+              </div>
+
+              <fieldset>
+                <legend className={labelClass}>First server</legend>
                 <div className="grid grid-cols-2 gap-2">
-                  {([
-                    { value: 'ad' as const, label: 'Advantage', desc: 'Standard deuce' },
-                    { value: 'no-ad' as const, label: 'No-Ad', desc: 'Sudden death at 40-40' },
-                  ]).map((opt) => {
-                    const isActive = form.scoringFormat === opt.value;
+                  {(["PLAYER", "OPPONENT"] as const).map((who) => {
+                    const name = who === "PLAYER" ? form.playerName || "You" : form.opponentName || "Opponent";
                     return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => setForm({ ...form, scoringFormat: opt.value })}
-                        className={`py-3 rounded-xl text-sm font-medium border transition-all ${
-                          isActive
-                            ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
-                            : "ce-secondary text-[#98a69d]"
-                        }`}
-                      >
-                        <div className="font-semibold">{opt.label}</div>
-                        <div className={`text-[10px] mt-1 ${isActive ? 'text-[#dfe7e1]' : 'text-[#98a69d]'}`}>{opt.desc}</div>
-                      </button>
+                      <label key={who} className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-md border border-[var(--ce-control-border)] bg-[var(--ce-surface)] px-3 py-2 text-sm hover:bg-[var(--ce-surface-raised)] has-[:checked]:border-[var(--ce-focus)]">
+                        <input
+                          type="radio"
+                          name="first-server"
+                          checked={form.firstServer === who}
+                          onChange={() => setForm({ ...form, firstServer: who })}
+                          className="size-4 shrink-0 accent-[var(--ce-focus)]"
+                        />
+                        <span className="min-w-0 truncate" title={name}>{name}</span>
+                      </label>
                     );
                   })}
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                  Changeover Procedure
-                  <span className="ml-2 text-slate-600 normal-case font-normal">When to switch sides</span>
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {([
-                    { value: 'standard' as const, label: 'Standard', desc: 'End of every odd game (1st, 3rd, 5th, etc.)' },
-                    { value: 'coman' as const, label: 'Coman', desc: 'After 1st, then every 4' },
-                    { value: 'manual' as const, label: 'Manually Adjust', desc: 'No auto-changeovers' },
-                  ]).map((opt) => {
-                    const isActive = form.tiebreakProcedure === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => setForm({ ...form, tiebreakProcedure: opt.value })}
-                        className={`py-3 rounded-xl text-sm font-medium border transition-all ${
-                          isActive
-                            ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
-                            : "ce-secondary text-[#98a69d]"
-                        }`}
-                      >
-                        <div className="font-semibold">{opt.label}</div>
-                        <div className={`text-[10px] mt-1 ${isActive ? 'text-[#dfe7e1]' : 'text-[#98a69d]'}`}>{opt.desc}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Third Set Format (only for Best of 3) */}
-              {showThirdSetOption && (
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
-                    Deciding Set Format
-                    <span className="ml-2 text-slate-600 normal-case font-normal">3rd set rules</span>
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    {([
-                      { value: 'full-set' as const, label: 'Full Set', desc: 'Normal set play' },
-                      { value: '10-point-match-tiebreak' as const, label: 'Match Tiebreak', desc: 'First to 10 points' },
-                    ]).map((opt) => {
-                      const isActive = form.thirdSetFormat === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          aria-pressed={isActive}
-                          onClick={() => setForm({ ...form, thirdSetFormat: opt.value })}
-                          className={`py-3 rounded-xl text-sm font-medium border transition-all ${
-                            isActive
-                              ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
-                              : "ce-secondary text-[#98a69d]"
-                          }`}
-                        >
-                          <div className="font-semibold">{opt.label}</div>
-                          <div className={`text-[10px] mt-1 ${isActive ? 'text-[#dfe7e1]' : 'text-[#98a69d]'}`}>{opt.desc}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
+              </fieldset>
             </div>
-          )}
-        </div>
+          </section>
 
-        {/* Start Button */}
-        <button
-          onClick={handleSubmit}
-          disabled={!canStart}
-          className="ce-primary mt-4 flex w-full items-center justify-center gap-2 px-5"
-        >
-          Start Match
-          <ChevronRight size={18} />
-        </button>
-      </div>
+          <section aria-labelledby="setup-format" className={sectionClass}>
+            <h2 id="setup-format" className="mb-2 md:mb-4 text-base font-semibold">Match rules</h2>
+            <div className="space-y-2 md:space-y-4">
+              <div>
+                <label htmlFor="match-format" className={labelClass}>Match format</label>
+                <select id="match-format" className={fieldClass} value={form.format} onChange={(event) => setForm({ ...form, format: event.target.value })}>
+                  {PRESET_FORMATS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                  <option value="">Other</option>
+                </select>
+                {otherFormat && (
+                  <div className="mt-3">
+                    <label htmlFor="custom-format" className={labelClass}>Custom format <span className="ce-muted font-normal">(optional)</span></label>
+                    <input id="custom-format" className={fieldClass} value={customFormat} onChange={(event) => setCustomFormat(event.target.value)} placeholder="e.g. 8-game pro set" />
+                  </div>
+                )}
+              </div>
+              <div>
+                <label htmlFor="match-surface" className={labelClass}>Surface</label>
+                <select id="match-surface" className={fieldClass} value={form.surface} onChange={(event) => setForm({ ...form, surface: event.target.value })}>
+                  {PRESET_SURFACES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+                  <option value="">Other</option>
+                </select>
+                {otherSurface && (
+                  <div className="mt-3">
+                    <label htmlFor="custom-surface" className={labelClass}>Custom surface <span className="ce-muted font-normal">(optional)</span></label>
+                    <input id="custom-surface" className={fieldClass} value={customSurface} onChange={(event) => setCustomSurface(event.target.value)} placeholder="e.g. Indoor carpet" />
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAdvanced(!showAdvanced)}
+                aria-expanded={showAdvanced}
+                aria-controls="advanced-match-rules"
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-sm font-medium hover:bg-[var(--ce-surface-raised)]"
+              >
+                Advanced scoring rules
+                <ChevronDown aria-hidden="true" size={16} className={showAdvanced ? "rotate-180" : undefined} />
+              </button>
+
+              <div id="advanced-match-rules" hidden={!showAdvanced} className="space-y-2 md:space-y-4">
+                <div>
+                  <label htmlFor="scoring-format" className={labelClass}>Deuce scoring</label>
+                  <select
+                    id="scoring-format"
+                    className={fieldClass}
+                    value={form.scoringFormat}
+                    onChange={(event) => setForm({ ...form, scoringFormat: event.target.value === "no-ad" ? "no-ad" : "ad" })}
+                  >
+                    <option value="ad">Advantage</option>
+                    <option value="no-ad">No-ad (deciding point)</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="changeovers" className={labelClass}>Changeovers</label>
+                  <select
+                    id="changeovers"
+                    className={fieldClass}
+                    value={form.tiebreakProcedure}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setForm({ ...form, tiebreakProcedure: value === "coman" || value === "manual" ? value : "standard" });
+                    }}
+                  >
+                    <option value="standard">Standard</option>
+                    <option value="coman">Coman</option>
+                    <option value="manual">Manual</option>
+                  </select>
+                </div>
+                {form.format === "BEST_OF_3" && (
+                  <div>
+                    <label htmlFor="third-set-format" className={labelClass}>Deciding set</label>
+                    <select
+                      id="third-set-format"
+                      className={fieldClass}
+                      value={form.thirdSetFormat}
+                      onChange={(event) => setForm({ ...form, thirdSetFormat: event.target.value === "10-point-match-tiebreak" ? "10-point-match-tiebreak" : "full-set" })}
+                    >
+                      <option value="full-set">Full set</option>
+                      <option value="10-point-match-tiebreak">10-point match tiebreak</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+        <div className="mt-3 flex justify-end border-t border-[var(--ce-border)] pt-3 md:mt-6 md:pt-4">
+          <button type="submit" disabled={saving} className="ce-primary flex min-h-12 w-full items-center justify-center gap-2 px-5 text-sm sm:w-auto">
+            {saving ? "Starting match…" : "Start match"}
+            <ChevronRight aria-hidden="true" size={18} />
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
