@@ -22,6 +22,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { useProfileStore } from '@/stores/profileStore';
+import { db } from '@/lib/db';
 import OnboardingWizard from '@/components/profile/OnboardingWizard';
 
 /* ------------------------------------------------------------------ */
@@ -439,17 +440,30 @@ export default function ProfilePage() {
 
         {/* ---------- Reset / Danger Zone ---------- */}
         <div className="pt-4 border-t border-slate-800/60">
-          <button
-            onClick={() => {
-              if (window.confirm('Reset player profile settings only? Existing local match history will remain.')) {
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              onClick={() => {
+                if (window.confirm('Reset player profile settings only? Existing local match history will remain.')) {
+                  resetProfile();
+                }
+              }}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#344139] px-4 text-xs font-medium text-[#98a69d] hover:text-[#f7f9f6]"
+            >
+              <RotateCcw size={13} />
+              Reset Profile
+            </button>
+            <button
+              onClick={async () => {
+                if (!window.confirm('Delete all local profile and match data from this browser? This cannot be undone.')) return;
                 resetProfile();
-              }
-            }}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-medium text-red-400/70 hover:text-red-400 hover:bg-red-500/10 transition-all cursor-pointer"
-          >
-            <RotateCcw size={13} />
-            Reset Profile
-          </button>
+                await db.delete();
+                await db.open();
+              }}
+              className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#8f514c] px-4 text-xs font-medium text-[#f08a83]"
+            >
+              Delete Local Data
+            </button>
+          </div>
         </div>
       </div>
 

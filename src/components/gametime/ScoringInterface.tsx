@@ -78,13 +78,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-function isValidSyncEnvelope(value: unknown): value is { type: 'SYNC_STATE'; state: Record<string, unknown> } {
+function isValidSyncEnvelope(value: unknown): value is { type: 'SYNC_STATE'; sessionId: string; state: Record<string, unknown> } {
   if (!isRecord(value) || value.type !== 'SYNC_STATE') return false;
+  if (typeof value.sessionId !== 'string') return false;
   if (!isRecord(value.state)) return false;
   const state = value.state;
   return typeof state.matchId === 'string' &&
     isRecord(state.score) &&
-    (state.setup === null || isRecord(state.setup));
+    (state.setup === null || isRecord(state.setup)) &&
+    (typeof state.targetGames === 'number') &&
+    (state.pendingDecision === null || state.pendingDecision === 'SET_TIEBREAK' || state.pendingDecision === 'MATCH_TIEBREAK') &&
+    (state.phase === 'IDLE' || state.phase === 'SETUP' || state.phase === 'PLAYING' || state.phase === 'POINT_DETAIL' || state.phase === 'SHOT_DETAIL' || state.phase === 'FINISHED') &&
+    (state.courtSide === 'DEUCE' || state.courtSide === 'AD') &&
+    (state.pressureContext === null || state.pressureContext === 'BREAK_POINT' || state.pressureContext === 'SET_POINT' || state.pressureContext === 'MATCH_POINT' || state.pressureContext === 'BREAK_POINT_AGAINST');
 }
 
 interface SpeechRecognitionAlternative {
@@ -825,6 +831,12 @@ function MatchCompletionModal({
 
 export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_SCORER' | 'OBSERVER' }) {
   const { phase, setup, pendingPointWinner, score, canUndo, matchId } = useMatchStore();
+  const [localSessionId] = useState(() =>
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : 'courtedge-local-session',
+  );
+  const acceptedSessionId = useRef<string | null>(null);
   const selectPointWinner = useMatchStore((s) => s.selectPointWinner);
   const selectClassification = useMatchStore((s) => s.selectClassification);
   const confirmShotType = useMatchStore((s) => s.confirmShotType);
@@ -886,9 +898,9 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
     setCoScorerConfirmModal(null);
 
     const bc = new BroadcastChannel(`courtedge-live-score-${matchId}`);
-    bc.postMessage({ type: 'APPROVAL_REQUEST', request: req });
+    bc.postMessage({ type: 'APPROVAL_REQUEST', sessionId: localSessionId, request: req });
     bc.close();
-  }, [matchId, setWaitingForApproval]);
+  }, [matchId, setWaitingForApproval, localSessionId]);
 
   const cancelApprovalRequest = useCallback(() => {
     if (!matchId || !waitingForApproval) return;
@@ -904,6 +916,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
     const bc = new BroadcastChannel(`courtedge-live-score-${matchId}`);
     bc.postMessage({
       type: 'APPROVAL_RESPONSE',
+      sessionId: localSessionId,
       requestId: req.id,
       status: 'APPROVED',
       actionType: req.type,
@@ -917,7 +930,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
       await suspendMatch();
       router.push('/gametime');
     }
-  }, [matchId, pendingApprovalRequest, setPendingApprovalRequest, finishMatch, suspendMatch, router]);
+  }, [matchId, pendingApprovalRequest, setPendingApprovalRequest, finishMatch, suspendMatch, router, localSessionId]);
 
   const handleDeny = useCallback(() => {
     if (!matchId || !pendingApprovalRequest) return;
@@ -925,13 +938,14 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
     const bc = new BroadcastChannel(`courtedge-live-score-${matchId}`);
     bc.postMessage({
       type: 'APPROVAL_RESPONSE',
+      sessionId: localSessionId,
       requestId: req.id,
       status: 'DENIED',
       actionType: req.type,
     });
     bc.close();
     setPendingApprovalRequest(null);
-  }, [matchId, pendingApprovalRequest, setPendingApprovalRequest]);
+  }, [matchId, pendingApprovalRequest, setPendingApprovalRequest, localSessionId]);
 
   const handleGameDoneClick = useCallback(() => {
     if (role === 'CO_SCORER') {
@@ -1030,7 +1044,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
             canUndo: state.canUndo,
             isRecovering: state.isRecovering,
           };
-          bc.postMessage({ type: 'SYNC_STATE', state: serializableState });
+          bc.postMessage({ type: 'SYNC_STATE', sessionId: localSessionId, state: serializableState });
         }
       });
 
@@ -1051,7 +1065,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
         canUndo: currentState.canUndo,
         isRecovering: currentState.isRecovering,
       };
-      bc.postMessage({ type: 'SYNC_STATE', state: initialSerializableState });
+      bc.postMessage({ type: 'SYNC_STATE', sessionId: localSessionId, state: initialSerializableState });
 
       return () => {
         unsub();
@@ -1060,7 +1074,10 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
     } else {
       bc.postMessage({ type: 'REQUEST_STATE' });
       bc.onmessage = (event) => {
-        if (isValidSyncEnvelope(event.data) && event.data.state.matchId === matchId) {
+        if (isValidSyncEnvelope(event.data) &&
+          event.data.state.matchId === matchId &&
+          (acceptedSessionId.current === null || acceptedSessionId.current === event.data.sessionId)) {
+          acceptedSessionId.current = event.data.sessionId;
           const s = event.data.state;
           useMatchStore.setState((prev) => ({
             ...prev,
@@ -1084,9 +1101,11 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
           }));
         } else if (isRecord(event.data) &&
           event.data.type === 'APPROVAL_RESPONSE' &&
+          typeof event.data.sessionId === 'string' &&
+          event.data.sessionId === acceptedSessionId.current &&
           typeof event.data.requestId === 'string' &&
-          typeof event.data.status === 'string' &&
-          typeof event.data.actionType === 'string') {
+          (event.data.status === 'APPROVED' || event.data.status === 'DENIED') &&
+          (event.data.actionType === 'SUSPEND_MATCH' || event.data.actionType === 'END_MATCH')) {
           const { requestId, status, actionType } = event.data;
           const currentWaiting = useMatchStore.getState().waitingForApproval;
           if (currentWaiting && currentWaiting.id === requestId) {
@@ -1104,7 +1123,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
 
       return () => bc.close();
     }
-  }, [matchId, role, router, setPendingApprovalRequest, setWaitingForApproval]);
+  }, [matchId, role, router, setPendingApprovalRequest, setWaitingForApproval, localSessionId]);
 
   /* ---- Match finished ---- */
   if (phase === "FINISHED") {

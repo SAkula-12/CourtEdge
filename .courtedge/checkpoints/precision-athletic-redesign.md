@@ -35,6 +35,13 @@ The before state showed a light/cyan mix, blue and violet competing accents, ove
 - Metadata describes CourtEdge as a tennis match workspace instead of an AI platform.
 - Full automated accessibility coverage, a working light-theme toggle, and complete modal remediation remain follow-up work.
 
+## Security follow-up
+
+- City-search and GPS coordinates are rounded before storage.
+- Profile reset distinguishes profile-only reset from confirmed deletion of all local profile and match data.
+- BroadcastChannel sync and approval envelopes now carry session identity, exact action/status enums, and defensive nested state shape checks.
+- This remains local integrity hardening only. Authenticated cross-tab/cross-device authorization still requires backend infrastructure.
+
 ## Permanent design system
 
 See [DESIGN_SYSTEM](../DESIGN_SYSTEM.md). It is the mandatory visual direction for future development unless the Founder authorizes a strategic redesign.
