@@ -1,5 +1,7 @@
 # Assignment checkpoints
 
+The [independent security review](independent-security-review.md) supersedes historical security evidence where later changes affected the tested code.
+
 | Assignment | Status | Next action |
 | --- | --- | --- |
 | [Product and business evaluation](product-business-evaluation.md) | Assessment and roadmap complete. | Await Founder approval for demand validation. |

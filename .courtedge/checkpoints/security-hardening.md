@@ -38,3 +38,7 @@ Refinement & verification pass (2026-11-27) complete:
 - Added synthetic secret-fixture tests, `Delete Local Data` `db.delete()` ordering & transient reset, and local `.github/workflows/security.yml` (Node 24, `permissions: contents: read`).
 - Selective `courtedge-qa` (`PASS`) and `courtedge-security` (`CONDITIONAL_PASS`, 0 CRITICAL/HIGH, MEDIUM/LOW items fixed) completed.
 - Ready for Claude Opus independent review via `.courtedge/checkpoints/claude-opus-security-handoff.md`.
+
+## Independent review
+
+See [independent security review](independent-security-review.md) for changes and verification after the historical Gemini record.

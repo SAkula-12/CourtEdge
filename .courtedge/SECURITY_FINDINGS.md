@@ -19,3 +19,20 @@
 | **SEC-011** | MEDIUM | `src/hooks/useLiveMatch.ts` | Unused mock hook contains `mock_primary_user` stub and commented Firestore code. | `useLiveMatch.ts:1-104`; grep confirms 0 imports in `src/`. | Keep unmounted; replace with authenticated realtime client when backend sync is authorized. | `courtedge-scoring-engine` | **Contained** (unused) | Grep confirms 0 references in `src/` | Auth + realtime backend | No (unused) |
 | **SEC-012** | LOW | Repo root / `package.json` / `.gitignore` | Missing `.env.example` convention, missing `engines` field, and no automated local security check script. | `.env.example`, `.gitignore`, `package.json`, `scripts/security-check.mjs` (scans secrets, sinks, API logs, ADR-001, headers, `.next/static`). | Maintain `security:check` in local & CI workflows. | `courtedge-devops` / `courtedge-security` | **Resolved** | `npm.cmd run security:check -- --require-build` + synthetic secret-exposure tests in `tests/security.test.mjs` pass | CI runner integration | No |
 | **SEC-013** | INFO | `package.json`, `package-lock.json` | Supply-chain CVE status (`^` ranges in `package.json`) and lack of active CI `npm audit`. | `npm.cmd audit --json` passed with 0 vulns in host run; local `.github/workflows/security.yml` added (not pushed/activated). | Enable CI workflow on GitHub push when authorized; keep `npm.cmd ci` + `npm.cmd audit --audit-level=high`. | `courtedge-devops` | **Mitigated** (host audit 0 vulns; local CI workflow prepared) | Host `npm.cmd audit --json`: 0 vulns across 444 deps; `.github/workflows/security.yml` created | GitHub Actions activation on push | **YES** (CI gate before prod) |
+
+## Independent review of 1a37e91
+
+The original rows are historical. The following entries supersede conflicting claims above.
+
+| ID | Severity and status | Independent disposition |
+| --- | --- | --- |
+| SEC-004 | High, contained locally | Removed the mounted match state broadcaster and receiver. Non-primary point and undo writes now return without broadcasting or writing. Unmounted prototype approval code and validator are not an authenticated transport. Cross-device release remains blocked. |
+| SEC-007 | High, mitigated | Camera and geolocation are denied and connect-src is same-origin. CSP still permits inline scripts and styles. Successful hydration and an absence of blocked requests do not establish XSS protection. Strict production CSP and deployment verification remain open. |
+| SEC-008 | High, contained | Removed client autocomplete and reverse geocoding and blocked geolocation. Adult city and country now stay local. Legacy coordinates are removed during profile normalization. Provider compliance and consent are prerequisites for any reintroduction. |
+| SEC-009 | Medium, mitigated | Serialize the UI deletion action and distinguish partial failures from failure to reopen storage after deletion. Multi-tab atomicity, shared-device protection and browser storage access controls remain open. |
+| SEC-010 | Medium, mitigated | Unknown, malformed and junior ages now deny browser-vendor dictation. Adulthood is self-reported in the local UI and is not an authorization credential. |
+| SEC-012 | Medium, mitigated | Scanner now checks versionable text beyond application source and checks supported patterns in client assets. It fails closed on Git enumeration failure and missing required client JS. Pattern, artifact and history limitations remain. |
+| SEC-013 | Medium, unverified in hosted CI | Local GitHub Actions workflow exists and uses read-only contents permissions. Checkout credentials are not persisted. Node 24 on Ubuntu and required branch checks must be verified in GitHub after authorized activation. |
+| SEC-014 | High, contained locally | Browser-local consent no longer overrides junior name redaction. Same-version and older profile hydration both normalize age, location and consent. Server verification remains required. |
+
+Release remains blocked. Reuse earlier evidence only when it covers the same code and runtime configuration. See the independent checkpoint for current checks.

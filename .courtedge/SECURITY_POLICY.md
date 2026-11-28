@@ -1,6 +1,6 @@
 # CourtEdge Permanent Security Policy
 
-> **Status:** Mandatory for all CourtEdge engineering agents across Antigravity, Codex, and GitHub Copilot.  
+> **Status:** Mandatory for all CourtEdge engineering agents across Antigravity, Codex, Claude Opus, and GitHub Copilot.
 > **Owner:** `courtedge-security` (with CTO and Tech Lead enforcement).  
 > **Standards Baseline:** OWASP ASVS (Level 2 target for commercialization), OWASP Top 10, COPPA / GDPR-K / CPRA principles, and CourtEdge ADR-001 (Computer Vision lock).
 
@@ -41,17 +41,17 @@
 ## 5. Data Protection & Privacy Requirements
 
 - **Local-First Truthfulness:** Clearly communicate that current data resides in browser `localStorage` and IndexedDB (`CourtEdgeDB`). Never display simulated cloud sync or verified backup states.
-- **Data Minimization:** Collect only necessary fields. City/GPS coordinates must be rounded to coarse city-centroid precision (`0.1°`) before third-party reverse geocoding or storage, using low-accuracy geolocation options.
-- **Data Deletion:** `Delete Local Data` must clear `profileStore`, remove `courtedge-profile` from `localStorage`, reset in-memory `matchStore` state, and delete/reinitialize `CourtEdgeDB` IndexedDB.
+- **Data Minimization:** Collect only necessary fields. The local app accepts optional adult city and country labels. Geolocation and third-party geocoding remain disabled. Reintroducing either requires a reviewed privacy and provider-compliance design.
+- **Data Deletion:** `Delete Local Data` must clear `profileStore`, remove `courtedge-profile` from `localStorage`, reset in-memory `matchStore` state, and delete `CourtEdgeDB` IndexedDB. Distinguish confirmed deletion, partial failure, and a failure to reopen the empty database. Close other tabs when deleting data. Local deletion does not guarantee cross-tab atomicity or remove records held by external services.
 - **Browser Messaging (`BroadcastChannel`):** All cross-tab envelopes must validate exact action/status enums, non-empty `matchId`/`sessionId`, and finite numeric score fields; `PRIMARY` must never execute unauthenticated remote point/undo mutations.
-- **Third-Party Calls & Speech Privacy:** Disclose external transmissions (OpenStreetMap Nominatim city search, browser Web Speech API audio processing) visibly on-screen and stop speech auto-restart loops immediately on fatal/offline errors (`not-allowed`, `service-not-allowed`, `audio-capture`, `network`, `language-not-supported`).
+- **Third-Party Calls & Speech Privacy:** Disclose external transmissions (browser Web Speech API audio processing) visibly on-screen and stop speech auto-restart loops immediately on fatal/offline errors (`not-allowed`, `service-not-allowed`, `audio-capture`, `network`, `language-not-supported`).
 - **Future Cloud Data Lifecycle:** Before cloud launch, implement authenticated JSON/CSV export, cascading hard-delete across DB/logs/client storage, user-partitioned IndexedDB, encryption in transit/at rest, and automated retention TTLs.
 
 ## 6. Junior Safety Requirements (COPPA / GDPR-K / PRD §49)
 
 - **Safety-by-Default:** All minor `ParentPermissions` (`publicNameDisplay`, `matchDataSharing`, `locationProcessing`, `recruitingDiscoverability`) must default to `false`.
 - **Local Containment:** `containJuniorProfile()` must strip `location` and unverified `parentEmail`, force all 4 permissions to `false`, and prevent client-side `APPROVED` status for minors until server-side Verifiable Parental Consent (VPC) exists.
-- **UI Gate & Redaction Defense-in-Depth:** Any UI or export surface displaying sharing/visibility status or minor names must use `formatDisplayName()` and require `parentConsent?.status === 'APPROVED' && parentConsent.permissions.<flag> === true`. Under-13 Web Speech cloud dictation must remain disabled at runtime until FTC-compliant VPC exists.
+- **UI Gate & Redaction Defense-in-Depth:** Any UI or export surface displaying sharing/visibility status or minor names must use `formatDisplayName()` and require `parentConsent?.status === 'APPROVED' && parentConsent.permissions.<flag> === true`. Browser-vendor dictation is restricted to an explicitly adult self-reported age in the local app. Missing, malformed and junior ages deny access. Local age is not verified identity. Junior access requires separately reviewed consent and production safeguards.
 - **Legal/Privacy Review Gate:** Before collecting `<13` (COPPA) or `<16` (GDPR-K) personal data in the cloud, enabling voice-to-cloud for minors, or launching recruiting/sharing, obtain qualified legal/privacy review and implement FTC-compliant VPC, age-gate-before-PII, and immutable consent audit logs.
 
 ## 7. Dependency & Supply-Chain Security
@@ -75,7 +75,7 @@
   - `/api/**`, `/parent-approval`, `/claim-match`, `/live-score`, `/live-view`, `/dashboard/match`
   - `profileStore.ts`, `OnboardingWizard.tsx`, `GlobalCitySearch.tsx`, `src/app/profile/page.tsx`
   - `next.config.ts` security headers/CSP, authentication, sharing, AI prompts, and dependency additions.
-- No security-sensitive task may be marked complete if `courtedge-security` raises an unresolved `CRITICAL` or `HIGH` finding.
+- Resolve or explicitly contain open critical and high findings before accepting any affected local change. Public release remains blocked until all applicable production requirements are verified, including a fresh build, runtime headers, privacy and authorization controls, and confirmed CI execution. Record evidence against the reviewed commit and distinguish historical evidence from current checks.
 
 ## 10. Incident Response Procedures
 
@@ -101,3 +101,7 @@ Public deployment is **BLOCKED** until all release-blocking items in `.courtedge
 
 - Run `npm.cmd run security:check` and `npm.cmd audit` at every milestone boundary and before any major release or new backend integration.
 - Re-assess `.courtedge/SECURITY_FINDINGS.md` whenever architecture changes (e.g., Phase 2 Analytics, auth/sync introduction, or AI coaching).
+
+### Evidence and secret scope
+
+Run the scanner on the review tree and on fresh client artifacts. Review staged content before committing. The scanner covers supported textual patterns in versionable working files and selected static asset formats. Ignored files, binary objects, Git history, staged-only content and unknown credential formats require separate handling. Record locations only and rotate any confirmed secret. Never add production credentials to development builds. Server-only secrets belong in server-only modules and must stay out of Next.js config `env`, serialization, logs and public build inputs. Treat a passing scan as one control.

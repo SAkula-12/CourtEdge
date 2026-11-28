@@ -73,3 +73,7 @@ From `.courtedge/audits/06-security-and-privacy.md` (baseline `5071aa5`) and `3d
    - Whether `formatDisplayName()` should be wired into `MatchSetupForm` / `ScoringInterface` / `PlayByPlayTimeline` immediately or wait for multi-user sharing.
    - Whether `useMatchStore.getState().resetMatch()` in `Delete Local Data` should also clear `unsyncedCount`, `pendingApprovalRequest`, `waitingForApproval`, and `writeError` (flagged by Security Engineer as non-blocking medium hygiene).
    - Final reconciliation of CSP nonce vs SRI strategy alongside future PWA Service Worker architecture.
+
+## Current handoff
+
+The earlier tables describe Gemini's historical evidence. The committed baseline had 17 tests and requires Node 22.18 or newer. A local Ubuntu/Node 24 workflow exists. Hosted execution remains unverified. Resume from the [independent checkpoint](independent-security-review.md), the [policy](../SECURITY_POLICY.md), and the [findings register](../SECURITY_FINDINGS.md). Review strict CSP with the planned offline rendering model, cross-tab deletion coordination, remote authorization and independently verified guardian consent before public release.
