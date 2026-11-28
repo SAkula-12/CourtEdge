@@ -64,6 +64,12 @@ The Phase 2 browser script seeds synthetic IndexedDB rows directly after confirm
 
 **Readiness disposition:** Analytics and local Phase 2 Security gates are signed off. QA is signed off with the coverage notes above. Automated checks and the isolated production Phase 2 browser matrix pass, but the requested full multi-phase live-flow audit is not fully evidenced, and the existing `:3000` browser deletion check failed twice. This checkpoint therefore does not claim an unqualified full-app pre-push pass. No application code changed in this pass.
 
+### Follow-up: fresh port 3000 check — 2026-11-28
+
+Per Founder authorization, stopped the old listener (PID 43736) and started `next start --hostname 127.0.0.1 --port 3000` from this checkout using its production build. The same synthetic Phase 2 browser verifier then passed: 40 render states, empty/missing/deleted records, second-tab deletion propagation, keyboard entry, zero uncaught exceptions and zero external requests. This supports the stale-process explanation for the previous port-specific failure; the old process command line alone did not identify its working directory/build.
+
+The requested Phase 1 interactive live smoke (onboarding, scoring, undo, recovery, theme persistence and disabled routes) has not yet been run. Do not treat this follow-up as full Phase 1 browser sign-off or authorize push based on it alone.
+
 ## Prior reviews and limits
 
 QA, Security, Tech Lead, and UI/UX independently reviewed the initial integrated feature and its read-only/privacy/scoring boundaries. The focused post-delta reassignment requests could not run because this Codex host rejected the existing specialist profiles' configured `gpt-6.2-sol` model. That is a host compatibility limitation, not a completed review; the final small delta is covered by its regression, TypeScript, lint, production build, source scanner, dependency audit, and browser matrix.
