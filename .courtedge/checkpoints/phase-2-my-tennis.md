@@ -36,7 +36,35 @@ The recovered architecture keeps My Tennis read-only: bounded Dexie projections 
 
 The browser matrix exercised 375, 390, 768, 1024, and 1440 px in light and dark themes. [`browser-results.json`](../evidence/phase-2/browser-results.json) records zero runtime errors and zero external HTTP requests. Evidence screenshots are in [`../evidence/phase-2/`](../evidence/phase-2/); all shown records are synthetic. The coordinator visually inspected final 390px dark Overview/Momentum and light Trends plus a 1440px light Match Detail screenshot.
 
-## Reviews and limits
+## Founder-requested pre-push re-review — 2026-11-28
+
+The committed baseline for this pass was `a39fd8a` (`a39fd8a`; branch `main`, two commits ahead of `origin/main`). Three independent read-only reviews were completed with supported default-model specialists:
+
+| Review | Verdict | Findings |
+| --- | --- | --- |
+| Data Analytics | **APPROVED** | No calculation defect. Immediate break-back requires the next consecutive same-set game and expected opposing server. Post-player-UE response requires a contiguous next logged point. Empty denominators stay null; low-sample metrics disclose raw counts, intervals and sample gates. Test-depth note: add a negative point-gap and positive cross-game response case when analytics tests are next extended. |
+| Security | **PASS for local Phase 2** | No new critical/high finding. Validated local-ID and loader bounds, age-gated own-name display, opponent redaction, junior profile normalization, unavailable cloud routes, local deletion behavior, and same-origin-only network boundary. Existing production blockers remain (self-reported age, shared-device/local storage limits, inline CSP, hosted CI and server-side VPC/auth). |
+| QA | **PASS_WITH_NOTES** | No new functional blocker found. Confirmed 33 test declarations (16 analytics, 10 scoring, 3 privacy, 4 security). Existing Phase 2 browser matrix covers route rendering, redaction, missing/deleted state and keyboard entry. Full Phase 1 user flows and several interactive Phase 2 flows were not independently exercised end-to-end in this pass. |
+
+Fresh automated checks on `a39fd8a`:
+
+| Gate | Result |
+| --- | --- |
+| `npm.cmd test` | PASS — 33/33 (Node emitted non-failing module-type warnings) |
+| `npm.cmd run lint -- --max-warnings=0` | PASS — 0 errors/warnings |
+| `node_modules/.bin/tsc.cmd --noEmit --incremental false` | PASS — 0 errors; run after the production build to avoid concurrent `.next` generation |
+| `npm.cmd run build -- --webpack` | PASS — all 11 routes |
+| `npm.cmd run security:check -- --require-build` | PASS — 171 source/config files, 0 violations |
+| `npm.cmd audit --json` | PASS — 0 advisories across 444 dependencies |
+| `git diff --check` | PASS |
+
+Browser recheck against an isolated production server on `127.0.0.1:3193` passed: 40 Phase 2 render states across five widths and both themes, empty/missing/deleted records, keyboard entry, and zero uncaught exceptions or external requests. A separate run against the already-running server on `127.0.0.1:3000` reproducibly timed out in the verifier's second-tab deletion-propagation assertion after the profile tab reported successful deletion. The isolated production run passed the same check. This port-specific discrepancy remains unexplained; do not represent the live `:3000` check as clean.
+
+The Phase 2 browser script seeds synthetic IndexedDB rows directly after confirming `/gametime` setup; it does not complete an actual scoring session. Point scoring/undo, match completion/recovery, onboarding, theme persistence, disabled route UX, interactive filters/notes/point review, malformed browser records, screen-reader use, real devices, offline cold start, cross-browser behavior, and load performance therefore remain outside the end-to-end evidence. UI/UX's previously approved re-review had two minor non-blocking polish notes; no polish was applied in this verification pass.
+
+**Readiness disposition:** Analytics and local Phase 2 Security gates are signed off. QA is signed off with the coverage notes above. Automated checks and the isolated production Phase 2 browser matrix pass, but the requested full multi-phase live-flow audit is not fully evidenced, and the existing `:3000` browser deletion check failed twice. This checkpoint therefore does not claim an unqualified full-app pre-push pass. No application code changed in this pass.
+
+## Prior reviews and limits
 
 QA, Security, Tech Lead, and UI/UX independently reviewed the initial integrated feature and its read-only/privacy/scoring boundaries. The focused post-delta reassignment requests could not run because this Codex host rejected the existing specialist profiles' configured `gpt-6.2-sol` model. That is a host compatibility limitation, not a completed review; the final small delta is covered by its regression, TypeScript, lint, production build, source scanner, dependency audit, and browser matrix.
 
