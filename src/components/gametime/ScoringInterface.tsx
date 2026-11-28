@@ -3,14 +3,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useMatchStore } from "@/stores/matchStore";
-import type {
-  ApprovalRequest,
-  CourtSide,
-  LiveScore,
-  MatchSetup,
-  PendingDecisionType,
-  PressureContext,
-} from "@/stores/matchStore";
+import type { ApprovalRequest } from "@/stores/matchStore";
 import { PointClassification } from "@/models/types";
 import { Undo2, CheckCircle2, Check, X, RotateCcw, Trophy, Save, Mic, MicOff, MessageSquare, PauseCircle, CloudRain, ArrowLeftRight, QrCode, Send, ArrowLeft, Loader2, ShieldAlert, AlertCircle } from "lucide-react";
 import { CriticalPointFlags } from "./CriticalPointFlags";
@@ -24,7 +17,6 @@ import { MatchShareModal } from "@/components/share/MatchShareModal";
 import { GuestMatchTransferUI } from "./GuestMatchTransferUI";
 import { PlayByPlayTimeline } from "./PlayByPlayTimeline";
 import { triggerHaptic } from "@/lib/haptics";
-import { isValidSyncEnvelope } from "@/lib/syncValidation";
 import { isVoiceDictationAllowed } from "@/lib/privacy";
 import { useProfileStore } from "@/stores/profileStore";
 
@@ -75,10 +67,6 @@ function processTennisVocab(text: string): string {
     processed = processed.replace(regex, right);
   }
   return processed;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
 }
 
 interface SpeechRecognitionAlternative {
@@ -339,7 +327,7 @@ export function PointNoteInput() {
         <p className="text-[11px] text-[#98a69d]">
           {voiceAllowed
             ? "Voice dictation uses your browser speech service when enabled."
-            : "Voice dictation is disabled for players under 13."}
+            : "Voice dictation requires a profile with an adult age."}
         </p>
       )}
 
@@ -845,7 +833,6 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
       ? crypto.randomUUID()
       : 'courtedge-local-session',
   );
-  const acceptedSessionId = useRef<string | null>(null);
   const selectPointWinner = useMatchStore((s) => s.selectPointWinner);
   const selectClassification = useMatchStore((s) => s.selectClassification);
   const confirmShotType = useMatchStore((s) => s.confirmShotType);
@@ -1023,116 +1010,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
     };
   }, []);
 
-  /* ---- Real-Time Sync Mockup (BroadcastChannel) ---- */
-  useEffect(() => {
-    if (!matchId) return;
-    const bc = new BroadcastChannel(`courtedge-live-score-${matchId}`);
-    
-    if (role === 'PRIMARY') {
-      const unsub = useMatchStore.subscribe((state, prevState) => {
-        if (
-          state.score !== prevState.score ||
-          state.setup !== prevState.setup ||
-          state.phase !== prevState.phase ||
-          state.pendingDecision !== prevState.pendingDecision ||
-          state.canUndo !== prevState.canUndo
-        ) {
-          const serializableState = {
-            matchId: state.matchId,
-            setup: state.setup,
-            score: state.score,
-            targetGames: state.targetGames,
-            pendingDecision: state.pendingDecision,
-            currentSetId: state.currentSetId,
-            currentGameId: state.currentGameId,
-            pointsInGame: state.pointsInGame,
-            setsPlayed: state.setsPlayed,
-            courtSide: state.courtSide,
-            pressureContext: state.pressureContext,
-            phase: state.phase,
-            canUndo: state.canUndo,
-            isRecovering: state.isRecovering,
-          };
-          bc.postMessage({ type: 'SYNC_STATE', sessionId: localSessionId, state: serializableState });
-        }
-      });
 
-      const currentState = useMatchStore.getState();
-      const initialSerializableState = {
-        matchId: currentState.matchId,
-        setup: currentState.setup,
-        score: currentState.score,
-        targetGames: currentState.targetGames,
-        pendingDecision: currentState.pendingDecision,
-        currentSetId: currentState.currentSetId,
-        currentGameId: currentState.currentGameId,
-        pointsInGame: currentState.pointsInGame,
-        setsPlayed: currentState.setsPlayed,
-        courtSide: currentState.courtSide,
-        pressureContext: currentState.pressureContext,
-        phase: currentState.phase,
-        canUndo: currentState.canUndo,
-        isRecovering: currentState.isRecovering,
-      };
-      bc.postMessage({ type: 'SYNC_STATE', sessionId: localSessionId, state: initialSerializableState });
-
-      return () => {
-        unsub();
-        bc.close();
-      };
-    } else {
-      bc.postMessage({ type: 'REQUEST_STATE' });
-      bc.onmessage = (event) => {
-        if (isValidSyncEnvelope(event.data) &&
-          event.data.state.matchId === matchId &&
-          (acceptedSessionId.current === null || acceptedSessionId.current === event.data.sessionId)) {
-          acceptedSessionId.current = event.data.sessionId;
-          const s = event.data.state;
-          useMatchStore.setState((prev) => ({
-            ...prev,
-            matchId,
-            setup: s.setup as MatchSetup | null,
-            score: s.score as LiveScore,
-            targetGames: typeof s.targetGames === 'number' ? s.targetGames : prev.targetGames,
-            pendingDecision: s.pendingDecision as PendingDecisionType,
-            currentSetId: typeof s.currentSetId === 'string' ? s.currentSetId : prev.currentSetId,
-            currentGameId: typeof s.currentGameId === 'string' ? s.currentGameId : prev.currentGameId,
-            pointsInGame: typeof s.pointsInGame === 'number' ? s.pointsInGame : prev.pointsInGame,
-            setsPlayed: Array.isArray(s.setsPlayed) ? s.setsPlayed as typeof prev.setsPlayed : prev.setsPlayed,
-            courtSide: s.courtSide as CourtSide,
-            pressureContext: s.pressureContext as PressureContext,
-            canUndo: typeof s.canUndo === 'boolean' ? s.canUndo : prev.canUndo,
-            // Only sync phase if we aren't currently logging a point
-            phase: (prev.phase === 'POINT_DETAIL' || prev.phase === 'SHOT_DETAIL')
-              ? prev.phase
-              : s.phase as typeof prev.phase,
-            isRecovering: false,
-          }));
-        } else if (isRecord(event.data) &&
-          event.data.type === 'APPROVAL_RESPONSE' &&
-          typeof event.data.sessionId === 'string' &&
-          event.data.sessionId === acceptedSessionId.current &&
-          typeof event.data.requestId === 'string' &&
-          (event.data.status === 'APPROVED' || event.data.status === 'DENIED') &&
-          (event.data.actionType === 'SUSPEND_MATCH' || event.data.actionType === 'END_MATCH')) {
-          const { requestId, status, actionType } = event.data;
-          const currentWaiting = useMatchStore.getState().waitingForApproval;
-          if (currentWaiting && currentWaiting.id === requestId) {
-            setWaitingForApproval(null);
-            if (status === 'APPROVED') {
-              if (actionType === 'SUSPEND_MATCH') {
-                router.push('/gametime');
-              }
-            } else if (status === 'DENIED') {
-              setDenialNotice(`The Primary Recorder denied your request to ${actionType === 'END_MATCH' ? 'End Match' : 'Suspend Match'}.`);
-            }
-          }
-        }
-      };
-
-      return () => bc.close();
-    }
-  }, [matchId, role, router, setPendingApprovalRequest, setWaitingForApproval, localSessionId]);
 
   /* ---- Match finished ---- */
   if (phase === "FINISHED") {

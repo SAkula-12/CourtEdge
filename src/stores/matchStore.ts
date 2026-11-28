@@ -550,30 +550,7 @@ export const useMatchStore = create<MatchState>((set, get) => ({
   confirmPoint: (classification, shotType) => runScoringWrite(async () => {
     const state = get();
     
-    if ((state.role === 'OBSERVER' || state.role === 'CO_SCORER') && state.matchId) {
-      const bc = new BroadcastChannel(`courtedge-live-score-${state.matchId}`);
-      bc.postMessage({
-        type: 'OBSERVER_CONFIRM_POINT',
-        payload: {
-          winner: state.pendingPointWinner,
-          classification,
-          shotType,
-          note: state.pendingPointNote,
-          flags: state.pendingPointFlags,
-          timestamp: new Date().toISOString(),
-        }
-      });
-      bc.close();
-      
-      set({
-        phase: 'PLAYING',
-        pendingPointWinner: null,
-        pendingClassification: null,
-        pendingPointNote: '',
-        pendingPointFlags: [],
-      });
-      return;
-    }
+    if (state.role !== 'PRIMARY') return;
 
     const winner = state.pendingPointWinner;
     if (!winner || !state.setup || !state.matchId || !state.currentSetId || !state.currentGameId || state.pendingDecision) return;
@@ -1113,15 +1090,7 @@ export const useMatchStore = create<MatchState>((set, get) => ({
   undoLastPoint: () => runScoringWrite(async () => {
     const state = get();
 
-    if ((state.role === 'OBSERVER' || state.role === 'CO_SCORER') && state.matchId) {
-      const bc = new BroadcastChannel(`courtedge-live-score-${state.matchId}`);
-      bc.postMessage({
-        type: 'OBSERVER_UNDO_POINT',
-        timestamp: new Date().toISOString(),
-      });
-      bc.close();
-      return;
-    }
+    if (state.role !== 'PRIMARY') return;
 
     if (state.undoStack.length === 0) return;
 

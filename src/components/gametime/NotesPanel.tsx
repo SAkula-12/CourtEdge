@@ -175,7 +175,7 @@ export function NotesPanel() {
             <p className="text-[11px] text-[#98a69d]">
               {voiceAllowed
                 ? "Voice dictation uses your browser speech service when enabled."
-                : "Voice dictation is disabled for players under 13."}
+                : "Voice dictation requires a profile with an adult age."}
             </p>
           )}
 

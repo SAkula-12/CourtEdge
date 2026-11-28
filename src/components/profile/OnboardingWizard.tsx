@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useProfileStore } from '@/stores/profileStore';
 import type { PlayerProfile, LocationData } from '@/models/types';
+import { hasEligibleAdultAge } from '@/lib/privacy';
 import GlobalCitySearch from '@/components/profile/GlobalCitySearch';
 
 /* ------------------------------------------------------------------ */
@@ -183,7 +184,7 @@ export default function OnboardingWizard({
   const [customWeakness, setCustomWeakness] = useState('');
 
   /* Junior / parent consent (fail closed if age is unset or invalid) */
-  const isMinor = typeof age !== 'number' || !Number.isFinite(age) || age < 18;
+  const isMinor = !hasEligibleAdultAge(age);
 
   /* ---------- step validation ---------- */
   const canProceed = useCallback((): boolean => {
@@ -198,7 +199,6 @@ export default function OnboardingWizard({
         ) {
           return false;
         }
-        if (!isMinor && !location) return false;
         return true;
       case 1:
         return !!dominantHand && !!backhandType;
@@ -209,7 +209,7 @@ export default function OnboardingWizard({
       default:
         return true;
     }
-  }, [currentStep, name, age, isMinor, location, dominantHand, backhandType, primaryGoal, customGoal]);
+  }, [currentStep, name, age, dominantHand, backhandType, primaryGoal, customGoal]);
 
   /* ---------- chip toggles ---------- */
   const toggleSubGoal = (goal: string) => {
@@ -241,7 +241,7 @@ export default function OnboardingWizard({
       userId: existingProfile?.userId ?? 'local-user',
       name: name.trim(),
       age: typeof age === 'number' ? age : undefined,
-      location: isMinor ? undefined : location,
+      location: !isMinor && (location?.cityName.trim() || location?.country.trim()) ? location : undefined,
       utr: typeof utr === 'number' ? utr : undefined,
       dominantHand: dominantHand as 'LEFT' | 'RIGHT',
       backhandType: backhandType as 'ONE_HANDED' | 'TWO_HANDED',
@@ -444,17 +444,10 @@ export default function OnboardingWizard({
 
               {typeof age === 'number' && !isMinor && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                    Location <span className="text-red-400">*</span>
-                  </label>
                   <GlobalCitySearch
                     value={location}
                     onChange={setLocation}
-                    error={!location && location !== undefined}
                   />
-                  <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
-                    We ask for your location to recommend the closest tournaments, public courts, and playing opportunities near you.
-                  </p>
                 </div>
               )}
 

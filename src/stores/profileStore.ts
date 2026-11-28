@@ -19,10 +19,21 @@ interface ProfileState {
 }
 
 function containJuniorProfile(profile: PlayerProfile): PlayerProfile {
-  const hasAdultAge =
-    typeof profile.age === 'number' && Number.isFinite(profile.age) && profile.age >= 18;
-  const isMinor = profile.age === undefined ? profile.isMinor !== false : !hasAdultAge;
-  if (!isMinor) return { ...profile, isMinor: false };
+  const isMinor = !(
+    typeof profile.age === 'number' && Number.isInteger(profile.age) &&
+    profile.age >= 18 && profile.age <= 99
+  );
+  if (!isMinor) {
+    const location = profile.location;
+    return {
+      ...profile,
+      isMinor: false,
+      location: typeof location?.cityName === 'string' && typeof location.country === 'string'
+        ? { cityName: location.cityName, country: location.country }
+        : undefined,
+      parentConsent: undefined,
+    };
+  }
 
   return {
     ...profile,
@@ -37,6 +48,18 @@ function containJuniorProfile(profile: PlayerProfile): PlayerProfile {
         recruitingDiscoverability: false,
       },
     },
+  };
+}
+
+function normalizePersistedProfile(value: unknown) {
+  const stored = value as Partial<Pick<ProfileState, 'profile' | 'hasCompletedOnboarding'>> | null;
+  const profile = stored?.profile;
+  const validProfile = profile && typeof profile.id === 'string' && typeof profile.name === 'string'
+    ? containJuniorProfile(profile)
+    : null;
+  return {
+    profile: validProfile,
+    hasCompletedOnboarding: validProfile !== null && stored?.hasCompletedOnboarding === true,
   };
 }
 
@@ -71,15 +94,22 @@ export const useProfileStore = create<ProfileState>()(
     }),
     {
       name: 'courtedge-profile',
-      version: 1,
-      migrate: (persistedState) => {
-        const state = persistedState as Pick<ProfileState, 'profile' | 'hasCompletedOnboarding'>;
-        return {
-          profile: state.profile ? containJuniorProfile(state.profile) : null,
-          hasCompletedOnboarding: state.hasCompletedOnboarding ?? false,
-        };
-      },
+      version: 2,
+      migrate: normalizePersistedProfile,
+      merge: (persistedState, currentState) => ({
+        ...currentState,
+        ...normalizePersistedProfile(persistedState),
+      }),
       storage: createJSONStorage(() => localStorage),
     }
   )
 );
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.storageArea === window.localStorage && event.newValue === null &&
+        (event.key === 'courtedge-profile' || event.key === null)) {
+      void useProfileStore.persist.rehydrate();
+    }
+  });
+}

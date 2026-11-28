@@ -57,11 +57,11 @@ test('junior migration strips legacy contact and location while preserving local
         recruitingDiscoverability: false,
       },
     });
-    assert.equal(JSON.parse(records.get(storageKey)).version, 1);
+    assert.equal(JSON.parse(records.get(storageKey)).version, 2);
     assert.equal(records.get(storageKey).includes('synthetic@example.test'), false);
 
     useProfileStore.getState().setProfile({ ...profile, age: 25, parentConsent: undefined });
-    assert.deepEqual(useProfileStore.getState().profile.location, location);
+    assert.deepEqual(useProfileStore.getState().profile.location, { cityName: 'Test', country: 'Test' });
     assert.equal(useProfileStore.getState().profile.isMinor, false);
 
     // Fail closed when age is NaN or undefined with missing isMinor
@@ -74,18 +74,32 @@ test('junior migration strips legacy contact and location while preserving local
     assert.equal(useProfileStore.getState().profile.location, undefined);
 
     // Fail closed on boundary / invalid numeric ages (0, -5, 17.9)
-    for (const invalidAge of [0, -5, 17.9]) {
+    for (const invalidAge of [0, -5, 17.9, 18.5, 100]) {
       useProfileStore.getState().setProfile({ ...profile, age: invalidAge, location });
       assert.equal(useProfileStore.getState().profile.isMinor, true);
       assert.equal(useProfileStore.getState().profile.location, undefined);
     }
+    records.set(storageKey, JSON.stringify({
+      version: 2,
+      state: {
+        profile: { ...profile, age: undefined, isMinor: false },
+        hasCompletedOnboarding: 'true',
+        resetProfile: 'ignored',
+      },
+    }));
+    await useProfileStore.persist.rehydrate();
+    assert.equal(useProfileStore.getState().profile.isMinor, true);
+    assert.equal(useProfileStore.getState().profile.location, undefined);
+    assert.equal(useProfileStore.getState().profile.parentConsent.parentEmail, undefined);
+    assert.equal(useProfileStore.getState().hasCompletedOnboarding, false);
+    assert.equal(typeof useProfileStore.getState().resetProfile, 'function');
   } finally {
     if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
     else delete globalThis.localStorage;
   }
 });
 
-test('formatDisplayName redacts unapproved junior names and isVoiceDictationAllowed blocks under-13', () => {
+test('local approval cannot authorize junior display or cloud voice', () => {
   assert.equal(
     formatDisplayName({
       name: 'Alex Rivera',
@@ -118,9 +132,13 @@ test('formatDisplayName redacts unapproved junior names and isVoiceDictationAllo
         },
       },
     }),
-    'Alex Rivera',
+    'Alex R.',
   );
-  assert.equal(isVoiceDictationAllowed({ age: 12 }), false);
-  assert.equal(isVoiceDictationAllowed({ age: 13 }), true);
-  assert.equal(isVoiceDictationAllowed(null), true);
+  assert.equal(formatDisplayName({ name: 'Alex Rivera', age: 18 }), 'Alex Rivera');
+  assert.equal(formatDisplayName({ name: 'Alex Rivera', isMinor: false }), 'Alex R.');
+  for (const age of [undefined, Number.NaN, Infinity, 12, 13, 17, 18.5, 100, '18']) {
+    assert.equal(isVoiceDictationAllowed({ age }), false);
+  }
+  assert.equal(isVoiceDictationAllowed(null), false);
+  assert.equal(isVoiceDictationAllowed({ age: 18 }), true);
 });

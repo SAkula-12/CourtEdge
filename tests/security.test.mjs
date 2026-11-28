@@ -28,7 +28,7 @@ test('next.config.ts disables X-Powered-By and configures required HTTP security
   const permissions = headerMap.get('Permissions-Policy') ?? '';
   assert.ok(permissions.includes('camera=()'), 'ADR-001 requires camera=() in Permissions-Policy');
   assert.ok(permissions.includes('microphone=(self)'));
-  assert.ok(permissions.includes('geolocation=(self)'));
+  assert.ok(permissions.includes('geolocation=()'));
 
   const csp = headerMap.get('Content-Security-Policy') ?? '';
   assert.ok(csp.includes("default-src 'self'"));
@@ -36,7 +36,7 @@ test('next.config.ts disables X-Powered-By and configures required HTTP security
   assert.ok(csp.includes("frame-ancestors 'none'"));
   assert.ok(csp.includes("base-uri 'self'"));
   assert.ok(csp.includes("form-action 'self'"));
-  assert.ok(csp.includes('https://nominatim.openstreetmap.org'));
+  assert.ok(csp.split('; ').includes("connect-src 'self'"));
 });
 
 test('next.config.ts production mode enables HSTS, upgrade-insecure-requests, and omits unsafe-eval', async () => {
@@ -121,6 +121,9 @@ test('security scanner fails on synthetic secret exposure and unsafe XSS sinks',
 
   assert.ok(scanContentForSecrets(syntheticOpenAi, 'fixture.ts').length > 0);
   assert.ok(scanContentForSecrets(syntheticGhPat, 'fixture.ts').length > 0);
+  assert.ok(scanContentForSecrets('sk-' + 'proj-' + 'Synthetic_Test_Value_1234567890', 'payload.js').length > 0);
+  assert.ok(scanContentForSecrets('github_' + 'pat_' + 'SyntheticExampleValue123456789', 'workflow.yml').length > 0);
+  assert.ok(scanContentForSecrets('postgresql:' + '//fixture:example@localhost/db', 'fixture.md').length > 0);
   assert.ok(scanContentForSecrets(syntheticPublicKey, 'fixture.ts').length > 0);
   assert.equal(scanContentForSecrets('const safe = "NEXT_PUBLIC_APP_ENV";', 'fixture.ts').length, 0);
 

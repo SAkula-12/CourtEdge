@@ -1,15 +1,16 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
-import { execSync } from 'node:child_process';
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
+import { isAbsolute, join, relative, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export const SECRET_PATTERNS = [
-  { name: 'OpenAI-style / Stripe live key', regex: /\b(sk-[A-Za-z0-9]{20,}|sk_live_[A-Za-z0-9]{16,})\b/ },
-  { name: 'GitHub PAT', regex: /\bghp_[A-Za-z0-9]{20,}\b/ },
+  { name: 'OpenAI-style / Stripe live key', regex: /\b(sk-[A-Za-z0-9_-]{20,}|sk_live_[A-Za-z0-9]{16,})\b/ },
+  { name: 'GitHub token', regex: /\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}\b/ },
   { name: 'Slack token', regex: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/ },
-  { name: 'AWS Access Key', regex: /\bAKIA[0-9A-Z]{16}\b/ },
-  { name: 'Private key block', regex: /-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----/ },
-  { name: 'Client-exposed secret env var', regex: /NEXT_PUBLIC_[A-Z0-9_]*(SECRET|API_KEY|KEY|TOKEN|PASSWORD|DATABASE_URL)/ },
+  { name: 'AWS Access Key', regex: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/ },
+  { name: 'Private key block', regex: /-----BEGIN (RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY-----/ },
+  { name: 'Credential-bearing connection URL', regex: /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|rediss?):\/\/[^\s:/@]+:[^\s/@]+@/i },
+  { name: 'Client-exposed secret env var', regex: /\bNEXT_PUBLIC_[A-Z0-9_]*(?:SECRET|API_KEY|PRIVATE_KEY|TOKEN|PASSWORD|DATABASE_URL)(?:\b|_)/ },
 ];
 
 export const UNSAFE_SINKS = [
@@ -46,12 +47,11 @@ export function scanContentForUnsafeSinks(content, fileLabel) {
 function walkFiles(dir, extensions) {
   const results = [];
   if (!existsSync(dir)) return results;
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    const stat = statSync(full);
-    if (stat.isDirectory()) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
       results.push(...walkFiles(full, extensions));
-    } else if (!extensions || extensions.some((ext) => full.endsWith(ext))) {
+    } else if (entry.isFile() && (!extensions || extensions.some((ext) => full.endsWith(ext)))) {
       results.push(full);
     }
   }
@@ -62,32 +62,28 @@ export function runSecurityCheck({ root = process.cwd(), requireBuild = false } 
   const errors = [];
   const warnings = [];
 
-  const sourceFiles = [
-    ...walkFiles(join(root, 'src'), ['.ts', '.tsx', '.js', '.jsx', '.mjs']),
-    ...walkFiles(join(root, 'tests'), ['.ts', '.mjs', '.js']),
-    ...walkFiles(join(root, 'scripts'), ['.mjs', '.js']),
-    join(root, 'next.config.ts'),
-    join(root, 'package.json'),
-  ].filter((f) => existsSync(f));
-
-  for (const file of sourceFiles) {
-    const content = readFileSync(file, 'utf8');
-    const rel = relative(root, file);
-    if (rel !== join('scripts', 'security-check.mjs')) {
-      errors.push(...scanContentForSecrets(content, rel));
-    }
-  }
-
+  let secretScannedCount = 0;
   try {
-    const trackedEnv = execSync('git ls-files "*.env*" ":!.env.example"', {
+    const gitFiles = (args) => execFileSync('git', ['ls-files', '-z', ...args], {
       cwd: root,
       encoding: 'utf8',
-    }).trim();
-    if (trackedEnv) {
-      errors.push(`Tracked .env file(s) found in Git: ${trackedEnv}`);
+      maxBuffer: 8 * 1024 * 1024,
+    }).split('\0').filter(Boolean);
+    const tracked = gitFiles(['--cached']);
+    for (const file of new Set([...tracked, ...gitFiles(['--others', '--exclude-standard'])])) {
+      if (/(^|\/)\.env(?:$|\.)/i.test(file) && file !== '.env.example') {
+        errors.push(`Versionable environment file found: ${JSON.stringify(file)}`);
+      }
+      if (file === 'scripts/security-check.mjs' || isAbsolute(file) || file.split('/').includes('..')) continue;
+      const path = join(root, file);
+      if (!existsSync(path) || !lstatSync(path).isFile()) continue;
+      const data = readFileSync(path);
+      if (data.includes(0)) continue;
+      secretScannedCount++;
+      errors.push(...scanContentForSecrets(data.toString('utf8'), JSON.stringify(file)));
     }
   } catch {
-    warnings.push('Could not run git ls-files check for .env files.');
+    errors.push('Could not complete repository secret enumeration.');
   }
 
   for (const file of walkFiles(join(root, 'src'), ['.ts', '.tsx', '.js', '.jsx', '.mjs'])) {
@@ -136,9 +132,13 @@ export function runSecurityCheck({ root = process.cwd(), requireBuild = false } 
 
   const staticChunksDir = join(root, '.next', 'static');
   if (existsSync(staticChunksDir)) {
-    const bundleFiles = walkFiles(staticChunksDir, ['.js']);
+    const bundleFiles = walkFiles(staticChunksDir, ['.js', '.map', '.json', '.css']);
+    if (requireBuild && !bundleFiles.some((file) => file.endsWith('.js'))) {
+      errors.push('No client JavaScript was found under .next/static.');
+    }
     for (const file of bundleFiles) {
       const content = readFileSync(file, 'utf8');
+      errors.push(...scanContentForSecrets(content, relative(root, file)));
       if (/AUTH_SECRET|EMAIL_PROVIDER_API_KEY|PRIVATE KEY-----/.test(content)) {
         errors.push(`Potential server secret reference in client bundle: ${relative(root, file)}`);
       }
@@ -149,7 +149,7 @@ export function runSecurityCheck({ root = process.cwd(), requireBuild = false } 
     warnings.push('.next/static not present; run production build before final bundle scan.');
   }
 
-  return { errors, warnings, scannedCount: sourceFiles.length };
+  return { errors, warnings, scannedCount: secretScannedCount };
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

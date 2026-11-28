@@ -40,8 +40,8 @@ export interface ParentConsent {
 export interface LocationData {
   cityName: string;
   country: string;
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
 }
 
 export interface PlayerProfile {

@@ -94,6 +94,7 @@ export default function ProfilePage() {
   const [showWizard, setShowWizard] = useState(false);
   const [wizardDismissed, setWizardDismissed] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -456,14 +457,16 @@ export default function ProfilePage() {
               Reset Profile
             </button>
             <button
+              disabled={isDeleting}
               onClick={async () => {
-                if (!window.confirm('Delete all local profile and match data from this browser? This cannot be undone.')) return;
+                if (!window.confirm('Close every other CourtEdge tab before continuing. Delete the local profile and match data in this browser? This cannot be undone.')) return;
                 setDeleteError(null);
+                setIsDeleting(true);
+                let matchesDeleted = false;
+                let profileDeleted = false;
                 try {
                   await db.delete();
-                  await db.open();
-                  resetProfile();
-                  localStorage.removeItem('courtedge-profile');
+                  matchesDeleted = true;
                   useMatchStore.getState().resetMatch();
                   useMatchStore.setState({
                     unsyncedCount: 0,
@@ -472,12 +475,33 @@ export default function ProfilePage() {
                     writeError: null,
                   });
                 } catch {
-                  setDeleteError('Could not delete all local match records. Close other CourtEdge tabs and try again.');
+                  // Keep the profile cleanup independent from IndexedDB availability.
                 }
+                try {
+                  resetProfile();
+                } catch {
+                  // Zustand updates the in-memory profile before attempting its storage write.
+                }
+                try {
+                  localStorage.removeItem('courtedge-profile');
+                  profileDeleted = true;
+                } catch {
+                  // Report the remaining storage explicitly.
+                }
+                if (!matchesDeleted || !profileDeleted) {
+                  setDeleteError('Local deletion could not be confirmed for all records. Close other CourtEdge tabs and try again.');
+                } else {
+                  try {
+                    await db.open();
+                  } catch {
+                    setDeleteError('Local records were deleted, but match storage could not restart. Reload CourtEdge to try again.');
+                  }
+                }
+                setIsDeleting(false);
               }}
               className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#8f514c] px-4 text-xs font-medium text-[#f08a83]"
             >
-              Delete Local Data
+              {isDeleting ? 'Deleting local data…' : 'Delete Local Data'}
             </button>
           </div>
           {deleteError && (
