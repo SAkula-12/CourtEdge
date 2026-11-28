@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import nextConfig from '../next.config.ts';
+import { isValidSyncEnvelope } from '../src/lib/syncValidation.ts';
+
+test('next.config.ts disables X-Powered-By and configures required HTTP security headers', async () => {
+  assert.equal(nextConfig.poweredByHeader, false);
+  assert.equal(typeof nextConfig.headers, 'function');
+
+  const headerRules = await nextConfig.headers();
+  assert.ok(Array.isArray(headerRules) && headerRules.length > 0);
+
+  const rootRule = headerRules.find((r) => r.source === '/:path*');
+  assert.ok(rootRule, 'Expected /:path* security header rule');
+
+  const headerMap = new Map(rootRule.headers.map((h) => [h.key, h.value]));
+  assert.equal(headerMap.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(headerMap.get('X-Frame-Options'), 'DENY');
+  assert.equal(headerMap.get('Referrer-Policy'), 'strict-origin-when-cross-origin');
+  assert.equal(headerMap.get('Cross-Origin-Opener-Policy'), 'same-origin');
+  assert.equal(headerMap.get('Cross-Origin-Resource-Policy'), 'same-origin');
+  assert.equal(headerMap.get('X-DNS-Prefetch-Control'), 'off');
+
+  const permissions = headerMap.get('Permissions-Policy') ?? '';
+  assert.ok(permissions.includes('camera=()'), 'ADR-001 requires camera=() in Permissions-Policy');
+  assert.ok(permissions.includes('microphone=(self)'));
+  assert.ok(permissions.includes('geolocation=(self)'));
+
+  const csp = headerMap.get('Content-Security-Policy') ?? '';
+  assert.ok(csp.includes("default-src 'self'"));
+  assert.ok(csp.includes("object-src 'none'"));
+  assert.ok(csp.includes("frame-ancestors 'none'"));
+  assert.ok(csp.includes("base-uri 'self'"));
+  assert.ok(csp.includes("form-action 'self'"));
+  assert.ok(csp.includes('https://nominatim.openstreetmap.org'));
+});
+
+test('next.config.ts production mode enables HSTS, upgrade-insecure-requests, and omits unsafe-eval', async () => {
+  const prevEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  try {
+    const { default: prodConfig } = await import(`../next.config.ts?prod=${Date.now()}`);
+    const rules = await prodConfig.headers();
+    const rootRule = rules.find((r) => r.source === '/:path*');
+    const headerMap = new Map(rootRule.headers.map((h) => [h.key, h.value]));
+
+    assert.equal(headerMap.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains');
+    const csp = headerMap.get('Content-Security-Policy') ?? '';
+    assert.ok(csp.includes('upgrade-insecure-requests'));
+    assert.equal(csp.includes("'unsafe-eval'"), false);
+  } finally {
+    process.env.NODE_ENV = prevEnv;
+  }
+});
+
+test('isValidSyncEnvelope accepts valid state and rejects malformed or injected payloads', () => {
+  const validEnvelope = {
+    type: 'SYNC_STATE',
+    sessionId: 'sess-123',
+    state: {
+      matchId: 'match-123',
+      setup: { playerName: 'Alex', opponentName: 'Sam' },
+      score: {
+        playerPoints: 15,
+        opponentPoints: 0,
+        playerGames: 2,
+        opponentGames: 1,
+        playerSets: 0,
+        opponentSets: 0,
+        currentServer: 'PLAYER',
+        isTiebreak: false,
+        isMatchTiebreak: false,
+        isDeuce: false,
+        advantage: null,
+      },
+      targetGames: 6,
+      pointsInGame: 1,
+      setsPlayed: [{ playerGames: 6, opponentGames: 4 }],
+      pendingDecision: null,
+      phase: 'PLAYING',
+      courtSide: 'AD',
+      pressureContext: null,
+    },
+  };
+
+  assert.equal(isValidSyncEnvelope(validEnvelope), true);
+
+  // Reject non-string setup names
+  const badSetup = structuredClone(validEnvelope);
+  badSetup.state.setup.playerName = { bad: true };
+  assert.equal(isValidSyncEnvelope(badSetup), false);
+
+  // Reject NaN score
+  const badScore = structuredClone(validEnvelope);
+  badScore.state.score.playerPoints = Number.NaN;
+  assert.equal(isValidSyncEnvelope(badScore), false);
+
+  // Reject invalid server enum
+  const badServer = structuredClone(validEnvelope);
+  badServer.state.score.currentServer = 'ADMIN';
+  assert.equal(isValidSyncEnvelope(badServer), false);
+});

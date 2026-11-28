@@ -24,6 +24,9 @@ import { MatchShareModal } from "@/components/share/MatchShareModal";
 import { GuestMatchTransferUI } from "./GuestMatchTransferUI";
 import { PlayByPlayTimeline } from "./PlayByPlayTimeline";
 import { triggerHaptic } from "@/lib/haptics";
+import { isValidSyncEnvelope } from "@/lib/syncValidation";
+import { isVoiceDictationAllowed } from "@/lib/privacy";
+import { useProfileStore } from "@/stores/profileStore";
 
 function handleReportedWriteError() {
   // GameTime displays the store's save error.
@@ -78,21 +81,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-function isValidSyncEnvelope(value: unknown): value is { type: 'SYNC_STATE'; sessionId: string; state: Record<string, unknown> } {
-  if (!isRecord(value) || value.type !== 'SYNC_STATE') return false;
-  if (typeof value.sessionId !== 'string') return false;
-  if (!isRecord(value.state)) return false;
-  const state = value.state;
-  return typeof state.matchId === 'string' &&
-    isRecord(state.score) &&
-    (state.setup === null || isRecord(state.setup)) &&
-    (typeof state.targetGames === 'number') &&
-    (state.pendingDecision === null || state.pendingDecision === 'SET_TIEBREAK' || state.pendingDecision === 'MATCH_TIEBREAK') &&
-    (state.phase === 'IDLE' || state.phase === 'SETUP' || state.phase === 'PLAYING' || state.phase === 'POINT_DETAIL' || state.phase === 'SHOT_DETAIL' || state.phase === 'FINISHED') &&
-    (state.courtSide === 'DEUCE' || state.courtSide === 'AD') &&
-    (state.pressureContext === null || state.pressureContext === 'BREAK_POINT' || state.pressureContext === 'SET_POINT' || state.pressureContext === 'MATCH_POINT' || state.pressureContext === 'BREAK_POINT_AGAINST');
-}
-
 interface SpeechRecognitionAlternative {
   transcript: string;
 }
@@ -139,6 +127,8 @@ interface SpeechRecognitionConstructor {
 export function PointNoteInput() {
   const pendingPointNote = useMatchStore((s) => s.pendingPointNote);
   const setPointNote = useMatchStore((s) => s.setPointNote);
+  const profile = useProfileStore((s) => s.profile);
+  const voiceAllowed = isVoiceDictationAllowed(profile);
 
   // Specification 2: State Unification — both SpeechRecognition transcript and mobile keyboard feed into noteText
   const [interimText, setInterimText] = useState("");
@@ -198,6 +188,17 @@ export function PointNoteInput() {
       };
 
       rec.onerror = (event: SpeechRecognitionErrorEvent) => {
+        const errorCode = (event as SpeechRecognitionErrorEvent & { error?: string }).error;
+        if (
+          errorCode === "not-allowed" ||
+          errorCode === "service-not-allowed" ||
+          errorCode === "audio-capture" ||
+          errorCode === "network" ||
+          errorCode === "language-not-supported"
+        ) {
+          isListeningRef.current = false;
+          setIsListening(false);
+        }
         console.warn("Speech recognition notice:", event);
       };
 
@@ -318,21 +319,29 @@ export function PointNoteInput() {
           className="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 pr-11 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all resize-none shadow-inner"
         />
 
-        {isSupported && (
+        {isSupported && voiceAllowed && (
           <button
             type="button"
             onClick={toggleListening}
+            aria-label={isListening ? "Stop voice dictation" : "Start voice dictation (uses browser speech service)"}
             className={`absolute right-2.5 top-2.5 p-1.5 rounded-lg transition-all ${
               isListening
                 ? "text-red-400 bg-red-500/10 border border-red-500/30 animate-pulse shadow-sm shadow-red-500/20"
                 : "text-slate-400 hover:text-blue-400 hover:bg-slate-800"
             }`}
-            title={isListening ? "Stop listening" : "Start voice dictation"}
+            title={isListening ? "Stop listening" : "Start voice dictation (uses browser speech service)"}
           >
             {isListening ? <MicOff size={16} /> : <Mic size={16} />}
           </button>
         )}
       </div>
+      {isSupported && (
+        <p className="text-[11px] text-[#98a69d]">
+          {voiceAllowed
+            ? "Voice dictation uses your browser speech service when enabled."
+            : "Voice dictation is disabled for players under 13."}
+        </p>
+      )}
 
       {isListening && (
         <div className="flex items-center justify-between text-[11px] text-slate-400">

@@ -2,6 +2,8 @@
 
 import { useState, useCallback } from "react";
 import { useMatchStore } from "@/stores/matchStore";
+import { useProfileStore } from "@/stores/profileStore";
+import { isVoiceDictationAllowed } from "@/lib/privacy";
 import { useSpeechToText } from "@/hooks/useSpeechToText";
 import {
   Mic,
@@ -28,6 +30,8 @@ export function NotesPanel() {
   const setPointNote = useMatchStore((s) => s.setPointNote);
   const saveGameNote = useMatchStore((s) => s.saveGameNote);
   const saveMatchNote = useMatchStore((s) => s.saveMatchNote);
+  const profile = useProfileStore((s) => s.profile);
+  const voiceAllowed = isVoiceDictationAllowed(profile);
 
   const { transcript, isListening, isSupported, toggle, reset } = useSpeechToText();
   const [textBeforeDictation, setTextBeforeDictation] = useState("");
@@ -149,22 +153,31 @@ export function NotesPanel() {
               rows={2}
               className="w-full bg-slate-900/80 border border-slate-700 rounded-lg px-3 py-2 pr-10 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-blue-500/50 focus:border-blue-500/50 transition-all resize-none"
             />
-            {isSupported && (
+            {isSupported && voiceAllowed && (
               <button
+                type="button"
                 onClick={handleToggle}
+                aria-label={isListening ? "Stop voice dictation" : "Start voice dictation (uses browser speech service)"}
                 className={`absolute right-2 top-2 p-1 rounded-md transition-all ${
                   isListening
                     ? "text-red-400 bg-red-500/10 animate-pulse"
                     : "text-slate-500 hover:text-blue-400 hover:bg-blue-500/10"
                 }`}
                 title={
-                  isListening ? "Stop dictation" : "Start voice dictation"
+                  isListening ? "Stop dictation" : "Start voice dictation (uses browser speech service)"
                 }
               >
                 {isListening ? <MicOff size={14} /> : <Mic size={14} />}
               </button>
             )}
           </div>
+          {isSupported && (
+            <p className="text-[11px] text-[#98a69d]">
+              {voiceAllowed
+                ? "Voice dictation uses your browser speech service when enabled."
+                : "Voice dictation is disabled for players under 13."}
+            </p>
+          )}
 
           {isListening && (
             <p className="text-[10px] text-red-400 flex items-center gap-1 animate-pulse">

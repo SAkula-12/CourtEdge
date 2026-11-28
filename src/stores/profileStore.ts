@@ -19,8 +19,10 @@ interface ProfileState {
 }
 
 function containJuniorProfile(profile: PlayerProfile): PlayerProfile {
-  const isMinor = profile.age === undefined ? profile.isMinor : profile.age < 18;
-  if (!isMinor) return { ...profile, isMinor };
+  const hasAdultAge =
+    typeof profile.age === 'number' && Number.isFinite(profile.age) && profile.age >= 18;
+  const isMinor = profile.age === undefined ? profile.isMinor !== false : !hasAdultAge;
+  if (!isMinor) return { ...profile, isMinor: false };
 
   return {
     ...profile,

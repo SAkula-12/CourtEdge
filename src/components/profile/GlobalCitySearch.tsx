@@ -30,6 +30,13 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
   const [isLoading, setIsLoading] = useState(false);
   const [isGpsLoading, setIsGpsLoading] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const gpsAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      gpsAbortRef.current?.abort();
+    };
+  }, []);
 
   // Click outside to close
   useEffect(() => {
@@ -48,6 +55,7 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
       return;
     }
 
+    const controller = new AbortController();
     const delayDebounceFn = setTimeout(async () => {
       setIsLoading(true);
       try {
@@ -55,22 +63,37 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
           `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
             query
           )}&featuretype=city&limit=5`,
-          { headers: { 'Accept-Language': 'en' } }
+          {
+            headers: { 'Accept-Language': 'en' },
+            signal: controller.signal,
+          }
         );
+        if (!res.ok) {
+          throw new Error(`Location search failed with status ${res.status}`);
+        }
         const data = await res.json() as NominatimResult[];
-        setResults(data);
+        setResults(Array.isArray(data) ? data : []);
         setIsOpen(true);
       } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
         console.error('Error fetching locations:', err);
       } finally {
         setIsLoading(false);
       }
     }, 400);
 
-    return () => clearTimeout(delayDebounceFn);
+    return () => {
+      controller.abort();
+      clearTimeout(delayDebounceFn);
+    };
   }, [query, value]);
 
   const handleSelect = (item: NominatimResult) => {
+    const parsedLat = parseFloat(item.lat);
+    const parsedLng = parseFloat(item.lon);
+    if (!Number.isFinite(parsedLat) || !Number.isFinite(parsedLng)) return;
+    if (typeof item.display_name !== 'string' || !item.display_name.trim()) return;
+
     const parts = item.display_name.split(', ');
     const cityName = parts[0];
     const country = parts[parts.length - 1];
@@ -78,8 +101,8 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
     const loc: LocationData = {
       cityName,
       country,
-      lat: Math.round(parseFloat(item.lat) * 10) / 10,
-      lng: Math.round(parseFloat(item.lon) * 10) / 10,
+      lat: Math.round(parsedLat * 10) / 10,
+      lng: Math.round(parsedLng * 10) / 10,
     };
     
     setQuery(`${cityName}, ${country}`);
@@ -102,10 +125,19 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
         const coarseLatitude = Math.round(latitude * 10) / 10;
         const coarseLongitude = Math.round(longitude * 10) / 10;
         try {
+          gpsAbortRef.current?.abort();
+          const controller = new AbortController();
+          gpsAbortRef.current = controller;
           const res = await fetch(
             `https://nominatim.openstreetmap.org/reverse?format=json&lat=${coarseLatitude}&lon=${coarseLongitude}&zoom=10`,
-            { headers: { 'Accept-Language': 'en' } }
+            {
+              headers: { 'Accept-Language': 'en' },
+              signal: controller.signal,
+            }
           );
+          if (!res.ok) {
+            throw new Error(`Reverse geocoding failed with status ${res.status}`);
+          }
           const data = await res.json() as NominatimResult;
           if (data && data.address) {
             const cityName = data.address.city || data.address.town || data.address.village || 'Unknown City';
@@ -114,13 +146,14 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
             const loc: LocationData = {
               cityName,
               country,
-              lat: Math.round(latitude * 10) / 10,
-              lng: Math.round(longitude * 10) / 10,
+              lat: coarseLatitude,
+              lng: coarseLongitude,
             };
             setQuery(`${cityName}, ${country}`);
             onChange(loc);
           }
         } catch (err) {
+          if (err instanceof DOMException && err.name === 'AbortError') return;
           console.error('Error with reverse geocoding:', err);
         } finally {
           setIsGpsLoading(false);
@@ -130,7 +163,8 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
         console.error(err);
         alert('Could not detect location. Please check your permissions.');
         setIsGpsLoading(false);
-      }
+      },
+      { enableHighAccuracy: false, maximumAge: 600000, timeout: 10000 }
     );
   };
 

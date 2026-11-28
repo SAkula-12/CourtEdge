@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { POST } from '../src/app/api/share/teaser/route.ts';
+import { formatDisplayName, isVoiceDictationAllowed } from '../src/lib/privacy.ts';
 
 test('disabled teaser returns unavailable without accepting contact data', async () => {
   const response = await POST({
@@ -62,8 +63,57 @@ test('junior migration strips legacy contact and location while preserving local
     useProfileStore.getState().setProfile({ ...profile, age: 25, parentConsent: undefined });
     assert.deepEqual(useProfileStore.getState().profile.location, location);
     assert.equal(useProfileStore.getState().profile.isMinor, false);
+
+    // Fail closed when age is NaN or undefined with missing isMinor
+    useProfileStore.getState().setProfile({ ...profile, age: Number.NaN, location });
+    assert.equal(useProfileStore.getState().profile.isMinor, true);
+    assert.equal(useProfileStore.getState().profile.location, undefined);
+
+    useProfileStore.getState().setProfile({ ...profile, age: undefined, isMinor: undefined, location });
+    assert.equal(useProfileStore.getState().profile.isMinor, true);
+    assert.equal(useProfileStore.getState().profile.location, undefined);
   } finally {
     if (originalStorage) Object.defineProperty(globalThis, 'localStorage', originalStorage);
     else delete globalThis.localStorage;
   }
+});
+
+test('formatDisplayName redacts unapproved junior names and isVoiceDictationAllowed blocks under-13', () => {
+  assert.equal(
+    formatDisplayName({
+      name: 'Alex Rivera',
+      age: 15,
+      isMinor: true,
+      parentConsent: {
+        status: 'PENDING',
+        permissions: {
+          publicNameDisplay: true,
+          matchDataSharing: false,
+          locationProcessing: false,
+          recruitingDiscoverability: false,
+        },
+      },
+    }),
+    'Alex R.',
+  );
+  assert.equal(
+    formatDisplayName({
+      name: 'Alex Rivera',
+      age: 15,
+      isMinor: true,
+      parentConsent: {
+        status: 'APPROVED',
+        permissions: {
+          publicNameDisplay: true,
+          matchDataSharing: false,
+          locationProcessing: false,
+          recruitingDiscoverability: false,
+        },
+      },
+    }),
+    'Alex Rivera',
+  );
+  assert.equal(isVoiceDictationAllowed({ age: 12 }), false);
+  assert.equal(isVoiceDictationAllowed({ age: 13 }), true);
+  assert.equal(isVoiceDictationAllowed(null), true);
 });

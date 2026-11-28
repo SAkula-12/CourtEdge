@@ -182,14 +182,22 @@ export default function OnboardingWizard({
   );
   const [customWeakness, setCustomWeakness] = useState('');
 
-  /* Junior / parent consent */
-  const isMinor = typeof age === 'number' && age < 18;
+  /* Junior / parent consent (fail closed if age is unset or invalid) */
+  const isMinor = typeof age !== 'number' || !Number.isFinite(age) || age < 18;
 
   /* ---------- step validation ---------- */
   const canProceed = useCallback((): boolean => {
     switch (currentStep) {
       case 0:
-        if (name.trim().length < 2 || typeof age !== 'number' || age <= 0) return false;
+        if (
+          name.trim().length < 2 ||
+          typeof age !== 'number' ||
+          !Number.isInteger(age) ||
+          age < 5 ||
+          age > 99
+        ) {
+          return false;
+        }
         if (!isMinor && !location) return false;
         return true;
       case 1:
@@ -401,9 +409,10 @@ export default function OnboardingWizard({
                   <input
                     type="number"
                     value={age}
-                    onChange={(e) =>
-                      setAge(e.target.value ? parseInt(e.target.value) : '')
-                    }
+                    onChange={(e) => {
+                      const parsed = Number.parseInt(e.target.value, 10);
+                      setAge(Number.isInteger(parsed) ? parsed : '');
+                    }}
                     placeholder="16"
                     min={5}
                     max={99}

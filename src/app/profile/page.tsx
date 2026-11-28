@@ -22,6 +22,7 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { useProfileStore } from '@/stores/profileStore';
+import { useMatchStore } from '@/stores/matchStore';
 import { db } from '@/lib/db';
 import OnboardingWizard from '@/components/profile/OnboardingWizard';
 
@@ -92,6 +93,7 @@ export default function ProfilePage() {
 
   const [showWizard, setShowWizard] = useState(false);
   const [wizardDismissed, setWizardDismissed] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -407,7 +409,8 @@ export default function ProfilePage() {
                     <span className="text-sm text-slate-300">
                       Coach Data Sharing
                     </span>
-                    {profile.parentConsent?.permissions.matchDataSharing ? (
+                    {profile.parentConsent?.status === 'APPROVED' &&
+                    profile.parentConsent?.permissions.matchDataSharing ? (
                       <span className="flex items-center gap-1 text-xs font-medium text-emerald-400">
                         <Eye size={13} />
                         Enabled
@@ -455,15 +458,27 @@ export default function ProfilePage() {
             <button
               onClick={async () => {
                 if (!window.confirm('Delete all local profile and match data from this browser? This cannot be undone.')) return;
-                resetProfile();
-                await db.delete();
-                await db.open();
+                setDeleteError(null);
+                try {
+                  resetProfile();
+                  localStorage.removeItem('courtedge-profile');
+                  useMatchStore.getState().resetMatch();
+                  await db.delete();
+                  await db.open();
+                } catch {
+                  setDeleteError('Could not delete all local match records. Close other CourtEdge tabs and try again.');
+                }
               }}
               className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#8f514c] px-4 text-xs font-medium text-[#f08a83]"
             >
               Delete Local Data
             </button>
           </div>
+          {deleteError && (
+            <p role="alert" className="mt-2 text-xs text-[#f08a83]">
+              {deleteError}
+            </p>
+          )}
         </div>
       </div>
 

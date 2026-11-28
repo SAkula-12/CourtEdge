@@ -125,7 +125,17 @@ export function useSpeechToText() {
       };
 
       rec.onerror = (event: Event) => {
-        // Some errors might just mean no speech detected, we can ignore or let it stop
+        const errorCode = (event as Event & { error?: string }).error;
+        if (
+          errorCode === "not-allowed" ||
+          errorCode === "service-not-allowed" ||
+          errorCode === "audio-capture" ||
+          errorCode === "network" ||
+          errorCode === "language-not-supported"
+        ) {
+          shouldListenRef.current = false;
+          setIsListening(false);
+        }
         console.warn("Speech recognition error", event);
       };
 
@@ -171,6 +181,8 @@ export function useSpeechToText() {
         rec.start();
         setIsListening(true);
       } catch (e) {
+        shouldListenRef.current = false;
+        setIsListening(false);
         console.error(e);
       }
     }
