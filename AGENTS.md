@@ -32,3 +32,5 @@ The user is the Founder. The coordinating assistant serves as CTO and Lead Engin
 - Use [HANDOFF](.courtedge/HANDOFF.md) and the [checkpoint index](.courtedge/checkpoints/README.md) for work spanning sessions. Read existing checkpoints before delegating. The coordinator records completed evidence, pending gates, blockers, and the next authorized action at each meaningful boundary.
 - The [recovered audit archive](.courtedge/audits/README.md) is the starting point for any separately authorized product evaluation follow-up. Reuse its nine reports. Keep historical observations, unresolved findings, commercial hypotheses, and new verification distinct.
 - Future UI implementation must follow [.courtedge/DESIGN_SYSTEM.md](.courtedge/DESIGN_SYSTEM.md). Preserve Precision Athletic, accessibility, responsive, and offline-truthfulness requirements unless the Founder explicitly authorizes a redesign.
+
+For visible UI changes, apply the shared design delivery gate in [CONVENTIONS](.courtedge/CONVENTIONS.md#interface-delivery-gate). Review the browser output in both themes and preserve evidence of any changed primary interaction.

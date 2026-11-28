@@ -49,3 +49,5 @@ Use Windows commands and the repository baselines:
 - Browser validation when UI changes and a running approved browser tool are available
 - Update `.courtedge/DECISIONS.md` and `.courtedge/PROJECT_STATUS.md` only after approved durable changes
 - Follow `.courtedge/DESIGN_SYSTEM.md` for every UI implementation. Preserve the Precision Athletic dark and outdoor-light themes, 44px mobile targets, semantic components, 6-12px radii, tabular numerals, and no fabricated analytics or dead services.
+
+Treat the [interface delivery gate](../.courtedge/CONVENTIONS.md#interface-delivery-gate) as a required UI review step. Inspect rendered views in both themes and retain synthetic browser evidence for changes to primary workflows.
