@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useMatchStore } from "@/stores/matchStore";
 import { useSpeechToText } from "@/hooks/useSpeechToText";
 import {
-  MessageSquare,
   Mic,
   MicOff,
   ChevronDown,
@@ -45,16 +44,12 @@ export function NotesPanel() {
     [activeTab, setPointNote]
   );
 
-  useEffect(() => {
-    if (isListening) {
-      const base = textBeforeDictation;
-      const combined = base ? `${base} ${transcript}` : transcript;
-      setCurrentText(combined.trim());
-    }
-  }, [transcript, isListening, textBeforeDictation, setCurrentText]);
-
   const handleToggle = () => {
     if (isListening) {
+      const combined = textBeforeDictation
+        ? `${textBeforeDictation} ${transcript}`.trim()
+        : transcript.trim();
+      if (combined) setCurrentText(combined);
       reset();
     } else {
       setTextBeforeDictation(currentText);

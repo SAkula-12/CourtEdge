@@ -38,7 +38,9 @@ export function MatchSetupForm() {
     if (showCustomSurface && customSurface.trim()) {
       finalForm.surface = customSurface.trim();
     }
-    await confirmSetup(finalForm);
+    await confirmSetup(finalForm).catch(() => {
+      // GameTime displays the store's save error.
+    });
   };
 
   const formatLabel = (fmt: string) =>

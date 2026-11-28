@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { PlayerProfile, ParentConsent } from '@/models/types';
+import type { PlayerProfile } from '@/models/types';
 
 /* ------------------------------------------------------------------ */
 /*  Profile Store — persisted to localStorage (Phase 1b)              */
@@ -15,8 +15,27 @@ interface ProfileState {
   setProfile: (profile: PlayerProfile) => void;
   updateGoals: (primaryGoal: string, subGoals: string[]) => void;
   updateWeaknesses: (weaknesses: string[]) => void;
-  updateParentConsent: (consent: ParentConsent) => void;
   resetProfile: () => void;
+}
+
+function containJuniorProfile(profile: PlayerProfile): PlayerProfile {
+  const isMinor = profile.age === undefined ? profile.isMinor : profile.age < 18;
+  if (!isMinor) return { ...profile, isMinor };
+
+  return {
+    ...profile,
+    isMinor,
+    location: undefined,
+    parentConsent: {
+      status: profile.parentConsent?.status === 'DENIED' ? 'DENIED' : 'PENDING',
+      permissions: {
+        publicNameDisplay: false,
+        matchDataSharing: false,
+        locationProcessing: false,
+        recruitingDiscoverability: false,
+      },
+    },
+  };
 }
 
 export const useProfileStore = create<ProfileState>()(
@@ -27,10 +46,7 @@ export const useProfileStore = create<ProfileState>()(
 
       setProfile: (profile) =>
         set({
-          profile: {
-            ...profile,
-            isMinor: profile.age !== undefined ? profile.age < 18 : undefined,
-          },
+          profile: containJuniorProfile(profile),
           hasCompletedOnboarding: profile.onboardingComplete ?? false,
         }),
 
@@ -48,18 +64,19 @@ export const useProfileStore = create<ProfileState>()(
             : state.profile,
         })),
 
-      updateParentConsent: (consent) =>
-        set((state) => ({
-          profile: state.profile
-            ? { ...state.profile, parentConsent: consent }
-            : state.profile,
-        })),
-
       resetProfile: () =>
         set({ profile: null, hasCompletedOnboarding: false }),
     }),
     {
       name: 'courtedge-profile',
+      version: 1,
+      migrate: (persistedState) => {
+        const state = persistedState as Pick<ProfileState, 'profile' | 'hasCompletedOnboarding'>;
+        return {
+          profile: state.profile ? containJuniorProfile(state.profile) : null,
+          hasCompletedOnboarding: state.hasCompletedOnboarding ?? false,
+        };
+      },
       storage: createJSONStorage(() => localStorage),
     }
   )

@@ -10,9 +10,22 @@ interface GlobalCitySearchProps {
   error?: boolean;
 }
 
+interface NominatimResult {
+  place_id: number | string;
+  display_name: string;
+  lat: string;
+  lon: string;
+  address?: {
+    city?: string;
+    town?: string;
+    village?: string;
+    country?: string;
+  };
+}
+
 export default function GlobalCitySearch({ value, onChange, error }: GlobalCitySearchProps) {
   const [query, setQuery] = useState(value ? `${value.cityName}, ${value.country}` : '');
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<NominatimResult[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isGpsLoading, setIsGpsLoading] = useState(false);
@@ -32,8 +45,6 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
   // Debounced search
   useEffect(() => {
     if (!query || query.length < 3 || (value && query === `${value.cityName}, ${value.country}`)) {
-      setResults([]);
-      setIsLoading(false);
       return;
     }
 
@@ -46,7 +57,7 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
           )}&featuretype=city&limit=5`,
           { headers: { 'Accept-Language': 'en' } }
         );
-        const data = await res.json();
+        const data = await res.json() as NominatimResult[];
         setResults(data);
         setIsOpen(true);
       } catch (err) {
@@ -59,7 +70,7 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
     return () => clearTimeout(delayDebounceFn);
   }, [query, value]);
 
-  const handleSelect = (item: any) => {
+  const handleSelect = (item: NominatimResult) => {
     const parts = item.display_name.split(', ');
     const cityName = parts[0];
     const country = parts[parts.length - 1];
@@ -72,6 +83,8 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
     };
     
     setQuery(`${cityName}, ${country}`);
+    setResults([]);
+    setIsLoading(false);
     setIsOpen(false);
     onChange(loc);
   };
@@ -91,7 +104,7 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
             `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10`,
             { headers: { 'Accept-Language': 'en' } }
           );
-          const data = await res.json();
+          const data = await res.json() as NominatimResult;
           if (data && data.address) {
             const cityName = data.address.city || data.address.town || data.address.village || 'Unknown City';
             const country = data.address.country || 'Unknown Country';
@@ -99,8 +112,8 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
             const loc: LocationData = {
               cityName,
               country,
-              lat: latitude,
-              lng: longitude,
+              lat: Math.round(latitude * 10) / 10,
+              lng: Math.round(longitude * 10) / 10,
             };
             setQuery(`${cityName}, ${country}`);
             onChange(loc);
@@ -135,6 +148,10 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
+              if (e.target.value.length < 3) {
+                setResults([]);
+                setIsLoading(false);
+              }
               setIsOpen(true);
             }}
             placeholder="Search for a city..."

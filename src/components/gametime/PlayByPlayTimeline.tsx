@@ -2,8 +2,9 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useMatchStore } from "@/stores/matchStore";
-import { db, DBPoint, DBGame, DBSet } from "@/lib/db";
-import { Activity, MessageSquare, ChevronDown, ChevronUp, History } from "lucide-react";
+import { db } from "@/lib/db";
+import type { DBPoint, DBSet } from "@/lib/db";
+import { Activity, ChevronDown, ChevronUp, History, MessageSquare } from "lucide-react";
 
 const POINT_LABELS = ["0", "15", "30", "40"] as const;
 
@@ -79,22 +80,16 @@ export function PlayByPlayTimeline() {
 
         let p1Pts = 0;
         let p2Pts = 0;
-        let isDeuce = false;
-        let advantage: "PLAYER" | "OPPONENT" | undefined = undefined;
 
         gamePts.forEach((pt) => {
           let scoreStr = "";
           if (game.isTiebreak) {
             scoreStr = `${p1Pts}-${p2Pts}`;
           } else {
-            if (isDeuce) {
-              if (advantage === "PLAYER") {
-                scoreStr = "Ad-In";
-              } else if (advantage === "OPPONENT") {
-                scoreStr = "Ad-Out";
-              } else {
-                scoreStr = "40-40 (Deuce)";
-              }
+            if (p1Pts >= 3 && p2Pts >= 3 && p1Pts === p2Pts) {
+              scoreStr = "40-40 (Deuce)";
+            } else if (p1Pts >= 3 && p2Pts >= 3 && p1Pts !== p2Pts) {
+              scoreStr = p1Pts > p2Pts ? "Ad-In" : "Ad-Out";
             } else {
               const p1Label = p1Pts <= 3 ? POINT_LABELS[p1Pts] : "40";
               const p2Label = p2Pts <= 3 ? POINT_LABELS[p2Pts] : "40";
@@ -106,7 +101,9 @@ export function PlayByPlayTimeline() {
           if (pt.flags) {
             try {
               parsedFlags = JSON.parse(pt.flags);
-            } catch {}
+            } catch {
+              // Older records may contain unreadable flag metadata.
+            }
           }
 
           timeline.push({
@@ -125,50 +122,14 @@ export function PlayByPlayTimeline() {
             server: pt.server,
           });
 
-          if (game.isTiebreak) {
-            if (pt.winner === "PLAYER") p1Pts++;
-            else p2Pts++;
-          } else {
-            if (pt.winner === "PLAYER") {
-              if (isDeuce) {
-                if (advantage === "OPPONENT") {
-                  advantage = undefined;
-                } else {
-                  advantage = "PLAYER";
-                  isDeuce = false;
-                }
-              } else if (advantage === "OPPONENT") {
-                advantage = undefined;
-                isDeuce = true;
-              } else {
-                p1Pts++;
-                if (p1Pts >= 3 && p2Pts >= 3 && p1Pts === p2Pts) {
-                  isDeuce = true;
-                }
-              }
-            } else {
-              if (isDeuce) {
-                if (advantage === "PLAYER") {
-                  advantage = undefined;
-                } else {
-                  advantage = "OPPONENT";
-                  isDeuce = false;
-                }
-              } else if (advantage === "PLAYER") {
-                advantage = undefined;
-                isDeuce = true;
-              } else {
-                p2Pts++;
-                if (p1Pts >= 3 && p2Pts >= 3 && p1Pts === p2Pts) {
-                  isDeuce = true;
-                }
-              }
-            }
-          }
+          if (pt.winner === "PLAYER") p1Pts++;
+          else p2Pts++;
         });
       });
 
-      timeline.sort((a, b) => b.pointNumber - a.pointNumber);
+      timeline.sort((a, b) =>
+        b.setNumber - a.setNumber || b.gameNumber - a.gameNumber || b.pointNumber - a.pointNumber
+      );
       setItems(timeline);
     } catch (err) {
       console.error("Failed to load play-by-play timeline:", err);
@@ -176,7 +137,10 @@ export function PlayByPlayTimeline() {
   }, [matchId, playerName, opponentName]);
 
   useEffect(() => {
-    loadTimeline();
+    const timer = window.setTimeout(() => {
+      void loadTimeline();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadTimeline, pointsInGame, score]);
 
   if (!matchId) return null;

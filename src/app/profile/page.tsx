@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import {
   Edit3,
   MapPin,
@@ -90,17 +90,14 @@ export default function ProfilePage() {
   const resetProfile = useProfileStore((s) => s.resetProfile);
 
   const [showWizard, setShowWizard] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  // Prevent hydration mismatch — profile comes from localStorage
-  useEffect(() => setMounted(true), []);
-
-  // Auto-open wizard for first-time users
-  useEffect(() => {
-    if (mounted && !hasCompletedOnboarding) {
-      setShowWizard(true);
-    }
-  }, [mounted, hasCompletedOnboarding]);
+  const [wizardDismissed, setWizardDismissed] = useState(false);
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+  const wizardOpen =
+    showWizard || (mounted && !hasCompletedOnboarding && !wizardDismissed);
 
   /* Skeleton / loading state before hydration */
   if (!mounted) {
@@ -143,9 +140,12 @@ export default function ProfilePage() {
           </div>
         </div>
 
-        {showWizard && (
+        {wizardOpen && (
           <OnboardingWizard
-            onClose={() => setShowWizard(false)}
+            onClose={() => {
+              setShowWizard(false);
+              setWizardDismissed(true);
+            }}
             existingProfile={profile}
           />
         )}
@@ -454,9 +454,12 @@ export default function ProfilePage() {
       </div>
 
       {/* Wizard modal */}
-      {showWizard && (
+      {wizardOpen && (
         <OnboardingWizard
-          onClose={() => setShowWizard(false)}
+          onClose={() => {
+            setShowWizard(false);
+            setWizardDismissed(true);
+          }}
           existingProfile={profile}
         />
       )}

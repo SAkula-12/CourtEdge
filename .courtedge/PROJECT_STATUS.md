@@ -4,10 +4,12 @@
 
 ## Project Overview
 **CourtEdge** — AI-powered tennis match scoring & player development progressive web app.
-Local-first, offline-capable, built with Next.js 16.3.6 + React 19 + TypeScript.
+Local-first, offline-capable, built with Next.js 16.4.6 + React 19 + TypeScript.
 **Strategic Mode:** Standalone non-CV platform (Computer Vision indefinitely locked — see `DECISIONS.md` ADR-001).
 
 ## Current Phase: Post-Phase 1b
+
+The nine evaluation reports are preserved in the [audit archive](audits/README.md). The Founder approved the player-centered hybrid strategy and foundational engineering. See the [foundation checkpoint](checkpoints/foundational-engineering.md) for implementation and verification status. Customer research materials are prepared for future authorized outreach.
 
 | Phase / Workstream | Status | Notes |
 | --- | --- | --- |
@@ -17,7 +19,7 @@ Local-first, offline-capable, built with Next.js 16.3.6 + React 19 + TypeScript.
 | Phase 3: Learn & AI Coach | ⬜ Not Started | Placeholder page at `src/app/learn/page.tsx` and non-wired `AIAssistantButton.tsx` |
 | Home Hub Integration | ⬜ Incomplete | `src/app/page.tsx` cards render static buttons with no navigation/handlers |
 | Security & Minor Privacy Hardening | ⬜ Needed | `/api/share/teaser` mock DB/PII logs + `/parent-approval` client-only open defaults |
-| Test Automation & CI/CD | ⬜ Not Started | No unit/E2E test runner or GitHub Actions workflow configured yet |
+| Test Automation & CI/CD | ⚠️ Partial | 12 Node regression tests pass; no Playwright suite or GitHub Actions workflow configured yet |
 | Backend Cloud Sync | ⬜ Future | Needed for cross-device live scoring & account claim beyond `BroadcastChannel` |
 | PWA Install & Service Worker | ⬜ Not Started | Offline runtime caching & installability not yet configured |
 | Computer Vision | 🔒 Locked | **Indefinitely paused** until founder unlocks post-funding & hiring |
@@ -27,16 +29,15 @@ Local-first, offline-capable, built with Next.js 16.3.6 + React 19 + TypeScript.
 | Metric | Status | Details |
 | --- | --- | --- |
 | TypeScript (`npx tsc --noEmit`) | ✅ Pass | 0 type errors |
-| ESLint (`npm.cmd run lint`) | ⚠️ 35 errors, 15 warnings | Pre-existing baseline; new changes must add 0 |
+| ESLint (`npm.cmd run lint`) | ✅ Pass | 0 errors, 0 warnings |
 | Build (`npx next build --webpack`) | ✅ Pass | All 11 routes build cleanly |
 | Build (`next build` Turbopack) | ❌ Fail | Fails on `globals.css` under Node v26/Windows |
 | Dev Server (`npm.cmd run dev`) | ✅ Working | Runs at `http://localhost:3000` (outside sandbox) |
 
 ## Technical Debt & Backlog Summary
 *(Detailed root-cause records live in `.courtedge/DECISIONS.md`)*
-1. 35 pre-existing ESLint errors + 15 warnings.
-2. `OnboardingWizard.tsx` `canProceed` hook deps & `PlayByPlayTimeline.tsx` cross-game sort order.
-3. No automated test suite (`vitest` / Playwright) protecting `matchStore.ts` (1,528 lines).
-4. `ScoringInterface.tsx` (1,512 lines) modular decomposition.
-5. Security hardening on `/parent-approval` defaults/verification and `/api/share/teaser`.
-6. Design token unification (`emerald-*` vs `blue`/`indigo`/`violet` leftovers) & Home dashboard dead CTAs.
+1. No cross-browser or Playwright test suite protecting `matchStore.ts`.
+2. `ScoringInterface.tsx` and `matchStore.ts` remain large and are candidates for future decomposition.
+3. Security hardening on `/parent-approval` server verification and `/api/share/teaser`.
+4. Production PWA install/offline startup and CI/CD remain unconfigured.
+5. Design token unification (`emerald-*` vs `blue`/`indigo`/`violet` leftovers) & Home dashboard dead CTAs.

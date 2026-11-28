@@ -17,7 +17,7 @@ export default function Home() {
         
         <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 hover:border-slate-700 transition-colors flex flex-col justify-between">
           <div>
-            <h3 className="font-semibold text-lg mb-2 text-indigo-400">Take today's challenge</h3>
+            <h3 className="font-semibold text-lg mb-2 text-indigo-400">Take today&apos;s challenge</h3>
             <p className="text-sm text-slate-400 mb-4">Analyze a professional point construction and decide the next shot.</p>
           </div>
           <button className="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors w-full mt-auto">Play Challenge</button>
@@ -26,7 +26,7 @@ export default function Home() {
         <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 hover:border-slate-700 transition-colors flex flex-col justify-between">
           <div>
             <h3 className="font-semibold text-lg mb-2 text-emerald-400">Review recent match</h3>
-            <p className="text-sm text-slate-400 mb-4">Your Gametime data from yesterday's match is ready for review.</p>
+            <p className="text-sm text-slate-400 mb-4">Your Gametime data from yesterday&apos;s match is ready for review.</p>
           </div>
           <button className="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors w-full mt-auto">View Recap</button>
         </div>

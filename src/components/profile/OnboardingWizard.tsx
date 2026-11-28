@@ -13,7 +13,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { useProfileStore } from '@/stores/profileStore';
-import type { PlayerProfile, ParentConsent, LocationData } from '@/models/types';
+import type { PlayerProfile, LocationData } from '@/models/types';
 import GlobalCitySearch from '@/components/profile/GlobalCitySearch';
 
 /* ------------------------------------------------------------------ */
@@ -179,27 +179,24 @@ export default function OnboardingWizard({
 
   /* Junior / parent consent */
   const isMinor = typeof age === 'number' && age < 18;
-  const [parentEmail, setParentEmail] = useState(
-    existingProfile?.parentConsent?.parentEmail ?? ''
-  );
 
   /* ---------- step validation ---------- */
   const canProceed = useCallback((): boolean => {
     switch (currentStep) {
       case 0:
-        if (name.trim().length < 2 || typeof age !== 'number' || age <= 0 || !location) return false;
-        if (isMinor && (!parentEmail || parentEmail.trim().length === 0)) return false;
+        if (name.trim().length < 2 || typeof age !== 'number' || age <= 0) return false;
+        if (!isMinor && !location) return false;
         return true;
       case 1:
         return !!dominantHand && !!backhandType;
       case 2:
-        return primaryGoal.trim().length > 0;
+        return (primaryGoal === '__custom__' ? customGoal : primaryGoal).trim().length > 0;
       case 3:
         return true; // weaknesses are optional
       default:
         return true;
     }
-  }, [currentStep, name, age, dominantHand, backhandType, primaryGoal]);
+  }, [currentStep, name, age, isMinor, location, dominantHand, backhandType, primaryGoal, customGoal]);
 
   /* ---------- chip toggles ---------- */
   const toggleSubGoal = (goal: string) => {
@@ -226,23 +223,12 @@ export default function OnboardingWizard({
   const handleFinish = () => {
     const resolvedGoal = primaryGoal === '__custom__' ? customGoal : primaryGoal;
 
-    const parentConsent: ParentConsent = {
-      parentEmail: parentEmail || undefined,
-      status: 'PENDING',
-      permissions: {
-        publicNameDisplay: true,
-        matchDataSharing: true,
-        locationProcessing: true,
-        recruitingDiscoverability: true,
-      }
-    };
-
     const profile: PlayerProfile = {
       id: existingProfile?.id ?? crypto.randomUUID(),
       userId: existingProfile?.userId ?? 'local-user',
       name: name.trim(),
       age: typeof age === 'number' ? age : undefined,
-      location: location,
+      location: isMinor ? undefined : location,
       utr: typeof utr === 'number' ? utr : undefined,
       dominantHand: dominantHand as 'LEFT' | 'RIGHT',
       backhandType: backhandType as 'ONE_HANDED' | 'TWO_HANDED',
@@ -252,7 +238,7 @@ export default function OnboardingWizard({
       subGoals,
       selfIdentifiedWeaknesses: weaknesses,
       isMinor,
-      parentConsent: isMinor ? parentConsent : undefined,
+      parentConsent: existingProfile?.parentConsent,
       onboardingComplete: true,
       createdAt: existingProfile?.createdAt ?? new Date(),
     };
@@ -401,19 +387,21 @@ export default function OnboardingWizard({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-slate-300 mb-1.5">
-                  Location <span className="text-red-400">*</span>
-                </label>
-                <GlobalCitySearch 
-                  value={location} 
-                  onChange={setLocation} 
-                  error={!location && location !== undefined} 
-                />
-                <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
-                  We ask for your location to recommend the closest tournaments, public courts, and playing opportunities near you.
-                </p>
-              </div>
+              {typeof age === 'number' && !isMinor && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-300 mb-1.5">
+                    Location <span className="text-red-400">*</span>
+                  </label>
+                  <GlobalCitySearch
+                    value={location}
+                    onChange={setLocation}
+                    error={!location && location !== undefined}
+                  />
+                  <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
+                    We ask for your location to recommend the closest tournaments, public courts, and playing opportunities near you.
+                  </p>
+                </div>
+              )}
 
               {/* Junior safety callout (PRD Section 49) */}
               {isMinor && (
@@ -428,22 +416,10 @@ export default function OnboardingWizard({
                         Junior Player Detected
                       </p>
                       <p className="text-xs text-amber-400/80 mt-0.5">
-                        Players under 18 require parent/guardian consent per our
-                        safety policy. An approval link will be sent.
+                        Your profile stays on this device. Location, profile sharing,
+                        and verified guardian approval are unavailable for junior profiles.
                       </p>
                     </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-medium text-amber-300/80 mb-1.5">
-                      Parent / Guardian Email <span className="text-red-400">*</span>
-                    </label>
-                    <input
-                      type="email"
-                      value={parentEmail}
-                      onChange={(e) => setParentEmail(e.target.value)}
-                      placeholder="parent@email.com"
-                      className="w-full bg-slate-900/60 border border-amber-500/30 rounded-xl px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/30 transition-all"
-                    />
                   </div>
                 </div>
               )}

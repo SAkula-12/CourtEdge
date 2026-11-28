@@ -10,8 +10,10 @@ import type { DBMatch } from "@/lib/db";
 
 export default function GametimePage() {
   const { phase, startSetup, recoverActiveMatch } = useMatchStore();
+  const writeError = useMatchStore((state) => state.writeError);
   const [isHydrating, setIsHydrating] = useState(true);
   const [suspendedMatches, setSuspendedMatches] = useState<DBMatch[]>([]);
+  const [resumeError, setResumeError] = useState(false);
 
   // Specification 4: Run exactly once on component mount to recover active session
   useEffect(() => {
@@ -41,10 +43,9 @@ export default function GametimePage() {
     loadSuspended();
   }, [phase, isHydrating]);
 
-  // Resume a suspended match by changing its status to IN_PROGRESS, then recovering
   const handleResumeMatch = async (matchId: string) => {
-    await db.matches.update(matchId, { status: 'IN_PROGRESS' });
-    await recoverActiveMatch(matchId);
+    setResumeError(false);
+    if (!(await recoverActiveMatch(matchId))) setResumeError(true);
   };
 
   // Loading state: Prevent Match Setup Form flash while restoring match
@@ -64,10 +65,16 @@ export default function GametimePage() {
     );
   }
 
+  const writeAlert = writeError && (
+    <p role="alert" className="mx-auto my-3 max-w-3xl rounded-xl bg-amber-500/10 p-3 text-amber-300">
+      {writeError}
+    </p>
+  );
+
   // Idle — prompt to start a match or show setup
   if (phase === "IDLE") {
     if (suspendedMatches.length === 0) {
-      return <MatchSetupForm />;
+      return <>{writeAlert}<MatchSetupForm /></>;
     }
 
     return (
@@ -91,6 +98,7 @@ export default function GametimePage() {
           {/* Suspended matches — Resume buttons */}
           {suspendedMatches.length > 0 && (
             <div className="mt-6 space-y-3">
+              {resumeError && <p role="alert" className="text-sm text-amber-300">Could not resume this match. Try again.</p>}
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-400/80">
                 <CloudRain size={13} />
                 <span>Suspended Matches</span>
@@ -126,9 +134,9 @@ export default function GametimePage() {
 
   // Setup phase
   if (phase === "SETUP") {
-    return <MatchSetupForm />;
+    return <>{writeAlert}<MatchSetupForm /></>;
   }
 
   // Playing / Point Detail / Finished
-  return <ScoringInterface />;
+  return <>{writeAlert}<ScoringInterface /></>;
 }

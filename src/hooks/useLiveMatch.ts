@@ -8,7 +8,7 @@ interface LiveMatchState {
   status: 'connecting' | 'connected' | 'disconnected' | 'error';
   role: ScorerRole;
   primaryScorerId: string | null;
-  matchData: any; // In real app, this maps to DBMatch & LiveScore
+  matchData: Record<string, unknown> | null;
 }
 
 /**
@@ -26,8 +26,6 @@ export function useLiveMatch(matchId: string, initialRole: ScorerRole = 'SECONDA
 
   useEffect(() => {
     if (!matchId) return;
-
-    setState(prev => ({ ...prev, status: 'connecting' }));
 
     // TODO: Replace with actual Firestore onSnapshot or Supabase channel
     /*
@@ -60,7 +58,7 @@ export function useLiveMatch(matchId: string, initialRole: ScorerRole = 'SECONDA
   }, [matchId, userId, initialRole]);
 
   // Optimistic UI Update function
-  const updateMatchOptimistically = useCallback(async (mutationData: any) => {
+  const updateMatchOptimistically = useCallback(async (mutationData: Record<string, unknown>) => {
     // 1. Instantly update local state for the UI
     setState(prev => ({
       ...prev,
@@ -75,7 +73,7 @@ export function useLiveMatch(matchId: string, initialRole: ScorerRole = 'SECONDA
       console.error('Failed to sync mutation, rolling back...', err);
       // rollback logic here
     }
-  }, [matchId]);
+  }, []);
 
   // Role Transfer Function
   const transferPrimaryRole = useCallback(async (targetUserId: string) => {
@@ -96,7 +94,7 @@ export function useLiveMatch(matchId: string, initialRole: ScorerRole = 'SECONDA
         primaryScorerId: targetUserId
       });
     */
-  }, [matchId, state.role]);
+  }, [state.role]);
 
   return {
     ...state,

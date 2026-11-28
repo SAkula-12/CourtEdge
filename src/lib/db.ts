@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import type { UndoSnapshot } from '@/stores/matchStore';
 
 // Flat DB-friendly interfaces (no nested arrays — relations are by foreign key)
 
@@ -10,12 +11,15 @@ export interface DBMatch {
   surface: string;
   format: 'BEST_OF_1' | 'BEST_OF_3' | 'BEST_OF_5';
   status: 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED' | 'SUSPENDED';
+  winner?: 'PLAYER' | 'OPPONENT';
+  completionReason?: 'COMPLETED' | 'PLAYER_FORFEIT' | 'OPPONENT_FORFEIT' | 'CANCEL';
   firstServer: 'PLAYER' | 'OPPONENT';
   synced: 0 | 1;          // 0 = pending, 1 = synced (indexable number)
   // Tournament-grade scoring settings (v3)
   tiebreakProcedure?: 'standard' | 'coman' | 'manual';
   thirdSetFormat?: 'full-set' | '10-point-match-tiebreak';
   scoringFormat?: 'ad' | 'no-ad';
+  targetGames?: number;
 }
 
 export interface DBSet {
@@ -36,6 +40,8 @@ export interface DBGame {
   server: 'PLAYER' | 'OPPONENT';
   winner?: 'PLAYER' | 'OPPONENT';
   isTiebreak: boolean;
+  isMatchTiebreak?: boolean;
+  tiebreakTargetPoints?: number;
 }
 
 export interface DBPoint {
@@ -51,6 +57,7 @@ export interface DBPoint {
   flags?: string;            // JSON-serialised CriticalPointFlagType[] for simple storage
   isCritical: 0 | 1;
   timestamp: string;
+  undo?: UndoSnapshot;
 }
 
 /** Game / Match-level notes (Section 16) */

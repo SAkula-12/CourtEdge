@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { db, type DBPoint, type DBNote } from "@/lib/db";
+import { db, type DBNote } from "@/lib/db";
 import { FileText, ChevronDown, ChevronUp, MessageSquare } from "lucide-react";
 
 interface NotesLogProps {

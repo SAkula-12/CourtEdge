@@ -45,6 +45,37 @@
 
 ---
 
+### ADR-006 — Native Codex organization and shared handoffs
+
+- **Date:** 2026-11-27
+- **Decision:** Preserve the Antigravity definitions and use project-scoped Codex TOML files for the same nine roles. Root `AGENTS.md` supplies Codex orchestration and restrictions. Both clients share this decision log, project status, [handoffs](HANDOFF.md), [checkpoints](checkpoints/README.md), and the [audit archive](audits/README.md).
+- **Model defaults:** GPT-6.2 Astra at high effort for architecture, scoring, security, and product strategy, where mistakes are expensive. GPT-6.2 Sol at medium effort for UI/UX, Frontend, Analytics, and QA. DevOps uses Sol at low effort for routine tooling work. The coordinator escalates difficult work through a deeper independent review or a supported higher-effort task configuration. Named-agent file settings take precedence over spawn defaults.
+- **Concurrency:** At most three simultaneous specialist threads when the host allows it. Keep one writer per file and run independent reviews in parallel after their inputs are stable. Host availability, permissions, and model access govern each session.
+- **Scope:** This decision preserves ADR-001 and does not authorize any product development or other workspace changes outside the migration.
+
+### ADR-008 — Native GitHub Copilot agent migration
+
+- **Date:** 2026-11-27
+- **Decision:** Add project-native GitHub Copilot custom agent definitions under `.github/agents/` and persistent repository instructions under `.github/copilot-instructions.md`. The names and responsibilities mirror the existing nine-role organization.
+- **Compatibility:** Preserve `.agents/`, `.codex/`, root `AGENTS.md`, shared handoffs, and all existing work. GitHub Copilot model availability and exact model identifiers are host-selected; role instructions assign stronger reasoning to architecture/scoring/security/product strategy, balanced implementation capacity to UX/frontend/analytics, and fast capacity to routine QA/devops. The host's actual limit and usage budget override the planned three-specialist concurrency ceiling.
+- **Delegation:** Project custom agents may be selected as native specialists. The coordinator may batch disjoint tasks and use the supported task/subagent runtime for execution, with one writer per file and serialized dependencies. Custom-agent support varies by Copilot surface and may not expose every Codex/Antigravity tool or workspace operation.
+- **Scope:** This migration does not authorize application code, dependency changes, commits, pushes, outreach, or public release.
+
+### ADR-009 — Foundational stabilization result
+
+- **Date:** 2026-11-27
+- **Decision:** Complete the existing foundational stabilization track without starting the next major product phase.
+- **Persistence:** `DBMatch` may carry optional `winner` and `completionReason` fields for natural, forfeit, and cancellation outcomes. Historical rows remain readable without these fields. Historical undo is point-specific and legacy points without snapshots are not undoable.
+- **Scoring:** Full-set deciding formats remain ordinary sets; 10-point deciding-set format creates a match-tiebreak decision. Set-tiebreak state is persisted on `DBSet`; manual server changes preserve tiebreak opener metadata.
+- **Tooling:** Next.js and matching ESLint configuration use 16.4.6. The Windows webpack build remains the production verification command.
+- **Review:** Keep independent QA, Security, and Tech Lead gates for future scoring, authentication, junior consent, sharing, and persistence work.
+
+### ADR-007 — Player-centered strategy and trustworthy local records
+
+- **Decision:** The Founder approved a player-owned match and practice history with parents, coaches, and academies as supporting users and potential customers.
+- **Persistence:** Keep scoring local. Update point, game, set and match state transactionally where scoring changes cross records. Store the chosen tiebreak target and undo metadata on new records while continuing to read historical records.
+- **Product boundary:** Communicate local storage and actual availability. Prototype live sharing, claims and email delivery remain unavailable until they can support the intended authorization and data handling.
+
 ## Known Codebase Findings & Pitfalls (Do Not Re-Diagnose)
 
 > Baseline recorded 2026-11-27 (read-only audit; none modified yet during team setup):

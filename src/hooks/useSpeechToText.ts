@@ -84,7 +84,11 @@ function processTranscript(text: string) {
 export function useSpeechToText() {
   const [transcript, setTranscript] = useState("");
   const [isListening, setIsListening] = useState(false);
-  const [isSupported, setIsSupported] = useState(false);
+  const [isSupported] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const win = window as unknown as Record<string, unknown>;
+    return Boolean(win.SpeechRecognition ?? win.webkitSpeechRecognition);
+  });
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
 
   const shouldListenRef = useRef(false);
@@ -100,7 +104,6 @@ export function useSpeechToText() {
         | undefined;
 
     if (SpeechRecognition) {
-      setIsSupported(true);
       const rec = new SpeechRecognition();
       rec.continuous = true;
       rec.interimResults = true;

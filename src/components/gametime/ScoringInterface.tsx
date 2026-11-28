@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useMatchStore, ApprovalRequest } from "@/stores/matchStore";
 import { PointClassification } from "@/models/types";
-import { Undo2, CheckCircle2, ArrowRight, Check, X, RotateCcw, Trophy, Save, Mic, MicOff, MessageSquare, PauseCircle, CloudRain, ChevronDown, ArrowLeftRight, QrCode, Send, ArrowLeft, Loader2, ShieldAlert, AlertCircle } from "lucide-react";
+import { Undo2, CheckCircle2, Check, X, RotateCcw, Trophy, Save, Mic, MicOff, MessageSquare, PauseCircle, CloudRain, ArrowLeftRight, QrCode, Send, ArrowLeft, Loader2, ShieldAlert, AlertCircle } from "lucide-react";
 import { CriticalPointFlags } from "./CriticalPointFlags";
 import { PressurePrompt } from "./PressurePrompt";
 import { NotesPanel } from "./NotesPanel";
@@ -16,6 +16,10 @@ import { MatchShareModal } from "@/components/share/MatchShareModal";
 import { GuestMatchTransferUI } from "./GuestMatchTransferUI";
 import { PlayByPlayTimeline } from "./PlayByPlayTimeline";
 import { triggerHaptic } from "@/lib/haptics";
+
+function handleReportedWriteError() {
+  // GameTime displays the store's save error.
+}
 
 /* ---------- Quick Tags Array (Specification 1) ---------- */
 
@@ -62,6 +66,47 @@ function processTennisVocab(text: string): string {
   return processed;
 }
 
+interface SpeechRecognitionAlternative {
+  transcript: string;
+}
+
+interface SpeechRecognitionResult {
+  readonly isFinal: boolean;
+  readonly length: number;
+  [index: number]: SpeechRecognitionAlternative;
+}
+
+interface SpeechRecognitionResultList {
+  readonly length: number;
+  [index: number]: SpeechRecognitionResult;
+}
+
+interface SpeechRecognitionEvent extends Event {
+  readonly resultIndex: number;
+  readonly results: SpeechRecognitionResultList;
+}
+
+interface SpeechRecognitionErrorEvent extends Event {
+  readonly error: string;
+  readonly message?: string;
+}
+
+interface SpeechRecognitionInstance extends EventTarget {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: SpeechRecognitionEvent) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEvent) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+interface SpeechRecognitionConstructor {
+  new (): SpeechRecognitionInstance;
+}
+
 /* ---------- Voice Notes Input & Tag Shortcuts Component ---------- */
 
 export function PointNoteInput() {
@@ -69,36 +114,39 @@ export function PointNoteInput() {
   const setPointNote = useMatchStore((s) => s.setPointNote);
 
   // Specification 2: State Unification — both SpeechRecognition transcript and mobile keyboard feed into noteText
-  const [noteText, setNoteText] = useState(pendingPointNote || "");
   const [interimText, setInterimText] = useState("");
   const [isListening, setIsListening] = useState(false);
-  const [isSupported, setIsSupported] = useState(false);
+  const [isSupported] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const win = window as unknown as {
+      SpeechRecognition?: SpeechRecognitionConstructor;
+      webkitSpeechRecognition?: SpeechRecognitionConstructor;
+    };
+    return Boolean(win.SpeechRecognition || win.webkitSpeechRecognition);
+  });
 
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const isListeningRef = useRef(false);
   const interimTextRef = useRef("");
-
-  // Sync internal state when external store changes (e.g., cleared after point confirmation)
-  useEffect(() => {
-    setNoteText(pendingPointNote || "");
-  }, [pendingPointNote]);
 
   // Web Speech API initialization
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const win = window as any;
+    const win = window as unknown as {
+      SpeechRecognition?: SpeechRecognitionConstructor;
+      webkitSpeechRecognition?: SpeechRecognitionConstructor;
+    };
     const SpeechRecognitionClass =
       win.SpeechRecognition || win.webkitSpeechRecognition;
 
     if (SpeechRecognitionClass) {
-      setIsSupported(true);
       const rec = new SpeechRecognitionClass();
       rec.continuous = true;
       rec.interimResults = true;
       rec.lang = "en-US";
 
-      rec.onresult = (event: any) => {
+      rec.onresult = (event: SpeechRecognitionEvent) => {
         let finalChunk = "";
         let interimChunk = "";
 
@@ -118,12 +166,11 @@ export function PointNoteInput() {
           // State Unification: SpeechRecognition transcript output feeds directly into noteText
           const prev = useMatchStore.getState().pendingPointNote || "";
           const next = prev ? `${prev} ${processed}` : processed;
-          setNoteText(next);
           setPointNote(next);
         }
       };
 
-      rec.onerror = (event: any) => {
+      rec.onerror = (event: SpeechRecognitionErrorEvent) => {
         console.warn("Speech recognition notice:", event);
       };
 
@@ -164,7 +211,6 @@ export function PointNoteInput() {
         const processed = processTennisVocab(interimTextRef.current.trim());
         const prev = useMatchStore.getState().pendingPointNote || "";
         const next = prev ? `${prev} ${processed}` : processed;
-        setNoteText(next);
         setPointNote(next);
         setInterimText("");
         interimTextRef.current = "";
@@ -191,14 +237,12 @@ export function PointNoteInput() {
     triggerHaptic(40);
     const prev = useMatchStore.getState().pendingPointNote || "";
     const next = prev ? `${prev} ${tag}` : tag;
-    setNoteText(next);
     setPointNote(next);
   };
 
   // Specification 2: Standard mobile keyboard onChange feeds into exact same state (noteText)
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;
-    setNoteText(val);
     setPointNote(val);
   };
 
@@ -239,7 +283,7 @@ export function PointNoteInput() {
       {/* Specification 2: Unified Note Textarea with Focus Protection */}
       <div className="relative">
         <textarea
-          value={noteText}
+          value={pendingPointNote}
           onChange={handleTextChange}
           onFocus={handleFocus}
           placeholder="Add point note or tap quick tags above…"
@@ -267,7 +311,7 @@ export function PointNoteInput() {
         <div className="flex items-center justify-between text-[11px] text-slate-400">
           <span className="flex items-center gap-1.5 text-red-400">
             <span className="w-1.5 h-1.5 bg-red-400 rounded-full animate-ping" />
-            Listening… {interimText && <span className="text-slate-300 italic font-mono">"{interimText}"</span>}
+            Listening… {interimText && <span className="text-slate-300 italic font-mono">&quot;{interimText}&quot;</span>}
           </span>
           <span className="text-[10px] text-slate-500">Tap mic to stop</span>
         </div>
@@ -467,21 +511,13 @@ export function TiebreakBadge() {
 function DecisionModal() {
   const pendingDecision = useMatchStore((s) => s.pendingDecision);
   const score = useMatchStore((s) => s.score);
-  const setup = useMatchStore((s) => s.setup);
   const resolveSetTiebreakDecision = useMatchStore((s) => s.resolveSetTiebreakDecision);
   const resolveMatchTiebreakDecision = useMatchStore((s) => s.resolveMatchTiebreakDecision);
 
   const [step, setStep] = useState<'CHOICE' | 'POINTS'>('CHOICE');
-  const [customPoints, setCustomPoints] = useState<number>(7);
-
-  useEffect(() => {
-    setStep('CHOICE');
-    if (pendingDecision === 'SET_TIEBREAK') {
-      setCustomPoints(7);
-    } else if (pendingDecision === 'MATCH_TIEBREAK') {
-      setCustomPoints(10);
-    }
-  }, [pendingDecision]);
+  const [customPoints, setCustomPoints] = useState<number>(
+    pendingDecision === 'MATCH_TIEBREAK' ? 10 : 7,
+  );
 
   if (!pendingDecision) return null;
 
@@ -513,7 +549,7 @@ function DecisionModal() {
               <button
                 onClick={() => {
                   triggerHaptic(40);
-                  resolveSetTiebreakDecision(false);
+                  resolveSetTiebreakDecision(false).catch(handleReportedWriteError);
                 }}
                 className="w-full py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700 active:scale-95 transition-all"
               >
@@ -547,7 +583,7 @@ function DecisionModal() {
                   type="button"
                   onClick={() => {
                     triggerHaptic(60);
-                    resolveSetTiebreakDecision(true, customPoints);
+                    resolveSetTiebreakDecision(true, customPoints).catch(handleReportedWriteError);
                   }}
                   className="flex-[2] py-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm shadow-lg shadow-amber-600/20 active:scale-95 transition-all"
                 >
@@ -589,7 +625,7 @@ function DecisionModal() {
               <button
                 onClick={() => {
                   triggerHaptic(40);
-                  resolveMatchTiebreakDecision(false);
+                  resolveMatchTiebreakDecision(false).catch(handleReportedWriteError);
                 }}
                 className="w-full py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700 active:scale-95 transition-all"
               >
@@ -623,7 +659,7 @@ function DecisionModal() {
                   type="button"
                   onClick={() => {
                     triggerHaptic(60);
-                    resolveMatchTiebreakDecision(true, customPoints);
+                    resolveMatchTiebreakDecision(true, customPoints).catch(handleReportedWriteError);
                   }}
                   className="flex-[2] py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm shadow-lg shadow-rose-600/20 active:scale-95 transition-all"
                 >
@@ -672,7 +708,6 @@ function MatchCompletionModal({
   opponentName,
   playerSets,
   opponentSets,
-  matchId,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -681,7 +716,6 @@ function MatchCompletionModal({
   opponentName: string;
   playerSets: number;
   opponentSets: number;
-  matchId: string | null;
 }) {
   const [showTransferUI, setShowTransferUI] = useState(false);
 
@@ -712,14 +746,7 @@ function MatchCompletionModal({
               <ArrowLeft size={14} />
               Back to Match Summary
             </button>
-            <GuestMatchTransferUI
-              matchId={matchId || "guest_match"}
-              matchSummary={{
-                player: playerName,
-                opponent: opponentName,
-                scoreString: `${playerSets} - ${opponentSets}`,
-              }}
-            />
+            <GuestMatchTransferUI />
           </div>
         ) : (
           <div className="p-6 text-center">
@@ -763,7 +790,7 @@ function MatchCompletionModal({
                 className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-sm font-semibold border border-indigo-500/40 hover:border-indigo-500/60 transition-all"
               >
                 <Send size={15} />
-                Transfer Guest Match
+                Match Transfer Availability
               </button>
             </div>
           </div>
@@ -816,8 +843,12 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
   const handleSuspend = useCallback(async () => {
     triggerHaptic(60);
     setShowSuspendMenu(false);
-    await suspendMatch();
-    router.push('/gametime');
+    try {
+      await suspendMatch();
+      router.push('/gametime');
+    } catch {
+      handleReportedWriteError();
+    }
   }, [suspendMatch, router]);
 
   /* ---- Guardrail Approval Flow Handlers ---- */
@@ -919,9 +950,9 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
             // Wake lock was released (e.g., tab switch or screen off)
           });
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         // Ignore expected NotAllowedError (e.g., page hidden or unfocused)
-        if (err?.name !== 'NotAllowedError') {
+        if (!(err instanceof DOMException && err.name === 'NotAllowedError')) {
           console.warn('Wake Lock request failed:', err);
         }
       }
@@ -1001,27 +1032,6 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
       };
       bc.postMessage({ type: 'SYNC_STATE', state: initialSerializableState });
 
-      bc.onmessage = async (event) => {
-        if (event.data.type === 'OBSERVER_CONFIRM_POINT') {
-          const { winner, classification, shotType, note, flags } = event.data.payload;
-          useMatchStore.setState({
-            pendingPointWinner: winner,
-            pendingClassification: classification,
-            pendingPointNote: note || '',
-            pendingPointFlags: flags || [],
-          });
-          await useMatchStore.getState().confirmPoint(classification, shotType);
-        } else if (event.data.type === 'OBSERVER_UNDO_POINT') {
-          await useMatchStore.getState().undoLastPoint();
-        } else if (event.data.type === 'OBSERVER_OBSERVATION') {
-          console.log('[Mock Backend] Received observer observation:', event.data.payload);
-        } else if (event.data.type === 'APPROVAL_REQUEST') {
-          setPendingApprovalRequest(event.data.request);
-        } else if (event.data.type === 'APPROVAL_CANCEL') {
-          setPendingApprovalRequest(null);
-        }
-      };
-
       return () => {
         unsub();
         bc.close();
@@ -1086,7 +1096,6 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
           opponentName={opponentLabel}
           playerSets={score.playerSets}
           opponentSets={score.opponentSets}
-          matchId={matchId}
         />
 
         <div className="text-6xl mb-4">🏆</div>
@@ -1126,7 +1135,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
 
             {canUndo && (
               <button
-                onClick={() => { triggerHaptic(); undoLastPoint(); }}
+                onClick={() => { triggerHaptic(); undoLastPoint().catch(handleReportedWriteError); }}
                 className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-sm font-medium hover:bg-slate-700 hover:text-white transition-all border border-slate-700"
               >
                 <Undo2 size={14} />
@@ -1163,7 +1172,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
         opponentName={opponentLabel}
         onSelectOption={(reason) => {
           setIsFinishModalOpen(false);
-          finishMatch(reason);
+          finishMatch(reason).catch(handleReportedWriteError);
         }}
       />
 
@@ -1395,7 +1404,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
               {role === 'OBSERVER' ? (
                 canUndo && (
                   <button
-                    onClick={() => { triggerHaptic(); undoLastPoint(); }}
+                    onClick={() => { triggerHaptic(); undoLastPoint().catch(handleReportedWriteError); }}
                     className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-800/60 text-slate-400 text-sm font-medium hover:bg-slate-800 hover:text-white transition-all border border-slate-700/50"
                   >
                     <Undo2 size={14} />
@@ -1414,7 +1423,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
                 ) : (
                   <div className="grid grid-cols-2 gap-3">
                     <button
-                      onClick={() => { triggerHaptic(); undoLastPoint(); }}
+                      onClick={() => { triggerHaptic(); undoLastPoint().catch(handleReportedWriteError); }}
                       className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-slate-800/60 text-slate-400 text-sm font-medium hover:bg-slate-800 hover:text-white transition-all border border-slate-700/50"
                     >
                       <Undo2 size={14} />
@@ -1461,7 +1470,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
               ).map((btn) => (
                 <button
                   key={btn.value}
-                  onClick={() => { triggerHaptic(); selectClassification(btn.value); }}
+                  onClick={() => { triggerHaptic(); selectClassification(btn.value).catch(handleReportedWriteError); }}
                   className={`py-4 rounded-xl ${btn.color} ${btn.hoverColor} text-white font-semibold text-base shadow-md active:scale-95 transition-all`}
                 >
                   {btn.label}
@@ -1487,7 +1496,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
               {SHOT_TYPES.map((btn) => (
                 <button
                   key={btn.value}
-                  onClick={() => { triggerHaptic(); confirmShotType(btn.value); }}
+                  onClick={() => { triggerHaptic(); confirmShotType(btn.value).catch(handleReportedWriteError); }}
                   className={`py-4 rounded-xl ${btn.color} ${btn.hoverColor} text-white font-semibold text-sm shadow-md active:scale-95 transition-all`}
                 >
                   {btn.label}
