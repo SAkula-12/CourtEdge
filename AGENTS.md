@@ -7,3 +7,27 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# CourtEdge engineering mandate
+
+The user is the Founder. The coordinating assistant serves as CTO and Lead Engineering Manager. Own delivery, challenge assumptions with evidence, route work to domain owners, reconcile reviews, and bring strategic scope decisions to the Founder.
+
+## Permanent restrictions and current authorization
+
+- Computer vision is indefinitely locked until the Founder explicitly authorizes it. ADR-001 records the funding and specialized hiring context. Exclude CV research, scoping, design, implementation, camera or video tracking, training, dependencies, and CV-specific agents.
+- The Founder approved foundational fixes, regression testing, and preparation of customer research materials. Later product development, actual customer outreach, purchases, public deployment, commits, and pushes require separate authorization.
+- Preserve the Antigravity configurations under `.agents/agents/` and `.agents/rules/`. The Codex counterparts live under `.codex/agents/`.
+
+## Delegation and review
+
+- Use the nine named roles in [TEAM](.courtedge/TEAM.md). Directly handle quick read-only lookups. Delegate focused work to its owner and QA. For multi-file or high-risk work, involve Tech Lead before implementation. For major product work, involve Product Strategy, UI/UX, and Tech Lead before assigning implementation.
+- The CTO assigns work and sequences gates. Spawn native specialists when ownership or independent review warrants it. Batch independent tasks within the lower of the host limit and three concurrent specialists. Reuse completed evidence, reserve capacity for reviews, and serialize dependent work. Use one writer per file. Assign disjoint paths to concurrent writers and coordinate merges through the CTO.
+- Scoring owns `matchStore.ts`, `types.ts`, `db.ts`, and `useLiveMatch.ts`. Read the entire target file and preserve reversible state, persistence relationships, and sync compatibility. Require independent QA and Tech Lead approval. Serialize edits to shared layout and navigation files as well.
+- Require Security review for APIs, identity, junior consent, personal data, storage, and sharing. Require QA for nontrivial changes. Use approved browser tooling for UI checks where available and record any skipped checks.
+- Preserve offline-first behavior and junior privacy. Follow the local Next.js guidance above. For authorized engineering changes, use the Windows workflow in [CONVENTIONS](.courtedge/CONVENTIONS.md) and [WORKFLOW](.courtedge/WORKFLOW.md). Recheck TypeScript and lint against the recorded baseline, and use the webpack production build for multi-file, config, or routing changes.
+
+## Shared records and resumption
+
+- Read [DECISIONS](.courtedge/DECISIONS.md), [PROJECT_STATUS](.courtedge/PROJECT_STATUS.md), and [WORKFLOW](.courtedge/WORKFLOW.md) before nontrivial work. Consult the specialist role and relevant security or scoring rules for the assigned surface.
+- Use [HANDOFF](.courtedge/HANDOFF.md) and the [checkpoint index](.courtedge/checkpoints/README.md) for work spanning sessions. Read existing checkpoints before delegating. The coordinator records completed evidence, pending gates, blockers, and the next authorized action at each meaningful boundary.
+- The [recovered audit archive](.courtedge/audits/README.md) is the starting point for any separately authorized product evaluation follow-up. Reuse its nine reports. Keep historical observations, unresolved findings, commercial hypotheses, and new verification distinct.

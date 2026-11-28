@@ -2,6 +2,8 @@
 
 > Standardized operating procedure optimizing quality, speed, institutional memory, and quota efficiency.
 
+Use [HANDOFF](HANDOFF.md) for shared tickets, checkpoints, and resumption in either client. The commands, model aliases, and workspace options below describe Antigravity where they are client-specific. In Codex, use the project-scoped named agents, native research and browser tools, and the concurrency and review rules in root `AGENTS.md`.
+
 ## Complexity-Scaled Execution
 
 1. **Assess Complexity & Challenge Assumptions First:**

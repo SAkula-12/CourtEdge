@@ -2,6 +2,10 @@
 
 > Persistent subagent definitions live in `.agents/agents/*.md`, workspace orchestration & guardrail rules live in `.agents/rules/*.md`, and architectural memory lives in `.courtedge/DECISIONS.md`.
 
+The Founder sets strategic direction and grants authorization. The coordinating assistant acts as CTO and Lead Engineering Manager. The Tech Lead directs engineering decomposition and high-risk sign-off. Product Strategy and UI/UX shape scope, domain specialists implement, and QA and Security provide independent gates.
+
+Codex uses the same nine role names in `../.codex/agents/` and the mandate in `../AGENTS.md`. The table's model tiers apply to Antigravity. Codex assignments and the migration rationale are in [ADR-006](DECISIONS.md). Both clients use [HANDOFF](HANDOFF.md) for shared task records.
+
 ## Permanent Specialist Roster (9 Agents)
 
 | Division | Agent (`TypeName`) | Model Tier | Core Focus | Risk / Gate |
