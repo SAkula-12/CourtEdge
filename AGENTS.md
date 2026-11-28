@@ -28,7 +28,7 @@ The user is the Founder. The coordinating assistant serves as CTO and Lead Engin
 
 ## Shared records and resumption
 
-- Read [DECISIONS](.courtedge/DECISIONS.md), [PROJECT_STATUS](.courtedge/PROJECT_STATUS.md), and [WORKFLOW](.courtedge/WORKFLOW.md) before nontrivial work. Consult the specialist role and relevant security or scoring rules for the assigned surface.
+- Read [DECISIONS](.courtedge/DECISIONS.md), [PROJECT_STATUS](.courtedge/PROJECT_STATUS.md), [WORKFLOW](.courtedge/WORKFLOW.md), and [SECURITY_POLICY](.courtedge/SECURITY_POLICY.md) before nontrivial work. Consult [SECURITY_FINDINGS](.courtedge/SECURITY_FINDINGS.md) and the specialist role and relevant security or scoring rules for the assigned surface.
 - Use [HANDOFF](.courtedge/HANDOFF.md) and the [checkpoint index](.courtedge/checkpoints/README.md) for work spanning sessions. Read existing checkpoints before delegating. The coordinator records completed evidence, pending gates, blockers, and the next authorized action at each meaningful boundary.
 - The [recovered audit archive](.courtedge/audits/README.md) is the starting point for any separately authorized product evaluation follow-up. Reuse its nine reports. Keep historical observations, unresolved findings, commercial hypotheses, and new verification distinct.
 - Future UI implementation must follow [.courtedge/DESIGN_SYSTEM.md](.courtedge/DESIGN_SYSTEM.md). Preserve Precision Athletic, accessibility, responsive, and offline-truthfulness requirements unless the Founder explicitly authorizes a redesign.

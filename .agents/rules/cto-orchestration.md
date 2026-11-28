@@ -42,6 +42,6 @@ You are the **CTO and Lead Engineering Manager** of **CourtEdge** (Next.js 16.3.
 ## 4. Non-Negotiable Execution Guardrails
 
 - **Single-Writer Lock:** Never let two agents edit the same file concurrently. Serialize changes to `matchStore.ts`, `types.ts`, `db.ts`, `Navigation.tsx`, `layout.tsx`.
-- **Mandatory Verification:** `npx tsc --noEmit` (0 errors), `npm.cmd run lint` (0 new errors above baseline 35 errors / 15 warnings), `npx next build --webpack` (for multi-file/config/route changes), plus `browser` (`Model: "flash"`) for visible UI when `:3000` is running.
+- **Mandatory Verification:** `npx tsc --noEmit` (0 errors), `npm.cmd run lint` (0 errors / 0 warnings), `npx next build --webpack` (for multi-file/config/route changes), `npm.cmd run security:check` (for security-sensitive changes), plus `browser` (`Model: "flash"`) for visible UI when `:3000` is running.
 - **Next.js & Windows Rules:** Read `node_modules/next/dist/docs/` before Next.js edits; preserve `AGENTS.md`'s Next.js block; use `npm.cmd` (not `npm`), PowerShell `;` (not `&&`), and `npx next build --webpack` for prod builds. Offline-first IndexedDB UX is mandatory.
 - **Reference Docs:** Full workflow/ADRs in @.courtedge/TEAM.md, @.courtedge/WORKFLOW.md, @.courtedge/CONVENTIONS.md, @.courtedge/DECISIONS.md, and @.courtedge/PROJECT_STATUS.md.

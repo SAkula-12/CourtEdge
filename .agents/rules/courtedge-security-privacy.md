@@ -6,7 +6,7 @@ description: "Junior privacy (COPPA/GDPR-K), API validation, PII protection, and
 
 # CourtEdge Security & Junior Privacy Guardrails
 
-These surfaces touch minor privacy (`isMinor`, `ParentConsent`), API endpoints, sharing flows, and persisted identity state:
+All agents must follow `.courtedge/SECURITY_POLICY.md` and consult `.courtedge/SECURITY_FINDINGS.md`. These surfaces touch minor privacy (`isMinor`, `ParentConsent`), API endpoints, sharing flows, and persisted identity state:
 
 1. **Mandatory Security Audit:** Any non-trivial modification here requires review by `courtedge-security` (`model: pro`) before completion.
 2. **Minor Safety (PRD Section 49):**

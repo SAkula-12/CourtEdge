@@ -22,7 +22,7 @@ Use the nine specialist roles in `.courtedge/TEAM.md`:
 8. `courtedge-qa`
 9. `courtedge-devops`
 
-Read `.courtedge/DECISIONS.md`, `.courtedge/PROJECT_STATUS.md`, and `.courtedge/WORKFLOW.md` before nontrivial work. Use `.courtedge/HANDOFF.md` and `.courtedge/checkpoints/` for resumable assignments. Keep the original Antigravity and Codex configurations unchanged.
+Read `.courtedge/DECISIONS.md`, `.courtedge/PROJECT_STATUS.md`, `.courtedge/WORKFLOW.md`, and `.courtedge/SECURITY_POLICY.md` before nontrivial work. Consult `.courtedge/SECURITY_FINDINGS.md` for open risks and release blockers. Use `.courtedge/HANDOFF.md` and `.courtedge/checkpoints/` for resumable assignments. Keep the original Antigravity and Codex configurations unchanged.
 
 ## Routing and review gates
 

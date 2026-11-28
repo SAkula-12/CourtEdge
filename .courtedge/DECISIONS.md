@@ -70,6 +70,13 @@
 - **Tooling:** Next.js and matching ESLint configuration use 16.4.6. The Windows webpack build remains the production verification command.
 - **Review:** Keep independent QA, Security, and Tech Lead gates for future scoring, authentication, junior consent, sharing, and persistence work.
 
+### ADR-010 — Cybersecurity hardening, HTTP security headers & permanent governance
+
+- **Date:** 2026-11-27
+- **Decision:** Establish permanent security governance in `.courtedge/SECURITY_POLICY.md` and `.courtedge/SECURITY_FINDINGS.md`, configure baseline HTTP security headers + CSP in `next.config.ts` (`poweredByHeader: false`, `Permissions-Policy: camera=()` enforcing ADR-001, HSTS in production), add `.env.example` secret hygiene, and automate local security checks via `npm.cmd run security:check`.
+- **Known CSP Trade-off:** `next.config.ts` uses `'unsafe-inline'` in `script-src`/`style-src` so statically generated offline-first pages hydrate cleanly without forcing dynamic SSR per request. Moving to nonce-based strict CSP (`src/proxy.ts`) is recorded as a pre-production requirement in `SECURITY_FINDINGS.md` (`SEC-007`).
+- **Containment Boundary:** Prototype sharing, live co-scoring/spectator routes, `/claim-match`, `/dashboard/match`, `/parent-approval`, and `/api/share/teaser` remain disabled until authenticated server infrastructure, RBAC/DAL, and verifiable parental consent are authorized and built.
+
 ### ADR-007 — Player-centered strategy and trustworthy local records
 
 - **Decision:** The Founder approved a player-owned match and practice history with parents, coaches, and academies as supporting users and potential customers.

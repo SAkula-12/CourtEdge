@@ -18,8 +18,8 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 | Phase 2: My Tennis (Analytics) | ⬜ Not Started | Placeholder page at `src/app/data/page.tsx`; Dexie match/point data already captured |
 | Phase 3: Learn & AI Coach | ⬜ Not Started | Placeholder page at `src/app/learn/page.tsx` and non-wired `AIAssistantButton.tsx` |
 | Home Hub Integration | ⬜ Incomplete | `src/app/page.tsx` cards render static buttons with no navigation/handlers |
-| Security & Minor Privacy Hardening | ⬜ Needed | `/api/share/teaser` mock DB/PII logs + `/parent-approval` client-only open defaults |
-| Test Automation & CI/CD | ⚠️ Partial | 12 Node regression tests pass; no Playwright suite or GitHub Actions workflow configured yet |
+| Security & Minor Privacy Hardening | ✅ Local Hardened / 🔒 Cloud Blocked | Baseline HTTP headers/CSP, local privacy/deletion hardening, `SECURITY_POLICY.md`, `SECURITY_FINDINGS.md`, `npm.cmd run security:check`; cloud auth/VPC remain release blockers |
+| Test Automation & CI/CD | ⚠️ Partial | 16 Node regression tests pass (`scoring`, `privacy`, `security`) + `security:check`; no Playwright suite or GitHub Actions workflow configured yet |
 | Backend Cloud Sync | ⬜ Future | Needed for cross-device live scoring & account claim beyond `BroadcastChannel` |
 | PWA Install & Service Worker | ⬜ Not Started | Offline runtime caching & installability not yet configured |
 | Computer Vision | 🔒 Locked | **Indefinitely paused** until founder unlocks post-funding & hiring |
