@@ -48,3 +48,4 @@ Use Windows commands and the repository baselines:
 - `npx next build --webpack` for multi-file, routing, or configuration changes
 - Browser validation when UI changes and a running approved browser tool are available
 - Update `.courtedge/DECISIONS.md` and `.courtedge/PROJECT_STATUS.md` only after approved durable changes
+- Follow `.courtedge/DESIGN_SYSTEM.md` for every UI implementation. Preserve the Precision Athletic dark and outdoor-light themes, 44px mobile targets, semantic components, 6-12px radii, tabular numerals, and no fabricated analytics or dead services.

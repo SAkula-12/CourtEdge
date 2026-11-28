@@ -50,52 +50,59 @@ export function MatchSetupForm() {
   const showThirdSetOption = form.format === "BEST_OF_3" && !showCustomFormat;
 
   return (
-    <div className="max-w-lg mx-auto p-6 md:p-10 animate-in fade-in">
-      <h1 className="text-2xl md:text-3xl font-bold mb-1">New Match</h1>
-      <p className="text-slate-400 text-sm mb-8">Set up match details before scoring.</p>
+    <div className="mx-auto max-w-2xl px-4 py-8 md:px-8 md:py-10">
+      <header className="mb-6 border-b border-[#344139] pb-5">
+        <p className="ce-kicker mb-2">GameTime</p>
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">New Match</h1>
+        <p className="mt-2 text-sm text-[#98a69d]">Set match details before scoring.</p>
+      </header>
 
-      <div className="space-y-6">
+      <div className="ce-panel p-4 md:p-6 space-y-6">
         {/* Player Name */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Your Name</label>
+          <label htmlFor="player-name" className="ce-kicker block mb-2">Your Name</label>
           <input
+            id="player-name"
             type="text"
             value={form.playerName}
             onChange={(e) => setForm({ ...form, playerName: e.target.value })}
             placeholder="e.g. Alex"
-            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+            className="ce-field"
           />
         </div>
 
         {/* Opponent Name */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Opponent</label>
+          <label htmlFor="opponent-name" className="ce-kicker block mb-2">Opponent</label>
           <input
+            id="opponent-name"
             type="text"
             value={form.opponentName}
             onChange={(e) => setForm({ ...form, opponentName: e.target.value })}
             placeholder="e.g. Jordan"
-            className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+            className="ce-field"
           />
         </div>
 
         {/* Match Format */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Match Format</label>
+          <p className="ce-kicker mb-2">Match Format</p>
           <div className="grid grid-cols-4 gap-2">
             {PRESET_FORMATS.map((fmt) => {
               const isActive = !showCustomFormat && form.format === fmt;
               return (
                 <button
                   key={fmt}
+                  type="button"
+                  aria-pressed={isActive}
                   onClick={() => {
                     setShowCustomFormat(false);
                     setForm({ ...form, format: fmt });
                   }}
                   className={`py-3 rounded-xl text-sm font-medium border transition-all ${
                     isActive
-                      ? "bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-500/20"
-                      : "bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500"
+                      ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
+                      : "ce-secondary text-[#98a69d]"
                   }`}
                 >
                   {formatLabel(fmt)}
@@ -103,14 +110,16 @@ export function MatchSetupForm() {
               );
             })}
             <button
+              type="button"
+              aria-pressed={showCustomFormat}
               onClick={() => {
                 setShowCustomFormat(true);
                 setForm({ ...form, format: "" });
               }}
               className={`py-3 rounded-xl text-sm font-medium border transition-all ${
                 showCustomFormat
-                  ? "bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-500/20"
-                  : "bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500"
+                  ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
+                  : "ce-secondary text-[#98a69d]"
               }`}
             >
               Other
@@ -123,28 +132,30 @@ export function MatchSetupForm() {
               onChange={(e) => setCustomFormat(e.target.value)}
               placeholder="e.g. 8-game pro set"
               autoFocus
-              className="mt-3 w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              className="ce-field mt-3"
             />
           )}
         </div>
 
         {/* Surface */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Surface</label>
+          <p className="ce-kicker mb-2">Surface</p>
           <div className="grid grid-cols-4 gap-2">
             {PRESET_SURFACES.map((s) => {
               const isActive = !showCustomSurface && form.surface === s;
               return (
                 <button
                   key={s}
+                  type="button"
+                  aria-pressed={isActive}
                   onClick={() => {
                     setShowCustomSurface(false);
                     setForm({ ...form, surface: s });
                   }}
                   className={`py-2.5 rounded-xl text-xs font-medium border transition-all capitalize ${
                     isActive
-                      ? "bg-emerald-600 border-emerald-500 text-white shadow-lg shadow-emerald-500/20"
-                      : "bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500"
+                      ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
+                      : "ce-secondary text-[#98a69d]"
                   }`}
                 >
                   {s.toLowerCase()}
@@ -152,14 +163,16 @@ export function MatchSetupForm() {
               );
             })}
             <button
+              type="button"
+              aria-pressed={showCustomSurface}
               onClick={() => {
                 setShowCustomSurface(true);
                 setForm({ ...form, surface: "" });
               }}
               className={`py-2.5 rounded-xl text-xs font-medium border transition-all ${
                 showCustomSurface
-                  ? "bg-emerald-600 border-emerald-500 text-white shadow-lg shadow-emerald-500/20"
-                  : "bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500"
+                  ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
+                  : "ce-secondary text-[#98a69d]"
               }`}
             >
               Other
@@ -172,14 +185,14 @@ export function MatchSetupForm() {
               onChange={(e) => setCustomSurface(e.target.value)}
               placeholder="e.g. Indoor carpet"
               autoFocus
-              className="mt-3 w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+              className="ce-field mt-3"
             />
           )}
         </div>
 
         {/* First Server */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">First Server</label>
+          <p className="ce-kicker mb-2">First Server</p>
           <div className="grid grid-cols-2 gap-3">
             {(["PLAYER", "OPPONENT"] as const).map((who) => {
               const isActive = form.firstServer === who;
@@ -187,11 +200,13 @@ export function MatchSetupForm() {
               return (
                 <button
                   key={who}
+                  type="button"
+                  aria-pressed={isActive}
                   onClick={() => setForm({ ...form, firstServer: who })}
                   className={`flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-medium border transition-all ${
                     isActive
-                      ? "bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-500/20"
-                      : "bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500"
+                      ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
+                      : "ce-secondary text-[#98a69d]"
                   }`}
                 >
                   <CircleDot size={14} />
@@ -206,9 +221,10 @@ export function MatchSetupForm() {
         <div>
           <button
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className="flex items-center gap-2 text-sm font-medium text-slate-400 hover:text-slate-200 transition-colors group"
+            aria-expanded={showAdvanced}
+            className="ce-secondary flex w-full items-center justify-center gap-2 px-4 text-sm"
           >
-            <Settings2 size={15} className={`transition-transform duration-300 ${showAdvanced ? 'rotate-90 text-blue-400' : 'group-hover:rotate-45'}`} />
+            <Settings2 size={15} />
             <span>{showAdvanced ? 'Hide' : 'Show'} Advanced Scoring Rules</span>
             <span className="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-500 ml-1">Optional</span>
           </button>
@@ -231,15 +247,17 @@ export function MatchSetupForm() {
                     return (
                       <button
                         key={opt.value}
+                        type="button"
+                        aria-pressed={isActive}
                         onClick={() => setForm({ ...form, scoringFormat: opt.value })}
                         className={`py-3 rounded-xl text-sm font-medium border transition-all ${
                           isActive
-                            ? "bg-violet-600 border-violet-500 text-white shadow-lg shadow-violet-500/20"
-                            : "bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500"
+                            ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
+                            : "ce-secondary text-[#98a69d]"
                         }`}
                       >
                         <div className="font-semibold">{opt.label}</div>
-                        <div className={`text-[10px] mt-0.5 ${isActive ? 'text-violet-200' : 'text-slate-600'}`}>{opt.desc}</div>
+                        <div className={`text-[10px] mt-1 ${isActive ? 'text-[#dfe7e1]' : 'text-[#98a69d]'}`}>{opt.desc}</div>
                       </button>
                     );
                   })}
@@ -261,15 +279,17 @@ export function MatchSetupForm() {
                     return (
                       <button
                         key={opt.value}
+                        type="button"
+                        aria-pressed={isActive}
                         onClick={() => setForm({ ...form, tiebreakProcedure: opt.value })}
                         className={`py-3 rounded-xl text-sm font-medium border transition-all ${
                           isActive
-                            ? "bg-amber-600 border-amber-500 text-white shadow-lg shadow-amber-500/20"
-                            : "bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500"
+                            ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
+                            : "ce-secondary text-[#98a69d]"
                         }`}
                       >
                         <div className="font-semibold">{opt.label}</div>
-                        <div className={`text-[10px] mt-0.5 ${isActive ? 'text-amber-200' : 'text-slate-600'}`}>{opt.desc}</div>
+                        <div className={`text-[10px] mt-1 ${isActive ? 'text-[#dfe7e1]' : 'text-[#98a69d]'}`}>{opt.desc}</div>
                       </button>
                     );
                   })}
@@ -292,15 +312,17 @@ export function MatchSetupForm() {
                       return (
                         <button
                           key={opt.value}
+                          type="button"
+                          aria-pressed={isActive}
                           onClick={() => setForm({ ...form, thirdSetFormat: opt.value })}
                           className={`py-3 rounded-xl text-sm font-medium border transition-all ${
                             isActive
-                              ? "bg-teal-600 border-teal-500 text-white shadow-lg shadow-teal-500/20"
-                              : "bg-slate-900 border-slate-700 text-slate-400 hover:border-slate-500"
+                              ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
+                              : "ce-secondary text-[#98a69d]"
                           }`}
                         >
                           <div className="font-semibold">{opt.label}</div>
-                          <div className={`text-[10px] mt-0.5 ${isActive ? 'text-teal-200' : 'text-slate-600'}`}>{opt.desc}</div>
+                          <div className={`text-[10px] mt-1 ${isActive ? 'text-[#dfe7e1]' : 'text-[#98a69d]'}`}>{opt.desc}</div>
                         </button>
                       );
                     })}
@@ -315,11 +337,7 @@ export function MatchSetupForm() {
         <button
           onClick={handleSubmit}
           disabled={!canStart}
-          className={`w-full py-4 rounded-xl text-base font-bold flex items-center justify-center gap-2 transition-all mt-4 ${
-            canStart
-              ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-xl shadow-blue-500/30 hover:shadow-2xl hover:scale-[1.02] active:scale-[0.98]"
-              : "bg-slate-800 text-slate-500 cursor-not-allowed"
-          }`}
+          className="ce-primary mt-4 flex w-full items-center justify-center gap-2 px-5"
         >
           Start Match
           <ChevronRight size={18} />

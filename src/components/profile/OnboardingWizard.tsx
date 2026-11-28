@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   X,
   ChevronRight,
@@ -145,6 +145,11 @@ export default function OnboardingWizard({
   existingProfile,
 }: OnboardingWizardProps) {
   const setProfile = useProfileStore((s) => s.setProfile);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
   const [currentStep, setCurrentStep] = useState(0);
   const totalSteps = STEPS.length;
 
@@ -249,9 +254,42 @@ export default function OnboardingWizard({
 
   /* ---------- prevent background scroll ---------- */
   useEffect(() => {
+    const previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.style.overflow = 'hidden';
+    const frame = window.requestAnimationFrame(() => {
+      const firstFocusable = dialogRef.current?.querySelector<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      );
+      firstFocusable?.focus();
+    });
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+      ));
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
+      window.cancelAnimationFrame(frame);
+      document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = '';
+      previouslyFocused?.focus();
     };
   }, []);
 
@@ -265,21 +303,29 @@ export default function OnboardingWizard({
       <div
         className="absolute inset-0 bg-black/70 backdrop-blur-sm"
         onClick={onClose}
+        aria-hidden="true"
       />
 
       {/* Modal */}
-      <div className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto bg-slate-900 border border-slate-700/60 rounded-3xl shadow-2xl shadow-black/40">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profile-onboarding-title"
+        className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto ce-panel-raised"
+      >
         {/* --- Header --- */}
         <div className="sticky top-0 z-10 bg-slate-900/95 backdrop-blur-md border-b border-slate-800/60 px-6 pt-5 pb-4 rounded-t-3xl">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-white">
+            <h2 id="profile-onboarding-title" className="text-xl font-bold text-white">
               {existingProfile?.onboardingComplete
                 ? 'Edit Profile'
                 : 'Set Up Your Profile'}
             </h2>
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-slate-800 transition-colors text-slate-400 hover:text-white cursor-pointer"
+              aria-label="Close profile setup"
+              className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#344139] bg-[#202923] text-[#98a69d] hover:text-[#f7f9f6]"
             >
               <X size={20} />
             </button>
@@ -600,7 +646,7 @@ export default function OnboardingWizard({
               type="button"
               onClick={() => setCurrentStep((s) => s + 1)}
               disabled={!canProceed()}
-              className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow-lg shadow-blue-500/20 cursor-pointer"
+              className="ce-primary flex items-center gap-1.5 px-6"
             >
               Next
               <ChevronRight size={16} />
@@ -609,7 +655,7 @@ export default function OnboardingWizard({
             <button
               type="button"
               onClick={handleFinish}
-              className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-500/20 cursor-pointer"
+              className="ce-primary flex items-center gap-1.5 px-6"
             >
               <Check size={16} />
               Finish

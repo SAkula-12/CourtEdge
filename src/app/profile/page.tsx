@@ -119,20 +119,20 @@ export default function ProfilePage() {
     return (
       <>
         <div className="flex flex-col items-center justify-center min-h-[80vh] p-6 text-center">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-10 max-w-md w-full space-y-6">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-blue-500/20 to-indigo-500/20 flex items-center justify-center border border-blue-500/20">
-              <Sparkles size={28} className="text-blue-400" />
+          <div className="ce-panel p-6 md:p-8 max-w-md w-full space-y-6">
+            <div className="w-14 h-14 mx-auto rounded-lg bg-[#202923] flex items-center justify-center border border-[#344139]">
+              <Sparkles size={24} className="text-[#c5f45b]" />
             </div>
             <div>
               <h1 className="text-2xl font-bold mb-2">Welcome to CourtEdge</h1>
               <p className="text-slate-400 text-sm leading-relaxed">
-                Set up your player profile so we can personalize your coaching
-                experience and track your development journey.
+                Set up the local player profile used to identify matches and
+                player preferences on this device.
               </p>
             </div>
             <button
               onClick={() => setShowWizard(true)}
-              className="w-full flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-500 text-white px-6 py-3.5 rounded-xl text-sm font-semibold transition-all shadow-lg shadow-blue-500/20 cursor-pointer"
+              className="ce-primary w-full flex items-center justify-center gap-2 px-6"
             >
               Get Started
               <ChevronRight size={16} />
@@ -441,7 +441,7 @@ export default function ProfilePage() {
         <div className="pt-4 border-t border-slate-800/60">
           <button
             onClick={() => {
-              if (window.confirm('Are you sure? This will erase your profile.')) {
+              if (window.confirm('Reset player profile settings only? Existing local match history will remain.')) {
                 resetProfile();
               }
             }}

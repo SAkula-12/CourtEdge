@@ -1,36 +1,69 @@
+import Link from "next/link";
+import { Activity, BarChart3, PlayCircle, User } from "lucide-react";
+
 export default function Home() {
   return (
-    <div className="p-6 md:p-10 max-w-5xl mx-auto">
-      <header className="mb-10 pt-4">
-        <h1 className="text-3xl md:text-4xl font-bold mb-2">Hello, Player. What would you like to work on today?</h1>
-        <p className="text-slate-400">Your personalized tennis development system.</p>
+    <div className="mx-auto max-w-6xl px-4 py-8 md:px-8 md:py-10">
+      <header className="mb-8 border-b border-[#344139] pb-6">
+        <p className="ce-kicker mb-3">Player workspace</p>
+        <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-[#f7f9f6]">Match control</h1>
+        <p className="mt-2 max-w-xl text-sm text-[#b8c3bc]">
+          Record matches, review local history, and manage player information.
+        </p>
       </header>
-      
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 hover:border-slate-700 transition-colors flex flex-col justify-between">
-          <div>
-            <h3 className="font-semibold text-lg mb-2 text-blue-400">Improve my serve</h3>
-            <p className="text-sm text-slate-400 mb-4">Focus on your kick serve consistency and toss placement based on recent matches.</p>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.55fr)]">
+        <Link href="/gametime" className="ce-panel-raised group min-h-56 p-6 md:p-8 flex flex-col justify-between no-underline">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="ce-kicker mb-3">Live scoring</p>
+              <h2 className="text-xl md:text-2xl font-bold tracking-tight text-[#f7f9f6]">Start a match</h2>
+            </div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#3d7459] bg-[#285d43] text-[#f7f9f6]">
+              <PlayCircle size={22} />
+            </div>
           </div>
-          <button className="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors w-full mt-auto">Start Lesson</button>
-        </div>
-        
-        <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 hover:border-slate-700 transition-colors flex flex-col justify-between">
-          <div>
-            <h3 className="font-semibold text-lg mb-2 text-indigo-400">Take today&apos;s challenge</h3>
-            <p className="text-sm text-slate-400 mb-4">Analyze a professional point construction and decide the next shot.</p>
+          <div className="mt-10 flex items-end justify-between gap-4">
+            <p className="max-w-md text-sm leading-6 text-[#b8c3bc]">
+              Set match details, score points, and keep an undoable local record.
+            </p>
+            <span className="ce-primary flex min-w-32 items-center justify-center px-5">Open GameTime</span>
           </div>
-          <button className="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors w-full mt-auto">Play Challenge</button>
-        </div>
-        
-        <div className="bg-slate-900 p-6 rounded-2xl border border-slate-800 hover:border-slate-700 transition-colors flex flex-col justify-between">
-          <div>
-            <h3 className="font-semibold text-lg mb-2 text-emerald-400">Review recent match</h3>
-            <p className="text-sm text-slate-400 mb-4">Your Gametime data from yesterday&apos;s match is ready for review.</p>
-          </div>
-          <button className="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors w-full mt-auto">View Recap</button>
+        </Link>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+          <Link href="/profile" className="ce-panel group flex min-h-28 items-center gap-4 p-5 no-underline">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#344139] bg-[#202923] text-[#98a69d]">
+              <User size={19} />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#f7f9f6]">Player profile</p>
+              <p className="mt-1 text-xs text-[#98a69d]">Local player settings</p>
+            </div>
+          </Link>
+          <Link href="/data" className="ce-panel group flex min-h-28 items-center gap-4 p-5 no-underline">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#344139] bg-[#202923] text-[#98a69d]">
+              <BarChart3 size={19} />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#f7f9f6]">My Tennis</p>
+              <p className="mt-1 text-xs text-[#98a69d]">Analytics coming later</p>
+            </div>
+          </Link>
         </div>
       </div>
+
+      <section className="mt-4 ce-panel p-5">
+        <div className="flex items-start gap-3">
+          <Activity size={18} className="mt-0.5 text-[#98a69d]" />
+          <div>
+            <p className="text-sm font-bold text-[#f7f9f6]">Local match storage</p>
+            <p className="mt-1 text-xs leading-5 text-[#98a69d]">
+              Match data is stored on this device. Cloud backup and cross-device synchronization are not currently available.
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

@@ -78,8 +78,8 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
     const loc: LocationData = {
       cityName,
       country,
-      lat: parseFloat(item.lat),
-      lng: parseFloat(item.lon),
+      lat: Math.round(parseFloat(item.lat) * 10) / 10,
+      lng: Math.round(parseFloat(item.lon) * 10) / 10,
     };
     
     setQuery(`${cityName}, ${country}`);
@@ -99,9 +99,11 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
+        const coarseLatitude = Math.round(latitude * 10) / 10;
+        const coarseLongitude = Math.round(longitude * 10) / 10;
         try {
           const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10`,
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${coarseLatitude}&lon=${coarseLongitude}&zoom=10`,
             { headers: { 'Accept-Language': 'en' } }
           );
           const data = await res.json() as NominatimResult;
@@ -134,6 +136,9 @@ export default function GlobalCitySearch({ value, onChange, error }: GlobalCityS
 
   return (
     <div className="relative" ref={wrapperRef}>
+      <p className="mb-2 text-xs leading-5 text-[#98a69d]">
+        City search is optional and sends the entered query to OpenStreetMap. GPS lookup sends only coarse location data.
+      </p>
       <div className="flex gap-2">
         <div className="relative flex-1">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">

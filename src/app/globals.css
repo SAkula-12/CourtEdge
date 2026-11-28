@@ -1,28 +1,144 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ce-carbon: #101512;
+  --ce-graphite: #1b231f;
+  --ce-court: #285d43;
+  --ce-lime: #c5f45b;
+  --ce-chalk: #f7f9f6;
+  --ce-sage: #98a69d;
+  --ce-canvas: #101512;
+  --ce-surface: #171d19;
+  --ce-surface-raised: #202923;
+  --ce-border: #344139;
+  --ce-text: #f7f9f6;
+  --ce-text-muted: #b8c3bc;
+  --ce-success: #70c98b;
+  --ce-warning: #e0b65a;
+  --ce-danger: #f08a83;
+  --background: var(--ce-canvas);
+  --foreground: var(--ce-text);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-inter);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-inter), Inter, Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  min-height: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+button,
+a,
+input,
+textarea,
+select {
+  outline-offset: 3px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--ce-lime);
+}
+
+.ce-panel {
+  background: var(--ce-surface);
+  border: 1px solid var(--ce-border);
+  border-radius: 10px;
+}
+
+.ce-panel-raised {
+  background: var(--ce-surface-raised);
+  border: 1px solid var(--ce-border);
+  border-radius: 10px;
+}
+
+.ce-primary {
+  min-height: 44px;
+  border: 1px solid var(--ce-lime);
+  border-radius: 8px;
+  background: var(--ce-lime);
+  color: var(--ce-carbon);
+  font-weight: 750;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.ce-primary:hover {
+  background: #d0fa75;
+  border-color: #d0fa75;
+}
+
+.ce-primary:active {
+  transform: translateY(1px);
+}
+
+.ce-primary:disabled {
+  border-color: #344139;
+  background: #242e28;
+  color: #758279;
+  cursor: not-allowed;
+}
+
+.ce-secondary {
+  min-height: 44px;
+  border: 1px solid var(--ce-border);
+  border-radius: 8px;
+  background: var(--ce-surface-raised);
+  color: var(--ce-text);
+  font-weight: 650;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.ce-secondary:hover {
+  border-color: var(--ce-sage);
+  background: #263229;
+}
+
+.ce-field {
+  min-height: 48px;
+  width: 100%;
+  border: 1px solid var(--ce-border);
+  border-radius: 8px;
+  background: var(--ce-surface);
+  color: var(--ce-text);
+  padding: 12px 14px;
+}
+
+.ce-field::placeholder {
+  color: #7f8e84;
+}
+
+.ce-field:focus {
+  border-color: var(--ce-court);
+  box-shadow: 0 0 0 3px rgba(197, 244, 91, 0.12);
+}
+
+.ce-kicker {
+  color: var(--ce-sage);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ce-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--ce-lime);
 }
 
 /* Hide scrollbars for horizontal pill bars */

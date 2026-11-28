@@ -52,8 +52,8 @@ export default function GametimePage() {
   if (isHydrating) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[80vh] p-6 text-center animate-in fade-in duration-300">
-        <div className="bg-slate-900/60 border border-slate-800/80 rounded-3xl p-8 max-w-sm w-full flex flex-col items-center gap-4 shadow-xl shadow-black/20">
-          <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+        <div className="ce-panel p-8 max-w-sm w-full flex flex-col items-center gap-4">
+          <div className="w-12 h-12 rounded-lg border border-[#344139] bg-[#202923] flex items-center justify-center text-[#c5f45b]">
             <Loader2 size={24} className="animate-spin" />
           </div>
           <div className="space-y-1">
@@ -79,18 +79,18 @@ export default function GametimePage() {
 
     return (
       <div className="flex flex-col items-center justify-center min-h-[80vh] p-6 text-center animate-in fade-in">
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-10 max-w-md w-full">
-          <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-500/30">
+        <div className="ce-panel p-6 md:p-8 max-w-md w-full">
+          <div className="w-12 h-12 bg-[#285d43] border border-[#3d7459] rounded-lg flex items-center justify-center mx-auto mb-5">
             <PlayCircle size={32} className="text-white" />
           </div>
           <h1 className="text-2xl font-bold mb-2">Gametime</h1>
-          <p className="text-slate-400 text-sm mb-8">
+          <p className="text-[#98a69d] text-sm mb-8">
             Track points live, classify each rally, and build your match
             intelligence — even without internet.
           </p>
           <button
             onClick={startSetup}
-            className="w-full py-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-base shadow-xl shadow-blue-500/30 hover:shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all"
+            className="ce-primary w-full px-5"
           >
             Start New Match
           </button>

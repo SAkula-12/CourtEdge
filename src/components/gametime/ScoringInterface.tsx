@@ -2,7 +2,15 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useMatchStore, ApprovalRequest } from "@/stores/matchStore";
+import { useMatchStore } from "@/stores/matchStore";
+import type {
+  ApprovalRequest,
+  CourtSide,
+  LiveScore,
+  MatchSetup,
+  PendingDecisionType,
+  PressureContext,
+} from "@/stores/matchStore";
 import { PointClassification } from "@/models/types";
 import { Undo2, CheckCircle2, Check, X, RotateCcw, Trophy, Save, Mic, MicOff, MessageSquare, PauseCircle, CloudRain, ArrowLeftRight, QrCode, Send, ArrowLeft, Loader2, ShieldAlert, AlertCircle } from "lucide-react";
 import { CriticalPointFlags } from "./CriticalPointFlags";
@@ -64,6 +72,19 @@ function processTennisVocab(text: string): string {
     processed = processed.replace(regex, right);
   }
   return processed;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isValidSyncEnvelope(value: unknown): value is { type: 'SYNC_STATE'; state: Record<string, unknown> } {
+  if (!isRecord(value) || value.type !== 'SYNC_STATE') return false;
+  if (!isRecord(value.state)) return false;
+  const state = value.state;
+  return typeof state.matchId === 'string' &&
+    isRecord(state.score) &&
+    (state.setup === null || isRecord(state.setup));
 }
 
 interface SpeechRecognitionAlternative {
@@ -323,25 +344,25 @@ export function PointNoteInput() {
 /* ---------- Unified classification options (same for both players) ---------- */
 
 const CLASSIFICATIONS = [
-  { value: PointClassification.ACE,            label: "Ace",            color: "bg-emerald-600", hoverColor: "hover:bg-emerald-500" },
-  { value: PointClassification.WINNER,         label: "Winner",         color: "bg-blue-600",    hoverColor: "hover:bg-blue-500" },
-  { value: PointClassification.FORCED_ERROR,   label: "Forced Error",   color: "bg-amber-600",   hoverColor: "hover:bg-amber-500" },
-  { value: PointClassification.UNFORCED_ERROR, label: "Unforced Error", color: "bg-red-600",     hoverColor: "hover:bg-red-500" },
+  { value: PointClassification.ACE,            label: "Ace",            color: "bg-[#285d43]", hoverColor: "hover:bg-[#326b4e]" },
+  { value: PointClassification.WINNER,         label: "Winner",         color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
+  { value: PointClassification.FORCED_ERROR,   label: "Forced Error",   color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
+  { value: PointClassification.UNFORCED_ERROR, label: "Unforced Error", color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
 ];
 
 
 /* ---------- Shot types for the Winner follow-up ---------- */
 
 const SHOT_TYPES = [
-  { value: "FOREHAND",        label: "Forehand",        color: "bg-blue-600",    hoverColor: "hover:bg-blue-500" },
-  { value: "BACKHAND",        label: "Backhand",        color: "bg-indigo-600",  hoverColor: "hover:bg-indigo-500" },
-  { value: "FOREHAND_SLICE",  label: "Forehand Slice",  color: "bg-sky-600",     hoverColor: "hover:bg-sky-500" },
-  { value: "BACKHAND_SLICE",  label: "Backhand Slice",  color: "bg-violet-600",  hoverColor: "hover:bg-violet-500" },
-  { value: "FOREHAND_VOLLEY", label: "Forehand Volley", color: "bg-teal-600",    hoverColor: "hover:bg-teal-500" },
-  { value: "BACKHAND_VOLLEY", label: "Backhand Volley", color: "bg-cyan-600",    hoverColor: "hover:bg-cyan-500" },
-  { value: "OVERHEAD",        label: "Overhead",        color: "bg-orange-600",  hoverColor: "hover:bg-orange-500" },
-  { value: "DROP_SHOT",       label: "Drop Shot",       color: "bg-rose-600",    hoverColor: "hover:bg-rose-500" },
-  { value: "LOB",             label: "Lob",             color: "bg-fuchsia-600", hoverColor: "hover:bg-fuchsia-500" },
+  { value: "FOREHAND",        label: "Forehand",        color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
+  { value: "BACKHAND",        label: "Backhand",        color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
+  { value: "FOREHAND_SLICE",  label: "Forehand Slice",  color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
+  { value: "BACKHAND_SLICE",  label: "Backhand Slice",  color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
+  { value: "FOREHAND_VOLLEY", label: "Forehand Volley", color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
+  { value: "BACKHAND_VOLLEY", label: "Backhand Volley", color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
+  { value: "OVERHEAD",        label: "Overhead",        color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
+  { value: "DROP_SHOT",       label: "Drop Shot",       color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
+  { value: "LOB",             label: "Lob",             color: "bg-[#202923]", hoverColor: "hover:bg-[#263229]" },
 ];
 
 /* ---------- Score Display ---------- */
@@ -1039,27 +1060,33 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
     } else {
       bc.postMessage({ type: 'REQUEST_STATE' });
       bc.onmessage = (event) => {
-        if (event.data.type === 'SYNC_STATE') {
+        if (isValidSyncEnvelope(event.data) && event.data.state.matchId === matchId) {
           const s = event.data.state;
           useMatchStore.setState((prev) => ({
             ...prev,
-            matchId: s.matchId || prev.matchId,
-            setup: s.setup,
-            score: s.score,
-            targetGames: s.targetGames,
-            pendingDecision: s.pendingDecision,
-            currentSetId: s.currentSetId,
-            currentGameId: s.currentGameId,
-            pointsInGame: s.pointsInGame,
-            setsPlayed: s.setsPlayed,
-            courtSide: s.courtSide,
-            pressureContext: s.pressureContext,
-            canUndo: s.canUndo ?? prev.canUndo,
+            matchId,
+            setup: s.setup as MatchSetup | null,
+            score: s.score as LiveScore,
+            targetGames: typeof s.targetGames === 'number' ? s.targetGames : prev.targetGames,
+            pendingDecision: s.pendingDecision as PendingDecisionType,
+            currentSetId: typeof s.currentSetId === 'string' ? s.currentSetId : prev.currentSetId,
+            currentGameId: typeof s.currentGameId === 'string' ? s.currentGameId : prev.currentGameId,
+            pointsInGame: typeof s.pointsInGame === 'number' ? s.pointsInGame : prev.pointsInGame,
+            setsPlayed: Array.isArray(s.setsPlayed) ? s.setsPlayed as typeof prev.setsPlayed : prev.setsPlayed,
+            courtSide: s.courtSide as CourtSide,
+            pressureContext: s.pressureContext as PressureContext,
+            canUndo: typeof s.canUndo === 'boolean' ? s.canUndo : prev.canUndo,
             // Only sync phase if we aren't currently logging a point
-            phase: (prev.phase === 'POINT_DETAIL' || prev.phase === 'SHOT_DETAIL') ? prev.phase : s.phase,
+            phase: (prev.phase === 'POINT_DETAIL' || prev.phase === 'SHOT_DETAIL')
+              ? prev.phase
+              : s.phase as typeof prev.phase,
             isRecovering: false,
           }));
-        } else if (event.data.type === 'APPROVAL_RESPONSE') {
+        } else if (isRecord(event.data) &&
+          event.data.type === 'APPROVAL_RESPONSE' &&
+          typeof event.data.requestId === 'string' &&
+          typeof event.data.status === 'string' &&
+          typeof event.data.actionType === 'string') {
           const { requestId, status, actionType } = event.data;
           const currentWaiting = useMatchStore.getState().waitingForApproval;
           if (currentWaiting && currentWaiting.id === requestId) {
@@ -1160,7 +1187,13 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
 
   /* ---- Live scoring ---- */
   return (
-    <div className="max-w-lg mx-auto p-4 md:p-10 animate-in fade-in">
+    <div className="max-w-lg mx-auto p-4 md:p-10">
+      <div className="sr-only" role="status" aria-live="polite">
+        {score.isDeuce
+          ? `Deuce. ${score.advantage ? `${score.advantage === "PLAYER" ? playerLabel : opponentLabel} has advantage` : ""}`
+          : `${playerLabel}: ${score.isTiebreak ? score.playerPoints : ["0", "15", "30", "40"][Math.min(score.playerPoints, 3)]}. ${opponentLabel}: ${score.isTiebreak ? score.opponentPoints : ["0", "15", "30", "40"][Math.min(score.opponentPoints, 3)]}.`}
+        {` ${score.currentServer === "PLAYER" ? playerLabel : opponentLabel} is serving.`}
+      </div>
       {/* Dynamic decision modal for tiebreak prompts */}
       <DecisionModal />
 
@@ -1383,17 +1416,17 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
       <div className="mt-6">
         {phase === "PLAYING" && (
           <>
-            <p className="text-sm text-slate-400 font-medium mb-4 text-center">Who won the point?</p>
+            <p className="ce-kicker mb-4 text-center">Who won the point?</p>
             <div className="grid grid-cols-2 gap-4">
               <button
                 onClick={() => { triggerHaptic(); selectPointWinner("PLAYER"); }}
-                className="py-6 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-lg font-bold shadow-lg shadow-blue-600/20 active:scale-95 transition-all"
+                className="ce-primary py-6 text-lg"
               >
                 {playerLabel}
               </button>
               <button
                 onClick={() => { triggerHaptic(); selectPointWinner("OPPONENT"); }}
-                className="py-6 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-lg font-bold shadow-lg shadow-indigo-600/20 active:scale-95 transition-all"
+                className="ce-secondary py-6 text-lg"
               >
                 {opponentLabel}
               </button>

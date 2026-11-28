@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -31,3 +31,4 @@ The user is the Founder. The coordinating assistant serves as CTO and Lead Engin
 - Read [DECISIONS](.courtedge/DECISIONS.md), [PROJECT_STATUS](.courtedge/PROJECT_STATUS.md), and [WORKFLOW](.courtedge/WORKFLOW.md) before nontrivial work. Consult the specialist role and relevant security or scoring rules for the assigned surface.
 - Use [HANDOFF](.courtedge/HANDOFF.md) and the [checkpoint index](.courtedge/checkpoints/README.md) for work spanning sessions. Read existing checkpoints before delegating. The coordinator records completed evidence, pending gates, blockers, and the next authorized action at each meaningful boundary.
 - The [recovered audit archive](.courtedge/audits/README.md) is the starting point for any separately authorized product evaluation follow-up. Reuse its nine reports. Keep historical observations, unresolved findings, commercial hypotheses, and new verification distinct.
+- Future UI implementation must follow [.courtedge/DESIGN_SYSTEM.md](.courtedge/DESIGN_SYSTEM.md). Preserve Precision Athletic, accessibility, responsive, and offline-truthfulness requirements unless the Founder explicitly authorizes a redesign.

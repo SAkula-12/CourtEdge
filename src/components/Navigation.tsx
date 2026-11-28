@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, BookOpen, BarChart2, PlayCircle, User, Cloud, CloudOff } from "lucide-react";
+import { Home, BookOpen, BarChart2, PlayCircle, User, Wifi, WifiOff } from "lucide-react";
 
 /* ---------- Offline Sync Indicator (Specification 4) ---------- */
 
@@ -37,23 +37,17 @@ function OfflineSyncIndicator() {
 
   if (isOnline) {
     return (
-      <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20" title="Device online">
-        <div className="relative">
-          <Cloud size={16} className="text-emerald-400" />
-          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-emerald-400 rounded-full border border-slate-900" />
-        </div>
-        <span className="text-[11px] font-medium text-emerald-400 hidden lg:inline">Online</span>
+      <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-[#344139] bg-[#171d19]" title="Device online">
+        <Wifi size={16} className="text-[#98a69d]" />
+        <span className="text-[11px] font-medium text-[#dfe7e1] hidden lg:inline">Online</span>
       </div>
     );
   }
 
   return (
-    <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 animate-pulse" title="Device offline">
-      <div className="relative">
-        <CloudOff size={16} className="text-amber-400" />
-        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-amber-400 rounded-full border border-slate-900" />
-      </div>
-      <span className="text-[11px] font-medium text-amber-400 hidden lg:inline">Offline</span>
+    <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-[#344139] bg-[#171d19]" title="Device offline">
+      <WifiOff size={16} className="text-[#e0b65a]" />
+      <span className="text-[11px] font-medium text-[#e0b65a] hidden lg:inline">Offline</span>
     </div>
   );
 }
@@ -74,9 +68,9 @@ export function Navigation() {
   return (
     <>
       {/* Desktop Navigation */}
-      <nav className="hidden md:flex flex-col w-64 bg-slate-900 text-white h-screen fixed top-0 left-0 border-r border-slate-800 z-40">
+      <nav aria-label="Primary" className="hidden md:flex flex-col w-64 bg-[#101512] text-[#f7f9f6] h-screen fixed top-0 left-0 border-r border-[#344139] z-40">
         <div className="p-6 flex items-center justify-between">
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">CourtEdge</h1>
+          <h1 className="text-xl font-bold tracking-tight">CourtEdge</h1>
           <OfflineSyncIndicator />
         </div>
         <div className="flex-1 px-4 space-y-2 mt-4">
@@ -87,10 +81,11 @@ export function Navigation() {
               <Link
                 key={item.name}
                 href={item.href}
-                className={`flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 ${
-                  isActive 
-                    ? "bg-blue-600 text-white shadow-lg shadow-blue-500/30" 
-                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                aria-current={isActive ? "page" : undefined}
+                className={`flex items-center space-x-3 px-4 py-3 rounded-lg border transition-colors min-h-11 ${
+                  isActive
+                    ? "bg-[#285d43] border-[#3d7459] text-[#f7f9f6]"
+                    : "border-transparent text-[#98a69d] hover:bg-[#171d19] hover:text-[#f7f9f6]"
                 }`}
               >
                 <Icon size={20} />
@@ -102,7 +97,7 @@ export function Navigation() {
       </nav>
 
       {/* Mobile Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 w-full bg-slate-900 border-t border-slate-800 pb-safe z-40">
+      <nav aria-label="Primary" className="md:hidden fixed bottom-0 left-0 w-full bg-[#101512] border-t border-[#344139] pb-[env(safe-area-inset-bottom)] z-40">
         {/* Mobile offline indicator — thin bar above the nav */}
         <MobileOfflineBar />
         <div className="flex justify-around items-center h-16">
@@ -113,12 +108,13 @@ export function Navigation() {
               <Link
                 key={item.name}
                 href={item.href}
+                aria-current={isActive ? "page" : undefined}
                 className={`flex flex-col items-center justify-center w-full h-full space-y-1 ${
-                  isActive ? "text-blue-400" : "text-slate-400 hover:text-white"
+                  isActive ? "text-[#c5f45b]" : "text-[#98a69d] hover:text-[#f7f9f6]"
                 }`}
               >
                 <Icon size={20} />
-                <span className="text-[10px] font-medium">{item.name}</span>
+                <span className="text-[11px] font-medium">{item.name}</span>
               </Link>
             );
           })}
@@ -152,9 +148,9 @@ function MobileOfflineBar() {
   if (!mounted || isOnline) return null;
 
   return (
-    <div className="flex items-center justify-center gap-2 py-1.5 bg-amber-500/15 border-b border-amber-500/20">
-      <CloudOff size={12} className="text-amber-400" />
-      <span className="text-[10px] font-semibold text-amber-400 tracking-wide uppercase">Saved Locally — Waiting for Connection</span>
+    <div className="flex items-center justify-center gap-2 py-1.5 bg-[#202923] border-b border-[#344139]">
+      <WifiOff size={12} className="text-[#e0b65a]" />
+      <span className="text-[10px] font-semibold text-[#e0b65a] tracking-wide uppercase">Device Offline</span>
     </div>
   );
 }
