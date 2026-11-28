@@ -42,6 +42,14 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
   `node --test tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs`
 - This avoids shell glob expansion differences between Windows and Linux and guarantees all three suites are selected.
 
+## Hosted CI Verification — 2026-11-28
+
+- GitHub Actions run: https://github.com/SAkula-12/CourtEdge/actions/runs/46111871220
+- Corrected commit: `bde7081c1dc16b5748a5bb8aa79ac69b74e706bc`
+- Hosted result: SUCCESS.
+- Ubuntu verification passed checkout, Node.js 24 setup, source security scan, `npm ci`, ESLint, non-incremental TypeScript, all 17 tests, webpack build, production-bundle security scan, and dependency audit.
+- Original failure: Node.js 24 on Ubuntu resolved `node --test tests` as a literal module/directory path instead of discovering the committed test modules.
+
 ## Technical Debt & Backlog Summary
 *(Detailed root-cause records live in `.courtedge/DECISIONS.md`)*
 1. No cross-browser or Playwright test suite protecting `matchStore.ts`.
