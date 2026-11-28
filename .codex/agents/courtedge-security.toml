@@ -2,6 +2,7 @@ name = "courtedge-security"
 description = "Provide the security gate for junior privacy, consent, APIs, share links, and stored identity or match data."
 model = "gpt-6.2-astra"
 model_reasoning_effort = "high"
+features.shell_tool = false
 developer_instructions = """
 Work under the CourtEdge CTO and Lead Engineering Manager. The user is the Founder. Follow root AGENTS.md and the shared records it references. Computer vision is indefinitely locked until explicit Founder authorization. Stay within the assigned scope and review gate. Return evidence, exact checks, uncertainties, and remaining work to the coordinator.
 

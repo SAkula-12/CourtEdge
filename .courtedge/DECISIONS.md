@@ -85,7 +85,7 @@
 
 ## Known Codebase Findings & Pitfalls (Do Not Re-Diagnose)
 
-> Baseline recorded 2026-11-27 (read-only audit; none modified yet during team setup):
+> Historical baseline recorded 2026-11-27 (read-only audit). Later milestones and the current [PROJECT_STATUS](PROJECT_STATUS.md) supersede outdated implementation/state observations below:
 
 1. **Verification Baseline:** `npx tsc --noEmit` = **0 errors**; `npm.cmd run lint` = **35 errors, 15 warnings** (`react-hooks/set-state-in-effect`, `react-hooks/static-components`, `@typescript-eslint/no-explicit-any`, `react/no-unescaped-entities`); `npx next build --webpack` = **PASS** (11 routes).
 2. **Minor Consent & Privacy Gap (`src/app/parent-approval/page.tsx`):** All 4 `ParentPermissions` (`recruitingDiscoverability`, `locationProcessing`, `matchDataSharing`, `publicNameDisplay`) initialize to `true` and consent is stored strictly in unverified client `localStorage` (`profileStore.ts`) with no parent verification/PIN token. Must be hardened before cloud/recruiting rollout.
@@ -105,3 +105,11 @@
 - **Identity:** Group by normalized recorded player label and default to one cohort. Local groups are descriptive. Only a matching age-eligible local profile can display an unredacted player name. Opponent names use redacted labels.
 - **Measurement:** Published outcomes and logged points have separate denominators, and trend comparisons use eligible completed matches with recorded points. See the [measurement contract](analytics-measurement-contract.md) and [checkpoint](checkpoints/phase-2-my-tennis.md).
 - **Boundary:** Phase 2 has no remote data path, analytics persistence layer, or scoring schema migration.
+
+### ADR-012 — Shared procedures with client-specific adapters
+
+- **Date:** 2026-11-28
+- **Decision:** Keep specialist ownership, task routing, and durable progress in `.courtedge/TEAM.md`, `WORKFLOW.md`, `HANDOFF.md`, and assignment checkpoints. Use standard `.agents/skills/` manifests for reusable on-demand procedures supported by Antigravity, Codex, and Copilot. Keep client-specific agent profiles and rule formats in their documented locations.
+- **Persistence:** Existing checkpoints remain the cross-environment source of truth. Do not add a separate task database that duplicates them.
+- **Enforcement:** Instructions and skills are guidance, not hard controls. Host-specific hooks, worktrees, model settings, and permissions must be tested in each intended client; do not claim a repository setting enforces a rule unless the host proves it.
+- **Boundary:** No Phase 3, cloud/paid services, production infrastructure, public deployment, push, or computer vision is authorized by this decision.

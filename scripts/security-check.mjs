@@ -70,17 +70,34 @@ export function runSecurityCheck({ root = process.cwd(), requireBuild = false } 
       maxBuffer: 8 * 1024 * 1024,
     }).split('\0').filter(Boolean);
     const tracked = gitFiles(['--cached']);
+    const trackedSet = new Set(tracked);
     for (const file of new Set([...tracked, ...gitFiles(['--others', '--exclude-standard'])])) {
       if (/(^|\/)\.env(?:$|\.)/i.test(file) && file !== '.env.example') {
         errors.push(`Versionable environment file found: ${JSON.stringify(file)}`);
       }
       if (file === 'scripts/security-check.mjs' || isAbsolute(file) || file.split('/').includes('..')) continue;
       const path = join(root, file);
-      if (!existsSync(path) || !lstatSync(path).isFile()) continue;
-      const data = readFileSync(path);
-      if (data.includes(0)) continue;
-      secretScannedCount++;
-      errors.push(...scanContentForSecrets(data.toString('utf8'), JSON.stringify(file)));
+      const versions = [];
+      if (trackedSet.has(file)) {
+        versions.push([
+          'index',
+          execFileSync('git', ['show', `:${file}`], {
+            cwd: root,
+            maxBuffer: 8 * 1024 * 1024,
+          }),
+        ]);
+      }
+      if (existsSync(path) && lstatSync(path).isFile()) {
+        versions.push(['working tree', readFileSync(path)]);
+      }
+
+      let scannedFile = false;
+      for (const [source, data] of versions) {
+        if (data.includes(0)) continue;
+        scannedFile = true;
+        errors.push(...scanContentForSecrets(data.toString('utf8'), `${JSON.stringify(file)} (${source})`));
+      }
+      if (scannedFile) secretScannedCount++;
     }
   } catch {
     errors.push('Could not complete repository secret enumeration.');

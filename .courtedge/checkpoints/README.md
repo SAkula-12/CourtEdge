@@ -4,6 +4,7 @@ The [independent security review](independent-security-review.md) supersedes his
 
 | Assignment | Status | Next action |
 | --- | --- | --- |
+| [Engineering Intelligence System 2.0](engineering-intelligence-system-upgrade.md) | Local implementation and verification complete; this checkpoint is included in the authorized local closure commit. Remote unchanged. | No further action in this assignment; do not push. |
 | [Phase 2: My Tennis](phase-2-my-tennis.md) | Local delivery complete and verified. | Founder review; keep Phase 3, cloud, deployment, and CV blocked. |
 | [Professional interface redesign](professional-interface.md) | Implementation and verification recorded. | Review the redesign locally before approving any later phase. |
 | [Product and business evaluation](product-business-evaluation.md) | Assessment and roadmap complete. | Await Founder approval for demand validation. |

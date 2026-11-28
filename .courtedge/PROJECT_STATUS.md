@@ -19,7 +19,7 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 | Phase 3: Learn & AI Coach | ⬜ Not Started | Placeholder page at `src/app/learn/page.tsx` and non-wired `AIAssistantButton.tsx` |
 | Home | Verified local interface | Start or resume GameTime and see recent records from this browser |
 | Security & Minor Privacy Hardening | ✅ Local Hardened / 🔒 Cloud Blocked | Baseline HTTP headers/CSP, local privacy/deletion hardening, `SECURITY_POLICY.md`, `SECURITY_FINDINGS.md`, `npm.cmd run security:check`; cloud auth/VPC remain release blockers |
-| Test Automation & CI/CD | ⚠️ Partial | 33 local Node regression tests pass (`analytics`, `scoring`, `privacy`, `security`) + `security:check`; the hosted workflow remains at the 17-test baseline until a separately authorized push; no Playwright suite yet |
+| Test Automation & CI/CD | ⚠️ Partial | 34 local Node regression tests pass (`analytics`, `scoring`, `privacy`, `security`); the latest hosted workflow remains at its 17-test baseline because this upgrade was not pushed. No Playwright suite or verified required branch rule yet. |
 | Backend Cloud Sync | ⬜ Future | Needed for cross-device live scoring & account claim beyond `BroadcastChannel` |
 | PWA Install & Service Worker | ⬜ Not Started | Offline runtime caching & installability not yet configured |
 | Computer Vision | 🔒 Locked | **Indefinitely paused** until founder unlocks post-funding & hiring |
@@ -38,9 +38,9 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 ## CI Test Discovery Repair — 2026-11-28
 
 - GitHub Actions failed because `node --test tests` attempted to resolve `tests` as a module path under Node.js 24 on Ubuntu.
-- The test script now names all three committed test modules explicitly:
-  `node --test tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs`
-- This avoids shell glob expansion differences between Windows and Linux and guarantees all three suites are selected.
+- The initial repair explicitly named the three test modules then present. The analytics suite was added later; the current script explicitly names all four files:
+  `node --test tests/analytics.test.mjs tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs`
+- This avoids shell glob expansion differences between Windows and Linux and explicitly selects all four suites.
 
 ## Hosted CI Verification — 2026-11-28
 
@@ -50,21 +50,43 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 - Ubuntu verification passed checkout, Node.js 24 setup, source security scan, `npm ci`, ESLint, non-incremental TypeScript, all 17 tests, webpack build, production-bundle security scan, and dependency audit.
 - Original failure: Node.js 24 on Ubuntu resolved `node --test tests` as a literal module/directory path instead of discovering the committed test modules.
 
+## Engineering Intelligence System Upgrade — Final Local Verification — 2026-11-28
+
+- Regression tests: `npm.cmd test` — **34 passed, 0 failed, 0 skipped**.
+- ESLint: `npm.cmd run lint` — **PASS**, current baseline 0 errors and 0 warnings.
+- TypeScript: `npx.cmd tsc --noEmit --incremental false` — **PASS**.
+- Security scanner: `npm.cmd run security:check` — **PASS**, 179 source/config paths scanned, 0 violations. `tests/security.test.mjs` verifies that staged-only synthetic secret content and working-tree secret content are both detected.
+- Diff: `git diff --check` — **PASS**.
+- No production build or browser pass was repeated: no application, route, dependency, or visible UI behavior changed. The previous Phase 2 build and browser evidence remain applicable. Dependency manifests were unchanged, so dependency audit evidence was not invalidated.
+- No push was made and no hosted workflow was triggered. Required GitHub branch checks, local Antigravity runtime/discovery, and GitHub Copilot extension/custom-agent discovery remain unverified.
+
+## Engineering Intelligence System Upgrade — 2026-11-28
+
+- Read-only platform capability audits used official Antigravity, Codex, and GitHub Copilot documentation and checked local tools. See [PLATFORM_CAPABILITIES](PLATFORM_CAPABILITIES.md); documented support, checked-in configuration, and runtime verification are kept distinct.
+- The nine specialist roles remain, with clearer CTO/Tech Lead accountability, file ownership, scoring/security review gates, current lint facts, and platform-specific adapters.
+- Added a shared knowledge index, portable task lifecycle and recovery guidance, and five standard `.agents/skills/` procedures for task lifecycle, scoring changes, security review, UI delivery, and verification.
+- Reused the existing `.courtedge/checkpoints/` system; no parallel task database or untested lifecycle hooks were added. Host-specific permissions, hooks, and branch rules are not claimed as enforced without runtime evidence.
+- Fixed the local security scanner to inspect both staged index blobs and working-tree bytes for tracked files, plus working-tree contents for untracked files. A synthetic regression case covers the staged-only secret gap. Git history, ignored files, binary objects, and unsupported secret formats remain outside scanner coverage.
+- No application features, scoring rules, dependency manifests, Phase 2 files, or production infrastructure were changed. Phase 2 remains complete and awaits Founder review; Phase 3 and computer vision remain blocked.
+- The independent Claude Opus security review remains pending; see the [handoff checkpoint](checkpoints/claude-opus-security-handoff.md). Existing security findings continue to block public release.
+
 ## Technical Debt & Backlog Summary
 *(Detailed root-cause records live in `.courtedge/DECISIONS.md`)*
 1. No cross-browser or Playwright test suite protecting `matchStore.ts`.
 2. `ScoringInterface.tsx` and `matchStore.ts` remain large and are candidates for future decomposition.
 3. Security hardening on `/parent-approval` server verification and `/api/share/teaser`.
-4. Production PWA install/offline startup and CI/CD remain unconfigured.
+4. Production PWA install/offline startup remain unconfigured; hosted CI passes, but required branch protection is unverified.
 5. Design token unification (`emerald-*` vs `blue`/`indigo`/`violet` leftovers) & Home dashboard dead CTAs.
 
-## End-of-Day Repository Finalization — 2026-11-28
+## End-of-Day Repository Finalization — 2026-11-28 (Historical Snapshot)
+
+> This section records the pre-upgrade handoff. The Engineering Intelligence System section above contains the later authorized organization changes and their final local verification.
 
 - The professional interface redesign, cross-environment organization, security hardening, browser evidence, and independent review records are saved locally.
 - Local verification at finalization: TypeScript passes, ESLint passes with 0 warnings, 17/17 regression tests pass, the webpack production build passes, and the security scanner reports 0 violations.
 - The UI redesign covers the existing shell, Home, GameTime setup/scoring, profile/onboarding, and unavailable routes. Scoring rules and persisted match state were preserved.
-- Remaining limitations: no Playwright/CI suite, no PWA/offline startup, no cross-device live-sharing backend, no real-device accessibility audit, and incomplete cross-tab deletion failure coverage.
+- Remaining limitations: no Playwright suite, no PWA/offline startup, no cross-device live-sharing backend, no real-device accessibility audit, and incomplete cross-tab deletion failure coverage. The hosted security workflow passes, but required branch protection remains unverified.
 - Security release blockers remain documented in `SECURITY_FINDINGS.md` and `SECURITY_POLICY.md`, including cloud infrastructure, guardian verification, and unauthenticated sharing boundaries.
 - Claude Opus independent review work is not represented as complete unless its assigned deliverables and checkpoint evidence say so. Public release remains blocked until the documented gates pass.
-- Phase 2 local delivery is complete and awaiting Founder review. Phase 3 and the separate engineering organization upgrade require separate authorization.
+- Phase 2 local delivery is complete and awaiting Founder review. Phase 3 still requires separate authorization.
 - GitHub backup is blocked because the existing repository is public. Do not change repository visibility or expose local work without separate Founder authorization.

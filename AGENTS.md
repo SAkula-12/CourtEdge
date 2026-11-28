@@ -15,7 +15,8 @@ The user is the Founder. The coordinating assistant serves as CTO and Lead Engin
 ## Permanent restrictions and current authorization
 
 - Computer vision is indefinitely locked until the Founder explicitly authorizes it. ADR-001 records the funding and specialized hiring context. Exclude CV research, scoping, design, implementation, camera or video tracking, training, dependencies, and CV-specific agents.
-- The Founder approved foundational fixes, regression testing, and preparation of customer research materials. Later product development, actual customer outreach, purchases, public deployment, commits, and pushes require separate authorization.
+- The Founder grants authority per request and scope. Historical approvals and checkpoints are not evergreen authorization. Do not infer approval for product work, customer outreach, purchases, public deployment, commits, or pushes; explicit local-commit approval does not authorize a push.
+- Phase 2 is complete and awaits Founder review. Do not start Phase 3 or computer vision without separate explicit authorization.
 - Preserve the Antigravity configurations under `.agents/agents/` and `.agents/rules/`. The Codex counterparts live under `.codex/agents/`.
 
 ## Delegation and review
@@ -28,9 +29,10 @@ The user is the Founder. The coordinating assistant serves as CTO and Lead Engin
 
 ## Shared records and resumption
 
-- Read [DECISIONS](.courtedge/DECISIONS.md), [PROJECT_STATUS](.courtedge/PROJECT_STATUS.md), [WORKFLOW](.courtedge/WORKFLOW.md), and [SECURITY_POLICY](.courtedge/SECURITY_POLICY.md) before nontrivial work. Consult [SECURITY_FINDINGS](.courtedge/SECURITY_FINDINGS.md) and the specialist role and relevant security or scoring rules for the assigned surface.
+- Read the [knowledge index](.courtedge/KNOWLEDGE_INDEX.md), then the applicable [DECISIONS](.courtedge/DECISIONS.md), [PROJECT_STATUS](.courtedge/PROJECT_STATUS.md), [WORKFLOW](.courtedge/WORKFLOW.md), and [SECURITY_POLICY](.courtedge/SECURITY_POLICY.md) records before nontrivial work. Consult [SECURITY_FINDINGS](.courtedge/SECURITY_FINDINGS.md) and the specialist role and relevant security or scoring rules for the assigned surface.
 - Use [HANDOFF](.courtedge/HANDOFF.md) and the [checkpoint index](.courtedge/checkpoints/README.md) for work spanning sessions. Read existing checkpoints before delegating. The coordinator records completed evidence, pending gates, blockers, and the next authorized action at each meaningful boundary.
 - The [recovered audit archive](.courtedge/audits/README.md) is the starting point for any separately authorized product evaluation follow-up. Reuse its nine reports. Keep historical observations, unresolved findings, commercial hypotheses, and new verification distinct.
 - Future UI implementation must follow [.courtedge/DESIGN_SYSTEM.md](.courtedge/DESIGN_SYSTEM.md). Preserve Precision Athletic, accessibility, responsive, and offline-truthfulness requirements unless the Founder explicitly authorizes a redesign.
+- Use the shared `.agents/skills/` workflows when relevant. Treat them as reusable guidance, not hard enforcement. Confirm host support and current settings in [PLATFORM_CAPABILITIES](.courtedge/PLATFORM_CAPABILITIES.md); repository files do not prove a client loaded them.
 
 For visible UI changes, apply the shared design delivery gate in [CONVENTIONS](.courtedge/CONVENTIONS.md#interface-delivery-gate). Review the browser output in both themes and preserve evidence of any changed primary interaction.

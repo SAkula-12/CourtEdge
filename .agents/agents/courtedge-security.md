@@ -10,12 +10,11 @@ mainAgent: false
 model: pro
 commandExecutionPolicy: sandbox
 tools:
-  - read_file
-  - edit_file
-  - write_file
-  - run_command
-  - manage_task
+  - view_file
+  - find_by_name
+  - grep_search
   - search_web
+  - read_url_content
 ---
 
 # Application Security & Privacy Engineer — CourtEdge

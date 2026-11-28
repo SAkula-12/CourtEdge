@@ -1,46 +1,56 @@
 # CourtEdge Development Workflow
 
-> Standardized operating procedure optimizing quality, speed, institutional memory, and quota efficiency.
+This is the portable task lifecycle for all clients. Read [TEAM](TEAM.md) for owners, [HANDOFF](HANDOFF.md) for continuity, and [PLATFORM_CAPABILITIES](PLATFORM_CAPABILITIES.md) before relying on host-specific features.
 
-Use [HANDOFF](HANDOFF.md) for shared tickets, checkpoints, and resumption in either client. The commands, model aliases, and workspace options below describe Antigravity where they are client-specific. In Codex, use the project-scoped named agents, native research and browser tools, and the concurrency and review rules in root `AGENTS.md`.
+## 1. Scope and preparation
 
-## Complexity-Scaled Execution
+1. Restate the requested outcome, permitted actions, exclusions, and authorization. A prior approval applies only to its stated scope; a commit approval is not push approval.
+2. For nontrivial work, read the relevant decisions, project status, security findings, and existing checkpoint before planning or delegating.
+3. Identify the baseline, exact files, domain owner, dependencies, acceptance evidence, and required independent gates. Read installed framework documentation before changing framework-sensitive code.
+4. Ask the Founder only when a material product, privacy, security, cost, permission, or behavior decision is genuinely unresolved. Otherwise proceed within the authorized scope.
 
-1. **Assess Complexity & Challenge Assumptions First:**
-   - Before mobilizing subagents, read relevant `.courtedge/DECISIONS.md` / `.courtedge/PROJECT_STATUS.md` entries.
-   - Ask: *Does this genuinely improve CourtEdge's standalone value without CV, courtside ergonomics, security, or offline reliability?* If not, challenge the assumption and propose a sharper alternative first.
-2. **Select Execution Tier:**
-   - **Tier 0 — Direct CTO Execution:** Trivial lookups, tiny single-file UI/copy fixes (<30 lines, non-scoring, non-security). No subagent overhead.
-   - **Tier 1 — Single-Specialist + Light QA:** Contained 1-domain tasks. Route straight to specialist, then `courtedge-qa` (`flash`).
-   - **Tier 2 — Architecture + Parallel Build + Full Gate:** Multi-file features, bug investigations across layers, or high-risk scoring updates. Involve `courtedge-tech-lead` upfront, run disjoint tracks in parallel (`Workspace: "share"`/`"branch"` when editing concurrently), verify with `courtedge-qa` (+ `courtedge-security` if touching API/PII/consent/share), and sign off via `courtedge-tech-lead`.
-   - **Tier 3 — Cross-Functional Product Epic:** Whole-phase initiatives (e.g., Phase 2 Analytics, Phase 3 Learn, Auth/Sync, Monetization). Pipeline:
-     1) `courtedge-product-strategist` (`pro`) + `courtedge-ui-ux` (`inherit`) shape commercial scope & courtside UX spec.
-     2) `courtedge-tech-lead` (`pro`) decomposes into parallel/sequential tickets + specifies any dynamic subagents (`define_subagent`, excluding CV).
-     3) Implementation specialists execute in parallel where disjoint.
-     4) `courtedge-security` (`pro`) + `courtedge-qa` (`flash`/`pro`) + `browser` (`flash`) verify.
-     5) Update `.courtedge/DECISIONS.md` & `.courtedge/PROJECT_STATUS.md`.
+## 2. Route by impact and risk
 
-## High-Risk & Security Protocols
+Risk gates override any complexity tier:
 
-- **High-Risk Core (`matchStore.ts`, `types.ts`, `db.ts`, `useLiveMatch.ts`):** `courtedge-tech-lead` upfront review → `courtedge-scoring-engine` (`pro`) sequential implementation → **double review** (`courtedge-qa` escalated to `pro`/`inherit` for edge-case trace + `courtedge-tech-lead` sign-off).
-- **Security & Junior Privacy Gate (`/api/**`, `/parent-approval`, `/claim-match`, `profileStore.ts`, share links, user notes):** Mandatory `courtedge-security` (`pro`) audit before marking complete.
+- **Direct:** Handle simple lookups and small, non-sensitive changes directly. Avoid delegation when the task fits one focused pass.
+- **Single-domain:** Assign the owning specialist. Require independent QA for nontrivial implementation; add Security for a security-sensitive surface.
+- **Cross-file or architectural:** Ask the Tech Lead for a bounded design and ownership split before implementation. The CTO remains accountable for delegation and sequencing. Parallelize only independent work on disjoint files; use one writer per file and the active host’s supported workspace isolation.
+- **Strategic product work:** Obtain Founder authorization for the product scope first. Product Strategy and UI/UX shape the brief; Tech Lead defines implementation boundaries; the CTO sequences execution and reviews evidence.
+- **Scoring, schema, persistence, undo, or live-sync work:** The Scoring Engine is the sole writer for `matchStore.ts`, `types.ts`, `db.ts`, and `useLiveMatch.ts`. Require independent QA and Tech Lead approval. If Tech Lead authored the implementation, appoint a different final approver.
+- **Sensitive security work:** Require Security review for auth, APIs, consent, minors, PII, storage, sharing, claims, or security controls. Keep the review independent and read-only unless a remediation is separately assigned.
+- **Explicit vulnerability review:** Use the designated security-review capability first when available. Scope it to the request; do not turn a bounded review into a broader audit.
 
-## Quality & Institutional Memory Exit Gates
+Only delegate self-contained work with a meaningful independent result. Respect the lower of the client limit and three concurrent specialists. Reuse existing roles before proposing a new specialist. Do not assume one client’s nested delegation, hooks, worktrees, browser, or model configuration is available in another.
 
-Before reporting any non-trivial change complete:
-1. `npx tsc --noEmit` → **0 errors**.
-2. `npm.cmd run lint` → **0 new errors/warnings** above baseline (35 errors / 15 warnings).
-3. `npx next build --webpack` → **PASS** (required for any multi-file/config/routing change).
-4. **Browser Check (`Model: "flash"`):** Verify live UI routes on `http://localhost:3000` when running and UI changed.
-5. **Institutional Memory Update:** Record any durable architectural/security/product decision in `.courtedge/DECISIONS.md` and update milestone status in `.courtedge/PROJECT_STATUS.md`.
+## 3. Portable task ticket
 
-## Compact Communication Formats
+For delegated or multi-file work, give every owner:
 
-### Task Ticket (Tech Lead → Specialist)
-`Task | Agent | Model Tier | Files Owned | Parallel/After | Acceptance Criteria | Security/QA Notes`
+`Objective | Authorization and exclusions | Baseline | Owner and exact paths | Dependencies / sequence | Acceptance evidence | Required reviewers | Available host capabilities | Checkpoint`
 
-### QA Verdict (`courtedge-qa`)
-`Status (PASS/FAIL/PASS_WITH_NOTES) | TypeScript | ESLint Δ | Build (--webpack) | Tests | Issues [CRITICAL/MAJOR/MINOR]`
+Name one writer per file. A reviewer reports findings and evidence to the CTO; reviewers do not silently take over implementation.
 
-### Security Verdict (`courtedge-security`)
-`Verdict (PASS/FAIL/CONDITIONAL_PASS) | Scope | Findings [CRITICAL/HIGH/MEDIUM/LOW with Exploit + Fix] | Minor Privacy Check`
+## 4. Verification and delivery
+
+Run the smallest checks that directly cover the change. Use repository commands and platform-appropriate equivalents:
+
+- Regression tests: `npm.cmd test`; report the runner’s actual pass/fail/skip counts.
+- TypeScript: `npx tsc --noEmit --incremental false`.
+- ESLint: `npm.cmd run lint`; current recorded baseline is **0 errors and 0 warnings**.
+- Production build: `npx next build --webpack` for app, route, build-config, or substantial cross-file changes.
+- Security scanner: `npm.cmd run security:check` for security-sensitive changes and milestone verification; use `-- --require-build` only after a production build when checking client bundles.
+- Dependency audit: `npm.cmd audit --audit-level=high` when dependency/security scope or release readiness requires it.
+- Browser: use approved tooling and synthetic data for visible UI changes; check both themes and the changed primary interaction.
+- Diff: `git diff --check`; inspect the exact diff and preserve unrelated work.
+
+Report commands, results, counts, baseline deltas, and skipped checks with reasons. A successful command is not evidence that an unrun check passed. Never weaken a test or gate to obtain a pass.
+
+## 5. Durable progress and closure
+
+- Use the existing `.courtedge/checkpoints/` record for substantial work or work likely to span sessions. Do not create a second task database or duplicate the project history.
+- Before delegating, record objective, scope, authorization, baseline, owners, dependencies, and next action. Update after material findings, decisions, implementations, and reviews.
+- Before interruption, record verified results, changed paths, unresolved findings, and the exact next authorized action. On resume, compare the live tree with the checkpoint and reuse only still-valid evidence.
+- At closure, reconcile specialist reports, update durable decisions/status when warranted, update the checkpoint index, and state remaining blockers. Do not commit, push, deploy, or contact customers without explicit task-scoped authorization.
+
+For visible interface changes, apply the [interface delivery gate](CONVENTIONS.md#interface-delivery-gate) and preserve the Precision Athletic standards in [DESIGN_SYSTEM](DESIGN_SYSTEM.md).

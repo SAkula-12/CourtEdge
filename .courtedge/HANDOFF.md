@@ -1,22 +1,30 @@
-# CourtEdge handoff
+# CourtEdge Handoff and Recovery
 
-Use plain Markdown in `.courtedge/` across Codex and Antigravity. Start with [TEAM](TEAM.md), [WORKFLOW](WORKFLOW.md), [DECISIONS](DECISIONS.md), and [PROJECT_STATUS](PROJECT_STATUS.md). The [checkpoint index](checkpoints/README.md) locates resumable work. Update decisions and project status after approved durable changes. Keep task-specific progress in the assignment's checkpoint.
+Use plain Markdown records in `.courtedge/` as the durable source of truth across clients. Start from the [knowledge index](KNOWLEDGE_INDEX.md), [TEAM](TEAM.md), [WORKFLOW](WORKFLOW.md), and [checkpoint index](checkpoints/README.md). Keep the current assignment’s checkpoint authoritative for its progress; do not duplicate it in a second task tracker.
 
 ## Assign and return work
 
-- The coordinator sends the specialist the objective, baseline commit or relevant diff, permitted paths and tools, dependencies, acceptance criteria, required gates, and checkpoint path. Identify the single writer for each shared path.
-- Specialists return their verdict, affected paths, evidence, exact checks and outcomes, unverified assumptions, blockers, and remaining work. Use repository-relative references where practical and record the baseline for historical line numbers.
-- The coordinator reviews handoffs, resolves overlaps and conflicting evidence, and writes the checkpoint. Specialists send findings to the coordinator unless explicitly assigned a separate report file.
+The CTO’s ticket includes:
+
+- Objective, task-scoped authorization, and exclusions.
+- Baseline commit and relevant dirty work that must be preserved.
+- Exact paths/tools owned by the specialist; one writer per file.
+- Dependencies and parallel/sequential boundaries.
+- Acceptance criteria, required independent gates, and checkpoint path.
+- Host capabilities confirmed available; mark other features unverified.
+
+Specialists return `PASS`, `FAIL`, `REQUEST_CHANGES`, or a scoped `CONDITIONAL_PASS`, with affected paths, evidence, exact commands and outcomes, assumptions, blockers, and remaining work. Use repository-relative paths and include line references where useful. Do not place credentials, junior personal data, or sensitive transcripts in handoffs.
 
 ## Checkpoint and resume
 
-1. Open or update the assignment checkpoint before delegating substantial work. Record scope, authorization, baseline, owners, dependencies, and the next action.
-2. Update it after each completed batch, decision, or review, and before stopping for approval or interruption when possible. Save evidence where it will survive a session change.
-3. On resume, compare current scope and baseline with the checkpoint. Reuse finished evidence where it still applies. Reverify only affected results, or results whose evidence is missing or stale. Start with the recorded next action within its authorization.
-4. On closure, record the final result, remaining limitations, and durable decisions, then update the index. An interrupted tool or quota error stays recorded even when a returned report can be recovered.
+1. Open a checkpoint before substantial delegated work. Record date, objective, owner, authorization, baseline, exclusions, workstreams, acceptance criteria, and next action.
+2. Update it after each completed batch, consequential decision, verification, or review, and before stopping for approval or interruption.
+3. On resume, compare the checkpoint baseline with the current branch, worktree, and active scope. Preserve unexpected local changes. Reuse completed evidence only if the relevant files and environment have not changed.
+4. Record failed, unavailable, or skipped commands as such; never convert missing evidence into a pass.
+5. On closure, state the final result, commits if authorized, remaining limitations, and the next authorized action. Update `checkpoints/README.md`.
 
-## Codex operation
+## Client adapters
 
-In a trusted project session, `.codex/agents/` defines the nine named roles. `.codex/config.toml` caps concurrent specialist threads at three. Use the actual lower host limit if applicable. The coordinator batches independent tasks, serializes shared ownership, and uses native web research and browser tools as available. Permissions follow the parent session. Role instructions define ownership and QA separation.
+Antigravity uses `.agents/agents/`, `.agents/rules/`, and `.agents/skills/`; Codex uses `.codex/agents/`, root `AGENTS.md`, and project skills; Copilot uses `.github/agents/`, `.github/copilot-instructions.md`, and supported project skills. Refer to [PLATFORM_CAPABILITIES](PLATFORM_CAPABILITIES.md) for official support and current local evidence.
 
-Root `AGENTS.md` carries the automatic Codex mandate. The original Antigravity triggers and YAML definitions under `.agents/` continue to serve Antigravity. The root mandate and native roles carry the same substantive rules, with Markdown references to shared records. Use the active client's model, delegation, and workspace controls.
+Host-side task history, skills, hooks, worktrees, browser tools, and schedules are supplemental. They are not substitutes for a repository checkpoint, and a configuration file does not prove a feature was loaded or enforced. Codex project customizations require a trusted project. Copilot custom-agent/subagent behavior depends on the client and enabled tools. Antigravity profile tools and hooks must match its documented schema.

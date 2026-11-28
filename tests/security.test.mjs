@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import nextConfig from '../next.config.ts';
 import { isValidSyncEnvelope } from '../src/lib/syncValidation.ts';
 import {
+  runSecurityCheck,
   scanContentForSecrets,
   scanContentForUnsafeSinks,
 } from '../scripts/security-check.mjs';
@@ -130,4 +135,58 @@ test('security scanner fails on synthetic secret exposure and unsafe XSS sinks',
   assert.ok(scanContentForUnsafeSinks('<div dangerouslySetInnerHTML={{__html: x}} />', 'fixture.tsx').length > 0);
   assert.ok(scanContentForUnsafeSinks('el.innerHTML = userInput;', 'fixture.ts').length > 0);
   assert.ok(scanContentForUnsafeSinks('eval(payload);', 'fixture.ts').length > 0);
+});
+
+test('security scanner checks both staged blobs and working-tree content', () => {
+  const root = mkdtempSync(join(tmpdir(), 'courtedge-security-'));
+  const index = join(root, '.git', 'test-index');
+  const previousIndex = process.env.GIT_INDEX_FILE;
+
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    process.env.GIT_INDEX_FILE = index;
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ dependencies: {}, devDependencies: {} }));
+    writeFileSync(
+      join(root, 'next.config.ts'),
+      [
+        'poweredByHeader: false',
+        'Content-Security-Policy',
+        'X-Content-Type-Options',
+        'X-Frame-Options',
+        'Referrer-Policy',
+        'Permissions-Policy',
+        'camera=()',
+        'Strict-Transport-Security',
+      ].join('\n'),
+    );
+
+    const fixture = join(root, 'fixture.ts');
+    const syntheticToken = 'const token = "' + 'ghp_' + '1234567890abcdefghijklmnop' + '";';
+    writeFileSync(fixture, syntheticToken);
+    execFileSync('git', ['add', '--', 'fixture.ts'], { cwd: root });
+    writeFileSync(fixture, 'const token = "safe";');
+
+    const stagedFindings = runSecurityCheck({ root }).errors;
+    assert.ok(
+      stagedFindings.some((finding) => finding.includes('Potential GitHub token detected') && finding.includes('(index)')),
+      'Expected the staged blob to be scanned even when its working-tree contents differ',
+    );
+
+    writeFileSync(fixture, 'const token = "safe";');
+    execFileSync('git', ['add', '--', 'fixture.ts'], { cwd: root });
+    writeFileSync(fixture, syntheticToken);
+
+    const workingTreeFindings = runSecurityCheck({ root }).errors;
+    assert.ok(
+      workingTreeFindings.some((finding) => finding.includes('Potential GitHub token detected') && finding.includes('(working tree)')),
+      'Expected working-tree contents to remain covered',
+    );
+  } finally {
+    if (previousIndex === undefined) {
+      delete process.env.GIT_INDEX_FILE;
+    } else {
+      process.env.GIT_INDEX_FILE = previousIndex;
+    }
+    rmSync(root, { recursive: true, force: true });
+  }
 });

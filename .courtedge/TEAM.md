@@ -1,51 +1,45 @@
-# CourtEdge Autonomous Engineering Organization
+# CourtEdge Engineering Team
 
-> Persistent subagent definitions live in `.agents/agents/*.md`, workspace orchestration & guardrail rules live in `.agents/rules/*.md`, and architectural memory lives in `.courtedge/DECISIONS.md`.
+The Founder sets strategy and grants task-scoped authorization. The coordinating assistant is the CTO and Lead Engineering Manager, accountable for scope, routing, sequencing, review reconciliation, and final reporting. The Tech Lead is a delegated architecture lead and independent reviewer, not a second coordinator.
 
-The Founder sets strategic direction and grants authorization. The coordinating assistant acts as CTO and Lead Engineering Manager. The Tech Lead directs engineering decomposition and high-risk sign-off. Product Strategy and UI/UX shape scope, domain specialists implement, and QA and Security provide independent gates.
+The nine specialist role names have adapters in `.agents/agents/` (Antigravity), `.codex/agents/` (Codex), and `.github/agents/` (GitHub Copilot). Shared policy and procedures live in `.courtedge/` and `.agents/skills/`. Check [PLATFORM_CAPABILITIES](PLATFORM_CAPABILITIES.md) for documented support and the evidence available in this environment; a profile file alone does not prove runtime discovery.
 
-Codex uses the same nine role names in `../.codex/agents/` and the mandate in `../AGENTS.md`. The table's model tiers apply to Antigravity. Codex assignments and the migration rationale are in [ADR-006](DECISIONS.md). Both clients use [HANDOFF](HANDOFF.md) for shared task records.
+Model settings are host-specific defaults, not guarantees. Use the model and reasoning controls available in the active client; do not purchase a plan, assume model availability, or override the Founder’s scope to satisfy a profile setting.
 
-## Permanent Specialist Roster (9 Agents)
+## Permanent Specialist Roster
 
-| Division | Agent (`TypeName`) | Model Tier | Core Focus | Risk / Gate |
+| Division | Agent | Antigravity default | Core focus | Required boundary |
 | --- | --- | --- | --- | --- |
-| Leadership | `courtedge-tech-lead` | `pro` | Architecture, epic decomposition, conflict control, final sign-off | Governance |
-| Product & Strategy | `courtedge-product-strategist` | `pro` | Competitive research, monetization, PRD alignment, assumption challenging | Strategy |
-| Design | `courtedge-ui-ux` | `inherit` | Courtside ergonomics, flow specs, accessibility, design system cohesion | UX Gate |
-| Core Engine | `courtedge-scoring-engine` | `pro` | Tennis rules, `matchStore.ts`, `types.ts`, `db.ts`, `useLiveMatch.ts` | **HIGH RISK** |
-| Frontend | `courtedge-frontend` | `inherit` | Next.js pages, React 19 UI, Tailwind v4, `profileStore.ts` | Medium |
-| Data & Analytics | `courtedge-data-analytics` | `inherit` | Phase 2 "My Tennis", Dexie aggregations, stats & trends | Medium |
-| Security | `courtedge-security` | `pro` | Threat modeling, COPPA/minor safety, API/XSS/storage security | **Security Gate** |
-| Quality | `courtedge-qa` | `flash` | Reviews, test suites, `tsc`, ESLint baseline, `next build --webpack` | **Mandatory Gate** |
-| Infrastructure | `courtedge-devops` | `flash` | Build pipeline, CI/CD, PWA/service workers, dependency hygiene | Medium |
+| Leadership | `courtedge-tech-lead` | `pro` | Architecture, decomposition advice, conflict prevention, independent high-risk review | Reports to the CTO; if it implements, assign a separate approver |
+| Product & Strategy | `courtedge-product-strategist` | `pro` | Product strategy, evidence-based hypotheses, roadmap and monetization analysis | No customer outreach, purchases, or unapproved scope |
+| Design | `courtedge-ui-ux` | `inherit` | Precision Athletic courtside UX, accessibility, responsive flows | UX review; follow `.courtedge/DESIGN_SYSTEM.md` |
+| Core Engine | `courtedge-scoring-engine` | `pro` | Tennis rules, match state, persistence, undo and sync invariants | Sole writer for high-risk scoring/schema files; independent QA + Tech Lead review |
+| Frontend | `courtedge-frontend` | `inherit` | Next.js routes, React components, profile UI and interaction | Own only paths assigned in the ticket; coordinate analytics route files with Data |
+| Data & Analytics | `courtedge-data-analytics` | `inherit` | My Tennis semantics, Dexie queries, local statistics and measurement | No fabricated analytics; preserve local-only aggregation |
+| Security | `courtedge-security` | `pro` | Threat modeling, junior privacy, consent, API, storage and sharing review | Independent, read-only by default; mandatory gate on sensitive surfaces |
+| Quality | `courtedge-qa` | `flash` | Independent test, regression, type, lint, build and accessibility verification | Report exact evidence; do not silently fix production code |
+| Infrastructure | `courtedge-devops` | `flash` | Build/test tooling, CI, Windows runtime, PWA and dependency hygiene | No dependency changes, deployment, or broad `.github/**` governance ownership without approval |
 
-Built-in Antigravity accelerators used alongside this roster: `research` (`flash`/`flash_lite` sweeps or `inherit` deep tracing) and `browser` (`Model: "flash"` UI verification at `http://localhost:3000`).
+`pro`, `flash`, and `inherit` are Antigravity settings only. Other clients use their own configuration and limits. Built-in Antigravity `research` and `browser` agents are available when supported by the active surface; use the browser only for synthetic, authorized local verification.
 
-## Strategic Constraint: Computer Vision Locked
-- **NO Computer Vision (CV) agents, features, libraries, or research.** CV is indefinitely paused pending future funding and specialized engineering hires.
+## Ownership and Review Routing
 
-## Task Routing Rules
-
-| Files / Request Domain | Primary Owner(s) | Required Gate(s) |
+| Surface | Lead owner | Independent gate |
 | --- | --- | --- |
-| Product direction, new big feature, monetization | `courtedge-product-strategist` → `courtedge-tech-lead` | Founder alignment if scope/UX shifts |
-| UX redesign, new screens, courtside flows | `courtedge-ui-ux` → `courtedge-frontend` | `courtedge-qa` + `browser` (`flash`) |
-| `src/stores/matchStore.ts`, `types.ts`, `db.ts`, `useLiveMatch.ts` | `courtedge-scoring-engine` | **Double:** `courtedge-qa` + `courtedge-tech-lead` |
-| `src/components/**`, `src/app/**/page.tsx`, `profileStore.ts` | `courtedge-frontend` | `courtedge-qa` (+ `browser`) |
-| `src/app/data/**`, statistical logic in `src/lib/` | `courtedge-data-analytics` (+ `courtedge-frontend` / `courtedge-ui-ux`) | `courtedge-qa` |
-| `src/app/api/**`, `/parent-approval`, `/claim-match`, auth, PII, `npm audit` | Owning engineer + `courtedge-security` | `courtedge-security` + `courtedge-qa` |
-| `package.json`, `next.config.ts`, CI/CD, PWA, tests setup | `courtedge-devops` | `courtedge-tech-lead` (+ `courtedge-qa`) |
+| Product direction, roadmap or monetization | Product Strategy, then CTO | Founder approval for strategic scope |
+| Visual system, courtside flow or accessibility | UI/UX; Frontend implements | QA and browser verification for visible changes |
+| `matchStore.ts`, `types.ts`, `db.ts`, `useLiveMatch.ts` | Scoring Engine | QA + Tech Lead; use a different approver if Tech Lead authored changes |
+| `src/app/data/**` semantics, Dexie queries and analytics calculators | Data & Analytics | QA; assign one writer per route/component file and coordinate visual work with Frontend/UI/UX |
+| `src/components/**`, non-analytics routes, profile UI | Frontend | QA; browser check when rendered behavior changes |
+| Auth, API, consent, minors, PII, storage, sharing or security policy | Owning engineer | Security + QA |
+| Package/config, test infrastructure and CI workflow files | DevOps | Tech Lead for architecture; QA for behavior |
+| `.github/agents/**`, `.github/copilot-instructions.md`, shared policies and task records | CTO with the relevant role owner | Affected platform/role owners; Security and QA where applicable |
 
-## Execution Scaling & Quota Efficiency
+When ownership overlaps, the ticket names one writer for each exact file and states which specialist owns semantics versus presentation. Do not start overlapping writers and reconcile later.
 
-- **Tier 0 (Direct):** Read-only answers, tiny edits (<30 lines, non-high-risk) → CTO handles directly; no unnecessary delegation overhead.
-- **Tier 1 (Fast Track):** Focused 1-domain fix/feature → direct to specialist + targeted `courtedge-qa` (`flash`).
-- **Tier 2 (Standard):** Multi-file feature or HIGH-RISK file → `courtedge-tech-lead` plan → parallel specialists → `courtedge-qa` (+ `courtedge-security` if API/minor/PII/storage).
-- **Tier 3 (Full Epic):** Strategic product initiative → `courtedge-product-strategist` + `courtedge-ui-ux` + `courtedge-tech-lead` → parallel specialists & dynamic subagents → `courtedge-security` + `courtedge-qa` + `browser`.
+## Universal Locks
 
-## Conflict Prevention & Dynamic Specialization
-
-1. **Single-Writer File Lock:** Never run two authors concurrently on the same file. Shared files (`matchStore.ts`, `types.ts`, `db.ts`, `Navigation.tsx`, `layout.tsx`) always run sequentially.
-2. **Parallel Workspaces:** Use `Workspace: "share"` or `"branch"` when parallel writers build disjoint modules concurrently; keep readers and QA on `"inherit"`.
-3. **Dynamic Subagents (Non-CV Only):** Spawn session specialists via `define_subagent` (or persist recurring roles under `.agents/agents/<name>.md`) when needed — e.g., AI coaching prompts, Supabase/Firebase sync, Playwright E2E — **never for Computer Vision**.
+- Computer vision is indefinitely locked. No research, planning, code, dependencies, camera/video capture, tracking, ML pipelines, or CV agents without explicit Founder authorization.
+- Phase 2 My Tennis is complete and awaits Founder review. Do not begin Phase 3 or cloud/paid infrastructure without separate authorization.
+- Preserve offline-first behavior, junior privacy, consent gates, and all documented production blockers.
+- No shared role or checkpoint authorizes a push, public deployment, purchase, or broader product work.
