@@ -15,11 +15,11 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 | --- | --- | --- |
 | Phase 1: Gametime | ✅ Complete | Live match scoring engine with full tennis rules (`ScoringInterface.tsx`, `matchStore.ts`) |
 | Phase 1b: Profile & Junior Safety UI | ✅ Complete | Player profile, onboarding wizard, city search, `/parent-approval` UI |
-| Phase 2: My Tennis (Analytics) | ⬜ Not Started | Placeholder page at `src/app/data/page.tsx`; Dexie match/point data already captured |
+| Phase 2: My Tennis (Analytics) | ✅ Local complete / Founder review | Read-only local match history, individual analysis, trend comparisons, and evidence-backed response metrics. See the [Phase 2 checkpoint](checkpoints/phase-2-my-tennis.md). |
 | Phase 3: Learn & AI Coach | ⬜ Not Started | Placeholder page at `src/app/learn/page.tsx` and non-wired `AIAssistantButton.tsx` |
 | Home | Verified local interface | Start or resume GameTime and see recent records from this browser |
 | Security & Minor Privacy Hardening | ✅ Local Hardened / 🔒 Cloud Blocked | Baseline HTTP headers/CSP, local privacy/deletion hardening, `SECURITY_POLICY.md`, `SECURITY_FINDINGS.md`, `npm.cmd run security:check`; cloud auth/VPC remain release blockers |
-| Test Automation & CI/CD | ⚠️ Partial | 17 Node regression tests pass (`scoring`, `privacy`, `security`) + `security:check`; local `.github/workflows/security.yml` prepared (not pushed); no Playwright suite yet |
+| Test Automation & CI/CD | ⚠️ Partial | 33 local Node regression tests pass (`analytics`, `scoring`, `privacy`, `security`) + `security:check`; the hosted workflow remains at the 17-test baseline until a separately authorized push; no Playwright suite yet |
 | Backend Cloud Sync | ⬜ Future | Needed for cross-device live scoring & account claim beyond `BroadcastChannel` |
 | PWA Install & Service Worker | ⬜ Not Started | Offline runtime caching & installability not yet configured |
 | Computer Vision | 🔒 Locked | **Indefinitely paused** until founder unlocks post-funding & hiring |
@@ -66,5 +66,5 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 - Remaining limitations: no Playwright/CI suite, no PWA/offline startup, no cross-device live-sharing backend, no real-device accessibility audit, and incomplete cross-tab deletion failure coverage.
 - Security release blockers remain documented in `SECURITY_FINDINGS.md` and `SECURITY_POLICY.md`, including cloud infrastructure, guardian verification, and unauthenticated sharing boundaries.
 - Claude Opus independent review work is not represented as complete unless its assigned deliverables and checkpoint evidence say so. Public release remains blocked until the documented gates pass.
-- Phase 2 remains unapproved and unstarted. Customer outreach, paid services, CV development, public deployment, and infrastructure provisioning remain excluded.
+- Phase 2 local delivery is complete and awaiting Founder review. Phase 3 and the separate engineering organization upgrade require separate authorization.
 - GitHub backup is blocked because the existing repository is public. Do not change repository visibility or expose local work without separate Founder authorization.

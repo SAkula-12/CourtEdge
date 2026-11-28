@@ -97,3 +97,11 @@
    - `PlayByPlayTimeline.tsx`: point sorting uses `pointNumber` alone and can interleave across games.
    - Styling drift: Gametime/Nav use `emerald-*`, while Home / `AIAssistantButton` / `parent-approval` mix `blue-*`, `indigo-*`, and `violet-*`.
 5. **High-Risk Complexity Hotspots:** `src/stores/matchStore.ts` (1,528 lines) and `src/components/gametime/ScoringInterface.tsx` (1,512 lines) are strong refactoring/modularization candidates once automated unit tests (e.g., Vitest) cover scoring invariants.
+
+### ADR-011 — Read-only My Tennis analytics
+
+- **Date:** 2026-11-28
+- **Decision:** My Tennis reads the current local Dexie schema in read-only snapshots and computes metrics in TypeScript. Analytics receives bounded projections without undo payloads. Keep GameTime and database write ownership separate.
+- **Identity:** Group by normalized recorded player label and default to one cohort. Local groups are descriptive. Only a matching age-eligible local profile can display an unredacted player name. Opponent names use redacted labels.
+- **Measurement:** Published outcomes and logged points have separate denominators, and trend comparisons use eligible completed matches with recorded points. See the [measurement contract](analytics-measurement-contract.md) and [checkpoint](checkpoints/phase-2-my-tennis.md).
+- **Boundary:** Phase 2 has no remote data path, analytics persistence layer, or scoring schema migration.

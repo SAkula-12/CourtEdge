@@ -4,6 +4,7 @@ The [independent security review](independent-security-review.md) supersedes his
 
 | Assignment | Status | Next action |
 | --- | --- | --- |
+| [Phase 2: My Tennis](phase-2-my-tennis.md) | Local delivery complete and verified. | Founder review; keep Phase 3, cloud, deployment, and CV blocked. |
 | [Professional interface redesign](professional-interface.md) | Implementation and verification recorded. | Review the redesign locally before approving any later phase. |
 | [Product and business evaluation](product-business-evaluation.md) | Assessment and roadmap complete. | Await Founder approval for demand validation. |
 | [Foundational engineering](foundational-engineering.md) | Implemented and verified. | Await Founder review before the next major phase. |
