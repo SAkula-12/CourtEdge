@@ -65,10 +65,21 @@ export async function register(form: URLSearchParams, config: AccountConfig) {
   const marker = createHmac('sha256', key).update('invite-enrollment:' + invite).digest('hex');
   const unfinished = await admin.rpc('ce_invite_unfinished', { p_digest: digest, p_lease: lease, p_marker: marker });
   if (unfinished.error) return accountRedirect('/account/register', 'request-failed');
-  const link = await admin.auth.admin.generateLink({ type: 'signup', email, password, options: { data: { ce_enrollment: marker } } });
+  let subject = typeof unfinished.data === 'string' ? unfinished.data : null;
+  if (!subject) {
+    // Creating a user rejects duplicate addresses. Generating a link can reuse one.
+    const created = await admin.auth.admin.createUser({
+      email, password, email_confirm: false, user_metadata: { ce_enrollment: marker },
+    });
+    if (created.error || !created.data.user || created.data.user.user_metadata?.ce_enrollment !== marker) {
+      return accountRedirect('/account/register', 'request-failed');
+    }
+    subject = created.data.user.id;
+  }
+  const link = await admin.auth.admin.generateLink({ type: 'signup', email, password });
   if (link.error || !link.data.user?.id || !link.data.properties?.hashed_token) return accountRedirect("/account/register", "request-failed");
   if (link.data.user.user_metadata?.ce_enrollment !== marker ||
-      (unfinished.data && link.data.user.id !== unfinished.data)) return accountRedirect('/account/register', 'request-failed');
+      link.data.user.id !== subject) return accountRedirect('/account/register', 'request-failed');
   const enrolled = await admin.rpc("ce_finish_invite", { digest, lease, subject: link.data.user.id });
   if (enrolled.error || enrolled.data !== true) return accountRedirect("/account/register", "request-failed");
   const sent = await fixtureLink(config, email, link.data.properties.hashed_token, 'signup');
