@@ -16,7 +16,7 @@ begin
   if p_customer is not null then
     update ce_private.stripe_customers set customer_id=p_customer
       where account_id=p_owner and customer_id is null and checkout_lease=p_lease and checkout_until>now();
-  elsif not exists(select 1 from public.ce_accounts where id=p_owner and state='active' and age_category='adult'
+  elsif not exists(select 1 from public.ce_accounts where id=p_owner and state='active'
       and admitted_email ~ '@([a-z0-9-]+[.])*example[.]test$') then
     return null;
   end if;
@@ -30,7 +30,7 @@ begin
     update ce_private.stripe_customers set checkout_lease=null,checkout_until=null
       where account_id=p_owner and checkout_lease=p_lease;
   else
-    perform 1 from public.ce_accounts where id=p_owner and state='active' and age_category='adult'
+    perform 1 from public.ce_accounts where id=p_owner and state='active'
       and admitted_email ~ '@([a-z0-9-]+[.])*example[.]test$' for update;
     if not found or p_lease is null then return false; end if;
     insert into ce_private.stripe_customers(account_id) values(p_owner) on conflict(account_id) do nothing;

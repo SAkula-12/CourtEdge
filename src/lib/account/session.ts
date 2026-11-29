@@ -7,7 +7,6 @@ import { makeAccountClient, makeStatelessClient } from "./supabase";
 
 export type AccountSummary = {
   id: string;
-  age_category: "teen" | "adult";
   display_name: string | null;
   state: "active" | "deleting" | "suspended";
 };

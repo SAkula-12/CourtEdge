@@ -9,7 +9,7 @@ Local-first, offline-capable, built with Next.js 16.4.6 + React 19 + TypeScript.
 
 ## Current Phase: Post-Phase 1b
 
-The [Phase 1B commercial account checkpoint](checkpoints/phase-1b-commercial.md) tracks the separate accounts, storage, privacy, and Stripe sandbox upgrade. The development SQL has independent architecture and security approval. Hosted migration authorization, approved write access, and provider acceptance checks remain open.
+The [Phase 1B commercial account checkpoint](checkpoints/phase-1b-commercial.md) tracks accounts, storage, privacy, and Stripe sandbox billing. The four independently reviewed migrations are applied and verified on the authorized Supabase development project. Read-only MCP OAuth and real-provider acceptance checks remain open.
 
 The nine evaluation reports are preserved in the [audit archive](audits/README.md). The Founder approved the player-centered hybrid strategy and foundational engineering. See the [foundation checkpoint](checkpoints/foundational-engineering.md) for implementation and verification status. Customer research materials are prepared for future authorized outreach.
 

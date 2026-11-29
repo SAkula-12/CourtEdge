@@ -39,7 +39,7 @@ async function stripe<T>(config: Config, path: string, params?: Record<string, s
 }
 
 function eligible(actor: AccountActor): boolean {
-  return actor.account?.state === 'active' && actor.account.age_category === 'adult' && Boolean(actor.user.email && isFixtureEmail(actor.user.email));
+  return actor.account?.state === 'active' && Boolean(actor.user.email && isFixtureEmail(actor.user.email));
 }
 
 async function customer(actor: AccountActor, candidate?: string, lease?: string): Promise<string | null> {

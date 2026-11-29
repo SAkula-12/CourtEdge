@@ -58,7 +58,7 @@ begin
   -- Recheck at time of mutation even when the web DAL already admitted this user.
   perform 1 from public.ce_accounts a join auth.users u on u.id=a.id
     join auth.sessions s on s.user_id=u.id
-    where a.id=p_owner and a.state='active' and a.age_category='adult' and s.id=p_session
+    where a.id=p_owner and a.state='active' and s.id=p_session
       and (s.not_after is null or s.not_after>now_at)
       and u.email_confirmed_at is not null and lower(u.email)=lower(p_email) and lower(u.email)=a.admitted_email
       and not exists (select 1 from ce_private.revoked_sessions r where r.session_id=s.id)

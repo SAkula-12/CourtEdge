@@ -24,7 +24,6 @@ const messages: Record<string, Notice> = {
   'export-sent': { text: 'A temporary download link was sent to your verified email.', tone: 'success' },
   'deletion-confirmed': { text: 'Your deletion request was accepted.', tone: 'success' },
   'linked': { text: 'Your Google sign-in was linked.', tone: 'success' },
-  'invalid-age': { text: 'This age category is ineligible for development registration.', tone: 'warning' },
   'invalid-code': { text: 'The code could not be verified. Check the latest email and try again.', tone: 'danger' },
   'invalid-recovery': { text: 'This recovery link could not be used. Request a fresh link.', tone: 'danger' },
   'reauthenticate': { text: 'Confirm your password or sign in again before retrying this request.', tone: 'warning' },

@@ -49,3 +49,38 @@ Original Tech Lead approved architecture for local implementation with controls 
 | Account records and shared devices | Owner-scoped RLS and service-only RPCs, per-account encrypted browser data, atomic score mutations and outbox revision checks, guest isolation, no automatic import, session revocation and local cache cleanup. Validate cross-context upload, download, conflicts and disabled routes. |
 | Exports and deletion | Private bucket, expiring one-use session-bound links and fragment handoff, verified recipient, fresh reauthentication, code retry limits, checked Stripe cancellation, resumable erasure lease, and confirmation through isolated mail. Provider backup and test inbox retention require operating procedures. |
 | Billing and external navigation | Test credentials, verified fixture accounts, server allowlisted prices, signed webhook verification, Stripe reconciliation, durable checkout reservation, positive erasure confirmation and approved provider origins. Complete real sandbox testing after configuration. |
+
+## Founder scope update at 6f48032
+
+Removed age collection, self-declaration and adult-only access checks from cloud accounts. Invitation, verified identity, owner isolation, private defaults, synthetic data and existing guest junior safeguards remain in effect. Runtime configuration limits this pilot to loopback. [Provider setup and launch restrictions](../phase-1b-provider-setup.md) supersede earlier references to an adult-only pilot. The amended migrations supersede previously approved hashes and require fresh exact-revision review and Founder authorization.
+
+Independent Architecture and Security approved the four revised SQL files, SHA-256 prefixes `EE9FBC8EE049`, `4EA1B00C5DFA`, `C4C5ADFD05B3`, and `1F82D471EA98`. Requested authorization for precisely those revisions on development project `twmhqsmzpwdgdlazdolw`. No hosted change occurred. This session exposes no Supabase tool and has no write credentials or local provider stack. Read-only OAuth success from the previous session is carried forward.
+
+Quick verification passed 51 tests, lint, TypeScript and source security. An independent PostgreSQL fixture run passed all 11 database tests. Webpack production build passed. All 14 Chromium tests passed, including junior redaction and both private-court regressions. The enabled registration UI showed only invitation code, email and password at 375px in light theme and 1440px in dark theme with synthetic configuration and no provider requests. Real Google OAuth, Supabase Auth/Storage, Mailpit delivery and Stripe sandbox checks still require configured synthetic providers.
+## Authorized hosted migration preflight
+
+The Founder authorized the four independently reviewed revisions for development project `twmhqsmzpwdgdlazdolw`. Local SHA-256 values, in migration order, are:
+
+- `EE9FBC8EE04985B660BE56DD98AA3141C26B5FE1C9B6C6E55B6762362A523359`
+- `4EA1B00C5DFA66B18808B451B6D159A9857833047BB68DA945B3603BB0AA2323`
+- `C4C5ADFD05B3A22CAD143BABCDCE54CE865E165B8383DFF7B8A80D156BB041C0`
+- `1F82D471EA982335B2E22E67DF78A9793F8973F3455003040C71663774DE5C50`
+
+All four full digests match the recorded independent review. Security rechecked transaction boundaries and fixed search paths. All 11 local PostgreSQL tests passed. The configured MCP URL is still restricted to the development project in read-only mode. Live MCP startup failed during OAuth refresh, so the previous empty history must be refreshed before any write. No hosted change occurred.
+
+Use a temporary token scoped to the project with Project Settings Read, Database Read, and Migrations Read-write. The ignored local file is `.env.phase1b-migration`. Verify live project identity, migration history, provider schema, object collisions, and storage policy before submission. Use the migration endpoint for the exact checked bytes, verify the resulting ledger and access controls, and revoke the temporary token after use. Restore functional read-only MCP authentication without granting it write access.
+
+## Hosted migration application
+
+The scoped Management API returned project `twmhqsmzpwdgdlazdolw` as active and healthy. Read-only preflight found an empty ledger, all thirteen required provider columns and all three required database roles, Storage RLS enabled, and no CourtEdge object or export bucket collisions. Rehashed the four exact SQL artifacts immediately before submission.
+
+| Local migration version | Hosted ledger version |
+| --- | --- |
+| `20261128000100` | `20261129233050` |
+| `20261128000200` | `20261129233123` |
+| `20261128000300` | `20261129233124` |
+| `20261128000400` | `20261129233248` |
+
+The fourth apply request returned HTTP 400 after the Stripe schema objects appeared. Security independently reviewed a history-only recovery. The hosted definitions matched the approved SQL in a local PostgreSQL fixture, including all four RPC bodies and grants, table columns, constraints, indexes, RLS and absence of custom policies or triggers. Recorded the fourth entry using the migration upsert endpoint without replaying SQL. Read the new entry back and confirmed its stored statement matches the approved file and the first three versions were preserved. Use the recorded mapping to reconcile future CLI workflows before any push.
+
+Final read-only verification found four ledger entries, 17 RLS-enabled CourtEdge tables, the private 16 MiB export bucket, anonymous execution denied for every CourtEdge RPC, and service-only grants for sensitive mutations. The account table has no age or assurance columns. Notified the Founder that the temporary token can be revoked and its local file deleted. The existing MCP configuration remained read-only throughout. OAuth was initiated to restore the connection and awaits browser consent. Real provider acceptance tests remain open.

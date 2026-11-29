@@ -24,6 +24,7 @@ test('localhost account preview labels example data and supports responsive keyb
   await expect(page.getByText(/Example data only/)).toBeVisible();
   await expect(page.getByText('player@example.test')).toBeVisible();
   await expect(page.getByText('Example identity')).toBeVisible();
+  await expect(page.getByText('Age category', { exact: true })).toHaveCount(0);
   const nav = page.getByRole('navigation', { name: 'Account settings' });
   const membership = nav.getByRole('link', { name: 'Membership & billing' });
   await membership.focus();

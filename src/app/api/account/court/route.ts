@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   try {
     const actor = await getAccountActor();
     const account = actor?.account;
-    if (!account || account.id !== actor.user.id || account.state !== 'active' || account.age_category !== 'adult') {
+    if (!account || account.id !== actor.user.id || account.state !== 'active') {
       return accountJson({}, 403);
     }
     const key = createHmac('sha256', secret).update('court-cache-v1:' + account.id).digest('base64url');

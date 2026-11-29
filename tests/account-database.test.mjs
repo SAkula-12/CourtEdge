@@ -43,7 +43,7 @@ beforeEach(async () => {
   await db.exec('begin');
   await db.query('insert into auth.users values ($1,$2,now()), ($3,$4,now())', [owner, address, other, 'other@example.test']);
   await db.query('insert into auth.sessions values ($1,$2,null), ($3,$4,null)', [session, owner, otherSession, other]);
-  await db.query("insert into public.ce_accounts(id,admitted_email,age_category) select id,email,'adult' from auth.users");
+  await db.query('insert into public.ce_accounts(id,admitted_email) select id,email from auth.users');
 });
 afterEach(async () => { await db.exec('rollback'); });
 after(async () => { await db.close(); });
@@ -89,12 +89,13 @@ test('authenticated owners can read and edit only their own profiles and safe me
   await denied('select * from ce_my_account()');
 });
 
-test('account policies deny teen, unverified, expired and explicitly revoked sessions', async () => {
+test('account policies require a matching verified email, active account and current authorized session', async () => {
   const count = () => scalar('select count(*)::int from ce_my_account()');
   await asAccount();
   assert.equal(await count(), 1);
   for (const [reject, restore, id] of [
-    ["update ce_accounts set age_category='teen' where id=$1", "update ce_accounts set age_category='adult' where id=$1",owner],
+    ["update ce_accounts set state='suspended' where id=$1", "update ce_accounts set state='active' where id=$1",owner],
+    ["update ce_accounts set admitted_email='different@example.test' where id=$1", "update ce_accounts set admitted_email='owner@example.test' where id=$1",owner],
     ['update auth.users set email_confirmed_at=null where id=$1','update auth.users set email_confirmed_at=now() where id=$1',owner],
     ["update auth.sessions set not_after=now()-interval '1 second' where id=$1",'update auth.sessions set not_after=null where id=$1',session],
   ]) {
@@ -139,6 +140,8 @@ test('invitation enrollment is address-bound, leased, single-use and blocked fro
   await db.query('update auth.users set email_confirmed_at=now() where id=$1',[invited]);
   await asAccount(invited,invitedSession);
   assert.equal(await scalar('select id from ce_my_account()'),invited);
+  const summary = (await db.query('select * from ce_my_account()')).rows[0];
+  assert.deepEqual(Object.keys(summary).sort(), ['display_name', 'id', 'state']);
 });
 
 test('entitlements require a live membership, owner match and unexpired server grant', async () => {

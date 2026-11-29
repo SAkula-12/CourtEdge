@@ -7,7 +7,7 @@ async function activeActor(request: Request) {
   if (!isUuid(expected)) return null;
   const actor = await getAccountActor();
   return actor?.account?.id === expected && actor.user.id === expected &&
-    actor.account.state === 'active' && actor.account.age_category === 'adult' ? actor : null;
+    actor.account.state === 'active' ? actor : null;
 }
 
 export async function GET(request: Request) {

@@ -7,8 +7,6 @@ revoke all on schema ce_private from public, anon, authenticated;
 create table public.ce_accounts (
   id uuid primary key references auth.users(id) on delete cascade,
   admitted_email text not null check (admitted_email = lower(admitted_email)),
-  age_category text not null check (age_category in ('teen', 'adult')),
-  assurance text not null default 'self_declared' check (assurance = 'self_declared'),
   state text not null default 'active' check (state in ('active', 'deleting', 'suspended')),
   display_name text check (char_length(display_name) between 1 and 60),
   created_at timestamptz not null default now()
@@ -84,7 +82,6 @@ returns uuid language sql stable security definer set search_path = '' as $$
   where a.id = subject and s.id::text = session_key
     and (s.not_after is null or s.not_after > now())
     and u.email_confirmed_at is not null and lower(u.email) = a.admitted_email
-    and a.age_category = 'adult'
     and (a.state = 'active' or (include_deleting and a.state = 'deleting'))
     and not exists (select 1 from ce_private.revoked_sessions r
                     where r.session_id = s.id)
@@ -101,9 +98,9 @@ returns uuid language sql stable security definer set search_path = '' as $$
 $$;
 
 create function public.ce_my_account()
-returns table (id uuid, age_category text, display_name text, state text)
+returns table (id uuid, display_name text, state text)
 language sql stable security definer set search_path = '' as $$
-  select a.id, a.age_category, a.display_name, a.state
+  select a.id, a.display_name, a.state
   from public.ce_accounts a where a.id = (select ce_private.verified_account(true))
 $$;
 
@@ -139,7 +136,7 @@ begin
                 and u.email_confirmed_at is null)
   returning email into address;
   if not found then return false; end if;
-  insert into public.ce_accounts (id, admitted_email, age_category) values (subject, address, 'adult');
+  insert into public.ce_accounts (id, admitted_email) values (subject, address);
   return true;
 end
 $$;

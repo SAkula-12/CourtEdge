@@ -8,7 +8,7 @@ const example: AccountWorkspaceView = {
   email: 'player@example.test',
   googleEnabled: false,
   deletionEnabled: false,
-  account: { id: 'preview', age_category: 'teen', display_name: 'Sample player', state: 'active' },
+  account: { id: 'preview', display_name: 'Sample player', state: 'active' },
   profile: { experience: 'developing', competitive_level: 'club', rating: '', dominant_hand: 'right', backhand: 'two-handed', surface: 'hard', play_frequency: 'weekly', practice_frequency: 'weekly', goals: 'Build a more consistent second serve.' },
   preferences: { scoring_format: 'ad', third_set_format: '10-point-match-tiebreak' },
 };

@@ -39,7 +39,6 @@ async function fixtureLink(config: AccountConfig, email: string, hash: string, p
 
 export async function register(form: URLSearchParams, config: AccountConfig) {
   if (!config.fixtureEnabled) return accountRedirect("/account/register", "unavailable");
-  if (form.get("age_category") !== "adult") return accountRedirect("/account/register", "invalid-age");
   const email = normalizedEmail(form.get("email") ?? "");
   const password = form.get("password") ?? "";
   const invite = form.get("invite_code") ?? "";

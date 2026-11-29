@@ -36,7 +36,7 @@ export interface AccountWorkspaceView {
   exportAvailable?: boolean;
   exportEmailEnabled?: boolean;
   deletionEnabled: boolean;
-  account?: { id: string; age_category: 'teen' | 'adult'; display_name: string | null; state: 'active' | 'deleting' | 'suspended' };
+  account?: { id: string; display_name: string | null; state: 'active' | 'deleting' | 'suspended' };
   profile?: object | null;
   preferences?: object | null;
   membership?: { status: string; plan_label: string | null; renewal_at: string | null; cancel_at_period_end: boolean } | null;
@@ -133,7 +133,6 @@ function AccountOverview({ view, preview, onboarding }: Readonly<{ view: Account
           <Row label="Email">{view.email ?? 'Unavailable'}</Row>
           <Row label="Identity status">{preview ? 'Example identity' : 'Email verified'}</Row>
           <Row label="Account status">{preview ? 'Preview only' : 'Active'}</Row>
-          <Row label="Age category">{view.account?.age_category === 'teen' ? '13–17' : '18 or older'} · Self-declared</Row>
           <Row label="Display name">{view.account?.display_name ?? 'None set'}</Row>
         </dl>
       )}

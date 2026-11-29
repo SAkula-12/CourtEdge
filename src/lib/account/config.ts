@@ -4,7 +4,7 @@ export type AccountConfig = {
   url: string;
   publishableKey: string;
   appOrigin: string;
-  mode: "local" | "development" | "production";
+  mode: "local" | "development";
   googleEnabled: boolean;
   fixtureEnabled: boolean;
 };
@@ -28,25 +28,21 @@ export function getAccountConfig(): AccountConfig | null {
   const url = origin(process.env.COURTEDGE_SUPABASE_URL);
   const app = origin(process.env.COURTEDGE_APP_ORIGIN);
   const publishableKey = process.env.COURTEDGE_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !app || !publishableKey || !["local", "development", "production"].includes(mode ?? "")) return null;
+  if (!url || !app || !publishableKey || (mode !== 'local' && mode !== 'development')) return null;
+  if (!isLoopback(app) || app.protocol !== 'http:') return null;
   if (mode === "local" && !(url.protocol === "http:" && isLoopback(url) && isLoopback(app) && app.protocol === "http:")) return null;
-  if (mode === "development" && !(url.origin === "https://twmhqsmzpwdgdlazdolw.supabase.co" &&
-    ((app.protocol === "http:" && isLoopback(app)) || app.protocol === "https:"))) return null;
-  if (mode === "production" && (app.protocol !== "https:" || url.protocol !== "https:" ||
-    isLoopback(app) || url.hostname === "twmhqsmzpwdgdlazdolw.supabase.co")) return null;
+  if (mode === "development" && url.origin !== "https://twmhqsmzpwdgdlazdolw.supabase.co") return null;
   // Hosted credentials are enabled only after the explicit per-environment release switch.
   if (mode !== "local" && process.env.COURTEDGE_HOSTED_ACCOUNTS_ENABLED !== "true") return null;
   if (mode !== "local" && !publishableKey.startsWith("sb_publishable_")) return null;
   if (publishableKey.startsWith("sb_secret_")) return null;
-  if (mode !== "local" && mode !== "development" && mode !== "production") return null;
   return {
     url: url.origin,
     publishableKey,
     appOrigin: app.origin,
     mode,
     googleEnabled: process.env.COURTEDGE_GOOGLE_ENABLED === "true",
-    fixtureEnabled: mode !== 'production' && isLoopback(app) && app.protocol === 'http:'
-      && process.env.COURTEDGE_ACCOUNT_FIXTURES === 'true',
+    fixtureEnabled: process.env.COURTEDGE_ACCOUNT_FIXTURES === 'true',
   };
 }
 

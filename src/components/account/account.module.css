@@ -29,9 +29,6 @@
 .label > .help { font-weight: 400; }
 .control { font-size: .9375rem; font-weight: 400; }
 textarea.control { min-height: 88px; resize: vertical; }
-.choice { max-width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--ce-border); font-size: .875rem; cursor: pointer; }
-.choice:first-of-type { border-top: 1px solid var(--ce-border); }
-.choice input { margin-inline-start: 4px; accent-color: var(--ce-accent); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .inlineLink { display: inline-flex; align-items: center; min-height: 44px; color: var(--ce-accent); text-decoration: underline; text-underline-offset: 3px; }
 .splitSection { margin-top: 24px; }
