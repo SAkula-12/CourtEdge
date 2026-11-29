@@ -100,7 +100,14 @@ export const useProfileStore = create<ProfileState>()(
         ...currentState,
         ...normalizePersistedProfile(persistedState),
       }),
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => {
+        // Account scoring is a separate document. Guest profile data (including
+        // self-reported age) must never personalize or authorize its court.
+        if (typeof window !== 'undefined' && /^\/account\/court(?:\/|$)/.test(window.location.pathname)) {
+          return { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+        }
+        return localStorage;
+      }),
     }
   )
 );

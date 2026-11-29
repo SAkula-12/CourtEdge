@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import { privateDocument } from "@/lib/db";
 import { useRouter } from "next/navigation";
 import { useMatchStore } from "@/stores/matchStore";
 import type { ApprovalRequest } from "@/stores/matchStore";
@@ -884,7 +885,8 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
     setShowSuspendMenu(false);
     try {
       await suspendMatch();
-      router.push('/gametime');
+      if (privateDocument) window.location.reload();
+      else router.push('/gametime');
     } catch {
       handleReportedWriteError();
     }
@@ -892,7 +894,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
 
   /* ---- Guardrail Approval Flow Handlers ---- */
   const sendApprovalRequest = useCallback((type: 'END_MATCH' | 'SUSPEND_MATCH') => {
-    if (!matchId) return;
+    if (privateDocument || !matchId) return;
     const req: ApprovalRequest = {
       id: crypto.randomUUID(),
       type,
@@ -909,7 +911,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
   }, [matchId, setWaitingForApproval, localSessionId]);
 
   const cancelApprovalRequest = useCallback(() => {
-    if (!matchId || !waitingForApproval) return;
+    if (privateDocument || !matchId || !waitingForApproval) return;
     const bc = new BroadcastChannel(`courtedge-live-score-${matchId}`);
     bc.postMessage({ type: 'APPROVAL_CANCEL', requestId: waitingForApproval.id });
     bc.close();
@@ -917,7 +919,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
   }, [matchId, waitingForApproval, setWaitingForApproval]);
 
   const handleApprove = useCallback(async () => {
-    if (!matchId || !pendingApprovalRequest) return;
+    if (privateDocument || !matchId || !pendingApprovalRequest) return;
     const req = pendingApprovalRequest;
     const bc = new BroadcastChannel(`courtedge-live-score-${matchId}`);
     bc.postMessage({
@@ -934,12 +936,13 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
       await finishMatch('COMPLETED');
     } else if (req.type === 'SUSPEND_MATCH') {
       await suspendMatch();
-      router.push('/gametime');
+      if (privateDocument) window.location.reload();
+      else router.push('/gametime');
     }
   }, [matchId, pendingApprovalRequest, setPendingApprovalRequest, finishMatch, suspendMatch, router, localSessionId]);
 
   const handleDeny = useCallback(() => {
-    if (!matchId || !pendingApprovalRequest) return;
+    if (privateDocument || !matchId || !pendingApprovalRequest) return;
     const req = pendingApprovalRequest;
     const bc = new BroadcastChannel(`courtedge-live-score-${matchId}`);
     bc.postMessage({

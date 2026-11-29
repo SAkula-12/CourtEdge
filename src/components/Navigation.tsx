@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import Link from "next/link";
+import { CourtLink } from "@/lib/account-cache/CourtLink";
+import { courtDestination, isCourtPath } from "@/lib/account-cache/paths";
 import { usePathname } from "next/navigation";
 import { House, BookOpen, ChartNoAxesColumn, CircleDot, UserRound, WifiOff, Sun, Moon } from "lucide-react";
 
@@ -62,16 +63,16 @@ export function Navigation() {
     <>
       <a href="#main-content" className="ce-skip">Skip to content</a>
       <div className="ce-shell">
-        <Link href="/" className="ce-brand" aria-label="CourtEdge home">
+        <CourtLink href="/" className="ce-brand" aria-label="CourtEdge home">
           <span className="ce-courtmark" aria-hidden="true" />
           CourtEdge
-        </Link>
+        </CourtLink>
         <nav className="ce-nav" aria-label="Primary">
           {destinations.map(({ label, href, icon: Icon }) => (
-            <Link key={href} href={href} aria-current={pathname === href ? "page" : href === "/data" && pathname.startsWith("/data/") ? "location" : undefined}>
+            <CourtLink key={href} href={href} aria-current={pathname === (isCourtPath(pathname) ? courtDestination(href) : href) ? "page" : href === "/data" && (pathname.startsWith("/data/") || pathname.startsWith("/account/court/history/")) ? "location" : undefined}>
               <Icon size={19} aria-hidden="true" />
               <span>{label}</span>
-            </Link>
+            </CourtLink>
           ))}
         </nav>
         <div className="ce-shell-tools">

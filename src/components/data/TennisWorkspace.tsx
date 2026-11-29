@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent } from 'react';
-import Link from 'next/link';
+import { CourtLink } from '@/lib/account-cache/CourtLink';
 import {
   computeCareerAnalytics, extractPlayerCohorts, formatFormatLabel, formatSurfaceLabel, normalizePlayerCohortKey, parseValidTimestampMs,
   type AnalyticsFilter, type CareerAnalytics, type DatePreset, type SortOrder,
@@ -216,7 +216,7 @@ export function TennisWorkspace() {
     {bundles?.length === 0 && <div className={styles.empty}>
       <h2>No matches recorded yet</h2>
       <p className="ce-muted">Matches you score in GameTime appear here.</p>
-      <Link href="/gametime" className="ce-primary ce-action">Start a match</Link>
+      <CourtLink href="/gametime" className="ce-primary ce-action">Start a match</CourtLink>
     </div>}
     {bundles && bundles.length > 0 && data && <>
       {latestActive && view !== 'trends' && <aside className={styles.notice} aria-label="Resumable match">
@@ -224,7 +224,7 @@ export function TennisWorkspace() {
         <p className="font-semibold">{latestActive.displayPlayerName} vs {opponentLabel(latestActive.normalizedOpponent)} · {score(latestActive)}</p>
         <div className={styles.actions}><Status match={latestActive} />{active.length > 1 && <span className="ce-muted text-sm">{active.length - 1} other unfinished {active.length === 2 ? 'match' : 'matches'} in scope</span>}</div>
         <div className={styles.actions}>
-          <Link href="/gametime" className="ce-primary ce-action">Open GameTime</Link>
+          <CourtLink href="/gametime" className="ce-primary ce-action">Open GameTime</CourtLink>
           {latestActive.totalPoints > 0 && <MatchLink match={latestActive} />}
         </div>
       </aside>}

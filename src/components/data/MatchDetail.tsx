@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import Link from 'next/link';
+import { CourtLink } from '@/lib/account-cache/CourtLink';
 import { ArrowLeft } from 'lucide-react';
 import {
   buildProportion, computeMatchAnalytics, computeServeReturnMetrics, computeClassificationCounts,
@@ -196,16 +196,16 @@ export function MatchDetail({ matchId }: { matchId: string }) {
   const unavailable = !isValidMatchId(matchId) || (source.state === 'ready' && data === null);
 
   return <div className={`ce-page ${styles.workspace}`}>
-    <div className={styles.actions}><Link href="/data?tab=history" className="ce-secondary ce-action"><ArrowLeft size={16} aria-hidden="true" /> My Tennis</Link></div>
+    <div className={styles.actions}><CourtLink href="/data?tab=history" className="ce-secondary ce-action"><ArrowLeft size={16} aria-hidden="true" /> My Tennis</CourtLink></div>
     <header className={`${styles.header} mt-6`}>
       <h1 className="ce-title break-words">{data ? `${data.displayPlayerName} vs ${opponentLabel(data.normalizedOpponent)}` : unavailable ? 'Match not found on this device' : 'Match breakdown'}</h1>
       {data && <>
         <p className="ce-muted">{dateLabel(data.parsedDateMs)} · {formatRules(data)}</p>
         <p className="ce-muted">First server: {data.match.firstServer === 'PLAYER' ? data.displayPlayerName : data.match.firstServer === 'OPPONENT' ? opponentLabel(data.normalizedOpponent) : 'Unknown'} · {data.timeline.targetGames} games per set target · Deciding set: {data.timeline.thirdSetFormat === '10-point-match-tiebreak' ? '10-point match tiebreak' : 'Full set'}</p>
-        <div className={styles.actions}><Status match={data} />{resumable(data) && <Link href="/gametime" className="ce-primary ce-action">Open GameTime</Link>}</div>
+        <div className={styles.actions}><Status match={data} />{resumable(data) && <CourtLink href="/gametime" className="ce-primary ce-action">Open GameTime</CourtLink>}</div>
       </>}
     </header>
-    {unavailable ? <div className={styles.empty}><p className="ce-muted">This match is unavailable in this browser’s local records.</p><Link className="ce-primary ce-action" href="/gametime">Open GameTime</Link></div>
+    {unavailable ? <div className={styles.empty}><p className="ce-muted">This match is unavailable in this browser’s local records.</p><CourtLink className="ce-primary ce-action" href="/gametime">Open GameTime</CourtLink></div>
       : source.state === 'loading' ? <Loading />
       : source.state === 'error' ? <LoadError retry={source.retry} />
       : data && <>

@@ -2,6 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { Pencil } from 'lucide-react';
 import { useProfileStore } from '@/stores/profileStore';
 import { useMatchStore } from '@/stores/matchStore';
@@ -136,6 +137,14 @@ export default function ProfilePage() {
           </button>
         )}
       </header>
+
+      <section aria-labelledby="account-entry" className="ce-home-start">
+        <div>
+          <h2 id="account-entry">CourtEdge account</h2>
+          <p className="ce-muted">Manage your sign-in and private tennis profile. Guest records in this browser stay separate from your account.</p>
+        </div>
+        <Link href="/account" prefetch={false} className="ce-secondary ce-action">Open account</Link>
+      </section>
 
       {!mounted ? (
         <p role="status" className="ce-muted pt-6 text-sm">Loading local profile…</p>

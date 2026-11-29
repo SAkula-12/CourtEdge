@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/analytics.test.mjs tests/organization.test.mjs tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs",
+    "test": "node --test tests/account-database.test.mjs tests/analytics.test.mjs tests/organization.test.mjs tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs",
     "test:organization": "node --test tests/organization.test.mjs",
     "test:smoke": "playwright test",
     "test:smoke:headed": "playwright test --headed",
@@ -26,15 +26,19 @@
     "worktree:remove": "node scripts/worktree.mjs remove"
   },
   "dependencies": {
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.119.2",
     "dexie": "^4.4.6",
     "lucide-react": "^1.48.0",
     "next": "16.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-qr-code": "^2.2.0",
+    "server-only": "0.0.1",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
     "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",

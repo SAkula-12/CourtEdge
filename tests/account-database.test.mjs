@@ -1,0 +1,270 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFile, readdir } from 'node:fs/promises';
+import { after, afterEach, before, beforeEach, test } from 'node:test';
+import { PGlite } from '@electric-sql/pglite';
+
+// Exercise the migration files against PostgreSQL. Only the provider-owned tables,
+// Supabase roles and PostgREST claim functions are supplied by this in-memory fixture.
+const db = new PGlite();
+const owner = randomUUID();
+const other = randomUUID();
+const session = randomUUID();
+const otherSession = randomUUID();
+const address = 'owner@example.test';
+const firstCode = '1'.repeat(64);
+const secondCode = '2'.repeat(64);
+const emailBinding = '3'.repeat(64);
+
+before(async () => {
+  await db.exec(`
+    create role anon; create role authenticated; create role service_role bypassrls;
+    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+    alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+    create schema auth; create schema storage;
+    create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
+    create table auth.sessions (id uuid primary key, user_id uuid references auth.users on delete cascade, not_after timestamptz);
+    create function auth.jwt() returns jsonb language sql stable as $$
+      select nullif(current_setting('request.jwt.claims', true),'')::jsonb $$;
+    create function auth.uid() returns uuid language sql stable as $$ select (auth.jwt()->>'sub')::uuid $$;
+    create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects(id uuid primary key, bucket_id text);
+    alter table storage.objects enable row level security;
+    grant usage on schema storage to authenticated;
+    grant select on storage.objects to authenticated;
+    create policy preexisting_read on storage.objects for select to authenticated using (true);
+  `);
+  const directory = new URL('../supabase/migrations/', import.meta.url);
+  for (const name of (await readdir(directory)).filter(name => name.endsWith('.sql')).sort()) {
+    await db.exec(await readFile(new URL(name, directory), 'utf8'));
+  }
+});
+beforeEach(async () => {
+  await db.exec('begin');
+  await db.query('insert into auth.users values ($1,$2,now()), ($3,$4,now())', [owner, address, other, 'other@example.test']);
+  await db.query('insert into auth.sessions values ($1,$2,null), ($3,$4,null)', [session, owner, otherSession, other]);
+  await db.query("insert into public.ce_accounts(id,admitted_email,age_category) select id,email,'adult' from auth.users");
+});
+afterEach(async () => { await db.exec('rollback'); });
+after(async () => { await db.close(); });
+
+async function asAccount(id = owner, sessionId = session) {
+  await db.exec('set local role authenticated');
+  await db.query("select set_config('request.jwt.claims',$1,true)", [JSON.stringify({sub: id, session_id: sessionId})]);
+}
+async function asServer() { await db.exec('set local role service_role'); }
+async function scalar(sql, args = []) {
+  const { rows } = await db.query(sql, args);
+  assert.equal(rows.length, 1);
+  return Object.values(rows[0])[0];
+}
+async function rejectsQuery(sql, args, code) {
+  await db.exec('savepoint denied_operation');
+  try { await assert.rejects(db.query(sql, args), {code}); }
+  finally { await db.exec('rollback to savepoint denied_operation'); }
+}
+const denied = (sql, args = []) => rejectsQuery(sql, args, '42501');
+function graph(id) {
+  return {match: {id}, sets: [{id:'s', matchId:id}], games: [{id:'g', matchId:id, setId:'s'}],
+    points: [{id:'p', matchId:id, gameId:'g', winner:'PLAYER'}], notes: [{id:'n', matchId:id, text:'Fixture'}]};
+}
+function write(subject, sessionId, id, expectedRevision, operation, snapshot) {
+  return scalar('select public.ce_sync_write($1,$2,$3,$4,$5,$6)', [subject,sessionId,id,expectedRevision,operation,snapshot]);
+}
+function transition(action, id, value = null, actorSession = session) {
+  return scalar('select public.ce_privacy_transition($1,$2,$3,$4,$5,$6,$7)', [action,owner,actorSession,address,id,emailBinding,value]);
+}
+
+test('authenticated owners can read and edit only their own profiles and safe membership columns', async () => {
+  await asAccount();
+  await db.query('insert into ce_profiles(account_id,backhand) values ($1,$2)', [owner,'Two hands']);
+  await asAccount(other,otherSession);
+  assert.deepEqual((await db.query('select * from ce_profiles')).rows, []);
+  await denied('insert into ce_preferences(account_id) values ($1)', [owner]);
+  await denied('select provider_customer_id from ce_memberships');
+  await denied("insert into ce_entitlements values ($1,'fixture',now(),1)", [other]);
+  await denied('select * from ce_private.invites');
+  await denied('select public.ce_privacy_work($1,$2)', ['claim',randomUUID()]);
+  await db.exec('set local role anon');
+  await denied('select * from ce_my_account()');
+});
+
+test('account policies deny teen, unverified, expired and explicitly revoked sessions', async () => {
+  const count = () => scalar('select count(*)::int from ce_my_account()');
+  await asAccount();
+  assert.equal(await count(), 1);
+  for (const [reject, restore, id] of [
+    ["update ce_accounts set age_category='teen' where id=$1", "update ce_accounts set age_category='adult' where id=$1",owner],
+    ['update auth.users set email_confirmed_at=null where id=$1','update auth.users set email_confirmed_at=now() where id=$1',owner],
+    ["update auth.sessions set not_after=now()-interval '1 second' where id=$1",'update auth.sessions set not_after=null where id=$1',session],
+  ]) {
+    await db.exec('reset role'); await db.query(reject,[id]);
+    await asAccount(); assert.equal(await count(),0);
+    await db.exec('reset role'); await db.query(restore,[id]);
+  }
+  await asAccount(owner,otherSession); assert.equal(await count(),0);
+  await asAccount(); await db.query('select ce_revoke_sessions(false)'); assert.equal(await count(),0);
+  await db.exec('reset role');
+  await db.query("update ce_private.revoked_sessions set revoked_at=now()-interval '2 days' where session_id=$1",[session]);
+  await asAccount(); assert.equal(await count(),0);
+});
+
+test('invitation enrollment is address-bound, leased, single-use and blocked from account access until verification', async () => {
+  const invited = randomUUID();
+  const invitedSession = randomUUID();
+  const inviteAddress = 'invited@example.test';
+  const lease = randomUUID();
+  const digest = 'a'.repeat(64);
+  const marker = 'f'.repeat(64);
+  await db.query('insert into auth.users values ($1,$2,null,$3)',[invited,inviteAddress,{ce_enrollment: marker}]);
+  await db.query('insert into auth.sessions values ($1,$2,null)',[invitedSession,invited]);
+  await db.query("insert into ce_private.invites(code_digest,email,expires_at) values ($1,$2,now()+interval '1 hour')",[digest,inviteAddress]);
+  await asServer();
+  const reserve = (email) => scalar('select ce_reserve_invite($1,$2,$3)',[digest,email,lease]);
+  const finish = (id) => scalar('select ce_finish_invite($1,$2,$3)',[digest,lease,id]);
+  assert.equal(await reserve(address),false);
+  assert.equal(await reserve(inviteAddress),true);
+  assert.equal(await reserve(inviteAddress),false);
+  const unfinished = (claim, proof) => scalar('select ce_invite_unfinished($1,$2,$3)',[digest,claim,proof]);
+  assert.equal(await unfinished(randomUUID(),marker),null);
+  assert.equal(await unfinished(lease,firstCode),null);
+  assert.equal(await unfinished(lease,marker),invited);
+  assert.equal(await finish(owner),false);
+  assert.equal(await finish(invited),true);
+  assert.equal(await finish(invited),false);
+  assert.equal(await scalar('select ce_retry_invite($1,$2)',[digest,inviteAddress]),invited);
+  await asAccount(invited,invitedSession);
+  assert.deepEqual((await db.query('select * from ce_my_account()')).rows,[]);
+  await db.exec('reset role');
+  await db.query('update auth.users set email_confirmed_at=now() where id=$1',[invited]);
+  await asAccount(invited,invitedSession);
+  assert.equal(await scalar('select id from ce_my_account()'),invited);
+});
+
+test('entitlements require a live membership, owner match and unexpired server grant', async () => {
+  await db.query("insert into ce_memberships(account_id,status) values ($1,'active'),($2,'past_due')",[owner,other]);
+  await db.query(`insert into ce_entitlements(account_id,feature,valid_until) values
+    ($1,'active',now()+interval '1 day'),($1,'expired',now()-interval '1 day'),($2,'pastdue',now()+interval '1 day')`,[owner,other]);
+  await asAccount();
+  assert.deepEqual((await db.query('select feature from ce_entitlements')).rows,[{feature:'active'}]);
+  await asAccount(other,otherSession);
+  assert.deepEqual((await db.query('select feature from ce_entitlements')).rows,[]);
+});
+
+test('whole-match revisions replay idempotently, isolate same IDs and export complete owner graphs', async () => {
+  const operation = randomUUID();
+  const id = 'fixture-match';
+  const snapshot = graph(id);
+  await asServer();
+  assert.equal(await write(owner,session,id,0,operation,snapshot),1);
+  assert.equal(await write(owner,session,id,0,operation,snapshot),1);
+  assert.equal(await write(owner,session,id,0,randomUUID(),snapshot),null);
+  const changed = {...snapshot,notes:[]};
+  assert.equal(await write(other,otherSession,id,0,randomUUID(),changed),1);
+  await asAccount();
+  assert.deepEqual(await scalar('select ce_export_matches()'),[{snapshot}]);
+  assert.deepEqual((await db.query('select * from ce_sync_page(null,10)')).rows,[{matchId:id,revision:1,snapshot}]);
+  await denied('select ce_sync_write($1,$2,$3,$4,$5,$6)',[other,otherSession,id,1,randomUUID(),snapshot]);
+  await asAccount(other,otherSession);
+  assert.deepEqual(await scalar('select ce_export_matches()'),[{snapshot:changed}]);
+});
+
+test('the private archive storage policy blocks client reads even with another permissive policy', async () => {
+  await db.query("insert into storage.objects values ($1,'ce-account-exports'),($2,'different')",[randomUUID(),randomUUID()]);
+  await asAccount();
+  assert.deepEqual((await db.query('select bucket_id from storage.objects')).rows,[{bucket_id:'different'}]);
+});
+
+test('invalid mutation retries and broken point parents leave the prior snapshot and revision intact', async () => {
+  const operation = randomUUID();
+  const id = 'rollback-match';
+  const snapshot = graph(id);
+  await asServer();
+  assert.equal(await write(owner,session,id,0,operation,snapshot),1);
+  const sql = 'select ce_sync_write($1,$2,$3,$4,$5,$6)';
+  await rejectsQuery(sql,[owner,session,id,0,operation,{...snapshot,notes:[]}],'22023');
+  const broken = {...snapshot,points:[{...snapshot.points[0],gameId:'missing-game'}]};
+  await rejectsQuery(sql,[owner,session,id,1,randomUUID(),broken],'23503');
+  await asAccount();
+  assert.deepEqual((await db.query('select * from ce_sync_page()')).rows,[{matchId:id,revision:1,snapshot}]);
+});
+
+test('deletion code delivery failure, expiry, replay, session binding and attempt exhaustion fail closed', async () => {
+  const id = randomUUID();
+  await asServer();
+  assert.deepEqual(await transition('start',id,firstCode),{id});
+  assert.equal(await transition('verify',id,firstCode,otherSession),null);
+  assert.deepEqual(await transition('failed_mail',id,firstCode),{id});
+  assert.equal(await transition('verify',id,firstCode),null);
+  await db.exec('reset role');
+  await db.query("update ce_private.deletions set challenge_digest=$1,code_expires=now()-interval '1 second'",[secondCode]);
+  await asServer(); assert.equal(await transition('verify',id,secondCode),null);
+  await db.exec('reset role');
+  await db.exec("update ce_private.deletions set sent_at=now()-interval '61 seconds'");
+  await asServer(); assert.deepEqual(await transition('resend',id,secondCode),{id});
+  for(let index=0; index<4; index++) assert.equal(await transition('verify',id,firstCode),null);
+  assert.equal(await transition('verify',id,secondCode),null);
+});
+
+test('archive link is single-use and deletion worker resumes with a lease after identity erasure', async () => {
+  const id = randomUUID();
+  const lease = randomUUID();
+  const work = (action, worker = lease) => scalar('select ce_privacy_work($1,$2,$3)',[action,worker,id]);
+  await asServer();
+  for (const [action,value] of [['start',firstCode],['verify',firstCode],['reserve_archive',null],['archive_ready',secondCode],['download',secondCode]]) {
+    assert.deepEqual(await transition(action,id,value),{id});
+  }
+  assert.equal(await transition('download',id,secondCode),null);
+  assert.equal(await transition('verify',id,firstCode),null);
+  await db.exec('reset role');
+  await db.query("insert into ce_memberships(account_id,status) values ($1,'active')",[owner]);
+  await asServer(); assert.deepEqual(await transition('confirm',id,'ready'),{id});
+  await asAccount(); await denied('select ce_export_matches()');
+  await asServer(); assert.equal(await work('claim'),null);
+  await db.exec('reset role');
+  await db.exec("update ce_private.deletions set archive_requested_at=now()-interval '3 minutes'");
+  await asServer(); assert.equal((await work('claim')).state,'queued');
+  assert.equal(await work('claim',randomUUID()),null);
+  assert.equal(await work('erased'),null);
+  await db.exec('reset role');
+  await db.query('delete from auth.users where id=$1',[owner]);
+  await db.exec("update ce_private.deletions set lease_until=now()-interval '1 second'");
+  await asServer();
+  const resumed = randomUUID();
+  assert.equal((await work('claim',resumed)).state,'queued');
+  assert.equal(await work('erased'),null);
+  assert.deepEqual(await work('erased',resumed),{id});
+  assert.deepEqual(await work('done',resumed),{id});
+  assert.equal(await work('claim'),null);
+});
+
+test('standalone export is throttled, bound to the original session and consumed once', async () => {
+  const request = randomUUID();
+  const link = (actorSession, issue) => scalar('select ce_export_link($1,$2,$3,$4,$5)', [owner,actorSession,request,firstCode,issue]);
+  await asAccount(); await denied('select ce_export_link($1,$2,$3,$4,$5)',[owner,session,request,firstCode,true]);
+  await asServer();
+  assert.equal(await link(session,true),true);
+  assert.equal(await link(session,true),false);
+  assert.equal(await link(otherSession,false),false);
+  assert.equal(await link(session,false),true);
+  assert.equal(await link(session,false),false);
+});
+
+test('Stripe customer provisioning is leased and deletion can inspect an unfinished reservation', async () => {
+  const lease = randomUUID();
+  const checkout = (id, release = false) => scalar('select ce_stripe_checkout_lease($1,$2,$3)',[owner,id,release]);
+  const map = (id) => scalar('select ce_stripe_customer($1,$2,$3)',[owner,'cus_Fixture',id]);
+  await asServer();
+  assert.equal(await checkout(lease),true);
+  assert.equal(await checkout(randomUUID()),false);
+  assert.equal(await map(randomUUID()),null);
+  assert.equal(await scalar('select ce_stripe_delete_customer($1)',[owner]),null);
+  await db.exec('reset role');
+  await db.query("update ce_accounts set state='deleting' where id=$1",[owner]);
+  await asServer();
+  assert.deepEqual(await scalar('select ce_stripe_delete_customer($1)',[owner]),{id:null,busy:true,retryable:true});
+  assert.equal(await map(lease),'cus_Fixture');
+  assert.equal(await checkout(lease,true),true);
+  assert.deepEqual(await scalar('select ce_stripe_delete_customer($1)',[owner]),{id:'cus_Fixture',busy:false,retryable:true});
+  assert.equal(await checkout(randomUUID()),false);
+});

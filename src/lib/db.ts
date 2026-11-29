@@ -1,5 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { UndoSnapshot } from '@/stores/matchStore';
+import { privateRows } from './account-cache/encryption';
+import { isCourtPath } from './account-cache/paths';
+import type { SyncState } from './account-cache/graph';
 
 // Flat DB-friendly interfaces (no nested arrays — relations are by foreign key)
 
@@ -70,15 +73,17 @@ export interface DBNote {
   createdAt: string;
 }
 
-class CourtEdgeDB extends Dexie {
+export class CourtEdgeDB extends Dexie {
   matches!: EntityTable<DBMatch, 'id'>;
   sets!: EntityTable<DBSet, 'id'>;
   games!: EntityTable<DBGame, 'id'>;
   points!: EntityTable<DBPoint, 'id'>;
   notes!: EntityTable<DBNote, 'id'>;
+  syncState!: EntityTable<SyncState, 'id'>;
+  cacheStatus!: EntityTable<{ id: string; dirty: boolean }, 'id'>;
 
-  constructor() {
-    super('CourtEdgeDB');
+  constructor(account?: { id: string; key: CryptoKey }) {
+    super(account ? accountCacheName(account.id) : 'CourtEdgeDB');
 
     this.version(1).stores({
       matches: 'id, status, synced, date',
@@ -95,7 +100,29 @@ class CourtEdgeDB extends Dexie {
       points:  'id, gameId, matchId, pointNumber, isCritical',
       notes:   'id, matchId, scope, scopeRefId',
     });
+    if (account) {
+      this.version(3).stores({ syncState: 'id', cacheStatus: 'id' });
+      this.use(privateRows(account.id, account.key));
+    }
   }
 }
 
-export const db = new CourtEdgeDB();
+export function accountCacheName(id: string): string {
+  if (!/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id)) throw new Error('Invalid account identifier.');
+  return 'CourtEdgeAccount-' + id;
+}
+
+export const privateDocument = typeof window !== 'undefined' && isCourtPath(window.location.pathname);
+export let db = new CourtEdgeDB();
+if (privateDocument) db.close();
+
+// A document can unlock one identity. Switching accounts requires a fresh page,
+// which also discards React state, scoring callbacks and in-memory encryption keys.
+export async function openPrivateCourt(id: string, key: CryptoKey): Promise<CourtEdgeDB> {
+  if (!privateDocument || !isCourtPath(location.pathname) || db.name !== 'CourtEdgeDB') {
+    throw new Error('Open the private court in a fresh page.');
+  }
+  db = new CourtEdgeDB({ id, key });
+  await db.open();
+  return db;
+}

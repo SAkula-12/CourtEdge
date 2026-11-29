@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import Link from 'next/link';
+import { CourtLink } from '@/lib/account-cache/CourtLink';
 import { ArrowRight, LoaderCircle } from 'lucide-react';
 import { type MatchAnalytics, type ProportionStat, formatFormatLabel, formatSurfaceLabel } from '@/lib/analytics';
 import { isValidMatchId } from '@/lib/analytics/loader';
@@ -72,7 +72,7 @@ export function Status({ match }: { match: MatchAnalytics }) {
 
 export function MatchLink({ match, label = 'Match details' }: { match: MatchAnalytics; label?: string }) {
   return isValidMatchId(match.match.id)
-    ? <Link className="ce-secondary ce-action" href={`/data/${encodeURIComponent(match.match.id)}`}>{label}<ArrowRight size={15} aria-hidden="true" /></Link>
+    ? <CourtLink className="ce-secondary ce-action" href={`/data/${encodeURIComponent(match.match.id)}`}>{label}<ArrowRight size={15} aria-hidden="true" /></CourtLink>
     : <span className="ce-muted">Details unavailable</span>;
 }
 
@@ -87,7 +87,7 @@ export function MatchRow({ match }: { match: MatchAnalytics }) {
       </div>
       <div className={styles.actions}>
         <MatchLink match={match} />
-        {resumable(match) && <Link href="/gametime" className="ce-secondary ce-action">Open GameTime</Link>}
+        {resumable(match) && <CourtLink href="/gametime" className="ce-secondary ce-action">Open GameTime</CourtLink>}
       </div>
     </li>
   );
