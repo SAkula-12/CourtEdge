@@ -133,6 +133,7 @@ export async function updatePassword(form: URLSearchParams, config: AccountConfi
 
 export async function google(form: URLSearchParams, config: AccountConfig, client: SupabaseClient, link: boolean) {
   if (!config.googleEnabled) return accountRedirect("/account/login", "unavailable");
+  if (!link) await clearGoogleLink(config);
   const redirectTo = config.appOrigin + "/api/account/callback";
   const options = { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: "select_account" } };
   const actor = link ? await getAccountActor() : null;
@@ -149,6 +150,14 @@ export async function google(form: URLSearchParams, config: AccountConfig, clien
     (await cookies()).set(linkCookie, actor.user.id, { ...accountCookieOptions(config), maxAge: 300 });
   }
   return providerNavigation(url.href);
+}
+
+export function isOAuthFailure(query: URLSearchParams): boolean {
+  return ['error', 'error_code', 'error_description'].some(name => query.has(name));
+}
+
+async function clearGoogleLink(config: AccountConfig): Promise<void> {
+  (await cookies()).set(linkCookie, "", { ...accountCookieOptions(config), maxAge: 0 });
 }
 
 export async function logout(client: SupabaseClient, allDevices: boolean, accountId?: string) {
@@ -168,6 +177,10 @@ export async function callback(request: Request, fields?: URLSearchParams) {
   const type = fields?.get('type');
   const jar = await cookies();
   const linkedOwner = jar.get(linkCookie)?.value;
+  if (!fields && isOAuthFailure(query)) {
+    if (linkedOwner) await clearGoogleLink(config);
+    return accountRedirect("/account/login", "request-failed");
+  }
   let result;
   if (!fields && code && code.length <= 256 && config.googleEnabled) {
     result = await client.auth.exchangeCodeForSession(code);
@@ -175,13 +188,14 @@ export async function callback(request: Request, fields?: URLSearchParams) {
     (type === 'signup' || type === 'recovery')) {
     result = await client.auth.verifyOtp({ token_hash: hash, type });
   }
-  if (linkedOwner) jar.set(linkCookie, "", { ...accountCookieOptions(config), maxAge: 0 });
+  if (linkedOwner) await clearGoogleLink(config);
   if (!result || result.error || (linkedOwner && (!code || result.data.user?.id !== linkedOwner))) {
     if (result?.data.session) await client.auth.signOut({ scope: "local" });
     return accountRedirect("/account/login", "request-failed");
   }
   const actor = await getAccountActor();
-  if (actor?.account?.state !== "active") {
+  if (actor?.account?.state !== "active" ||
+      (linkedOwner && !actor.user.identities?.some(identity => identity.provider === 'google'))) {
     await client.auth.signOut({ scope: "local" });
     return accountRedirect("/account/login", "request-failed");
   }

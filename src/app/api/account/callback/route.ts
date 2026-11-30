@@ -1,10 +1,11 @@
-import { callback } from "@/lib/account/identity";
+import { callback, isOAuthFailure } from "@/lib/account/identity";
 import { accountForm, accountJson, accountRedirect, privateHeaders, sameAccountOrigin } from "@/lib/account/http";
 import { getAccountConfig } from "@/lib/account/config";
 import { randomBytes } from "node:crypto";
 
 export async function GET(request: Request) {
-  if (!new URL(request.url).searchParams.has('code') && getAccountConfig()?.fixtureEnabled) {
+  const query = new URL(request.url).searchParams;
+  if (!query.has('code') && !isOAuthFailure(query) && getAccountConfig()?.fixtureEnabled) {
     const nonce = randomBytes(24).toString('base64');
     return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Continue to CourtEdge</title>
       <main><h1>Continue to CourtEdge</h1><form method="post">

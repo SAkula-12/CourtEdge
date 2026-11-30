@@ -112,3 +112,11 @@ The fresh session rendered the restored match statistics. Guest history stayed s
 Completed live deletion for fixture A. Wrong password and code were denied, the correct code arrived in Mailpit, and an optional archive was stored and read from the private hosted bucket. Fixture B could not consume A's link. Explicit confirmation erased the browser cache and immediately denied A's cloud access. After the two-minute archive cooldown the loopback worker processed the job and delivered completion mail. Narrow hosted checks confirmed the archive object, Auth identity and match row were gone. Fixture B still signed in and retained the same match for Google and Stripe sandbox acceptance.
 
 Sent the Founder the Google test-client setup for the existing hosted development project and the exact loopback callback on port 3214. Public signup stays disabled. Keep synthetic fixture identities available for Google and Stripe acceptance.
+
+## Google OAuth pilot
+
+Confirmed the hosted Google provider is enabled and public signup remains disabled. QA signed into the retained synthetic account, started manual linking, and reached Google's real sign-in page. The observed redirect targeted the exact development Supabase callback and used email and profile scopes. The Founder must complete Google consent with the approved synthetic identity before QA can verify same-account ownership and returning sign-in.
+
+Fixed OAuth cancellation routing and stale linking state. The callback now clears pending link intent on a provider error or a new ordinary sign-in. Link success requires the returned Google identity as well as the expected subject and active admitted account. Security independently approved the source changes. QA verified the cancellation redirect and cookie clearing.
+
+DevOps downloaded and verified a portable Stripe CLI 1.55.17 for local sandbox event forwarding. Stripe sandbox keys, test prices and billing portal configuration remain pending.
