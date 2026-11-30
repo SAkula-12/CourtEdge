@@ -6,6 +6,7 @@ export type AccountConfig = {
   appOrigin: string;
   mode: "local" | "development";
   googleEnabled: boolean;
+  googleRegistrationEnabled: boolean;
   fixtureEnabled: boolean;
 };
 
@@ -42,6 +43,9 @@ export function getAccountConfig(): AccountConfig | null {
     appOrigin: app.origin,
     mode,
     googleEnabled: process.env.COURTEDGE_GOOGLE_ENABLED === "true",
+    googleRegistrationEnabled: process.env.COURTEDGE_GOOGLE_ENABLED === 'true' &&
+      process.env.COURTEDGE_GOOGLE_REGISTRATION_ENABLED === 'true' &&
+      process.env.COURTEDGE_ACCOUNT_FIXTURES === 'true',
     fixtureEnabled: process.env.COURTEDGE_ACCOUNT_FIXTURES === 'true',
   };
 }

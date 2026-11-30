@@ -18,6 +18,7 @@ export type AccountMembership = {
 export type AccountView = {
   state: "disabled" | "signed-out" | "pending" | "active" | "unavailable";
   googleEnabled: boolean;
+  googleRegistrationEnabled?: boolean;
   registrationEnabled: boolean;
   deletionEnabled: boolean;
   recoveryEnabled?: boolean;
@@ -110,6 +111,7 @@ export async function getAccountView(includeBilling = false): Promise<AccountVie
   const fixtureIdentity = Boolean(config?.fixtureEnabled && getAccountAdmin() && hexKey(process.env.COURTEDGE_INVITE_KEY) && fixtureMailConfigured());
   const flags = {
     googleEnabled: config?.googleEnabled === true,
+    googleRegistrationEnabled: Boolean(config?.googleRegistrationEnabled && getAccountAdmin() && hexKey(process.env.COURTEDGE_INVITE_KEY)),
     registrationEnabled: fixtureIdentity,
     canRequestRecovery: fixtureIdentity,
     deletionEnabled: false,
@@ -121,12 +123,13 @@ export async function getAccountView(includeBilling = false): Promise<AccountVie
     const { user, account, client } = actor;
     if (!account) return { state: "pending", ...flags, email: user.email };
     const { deletionAvailable, getDeletionView } = await import("./lifecycle");
+    const fixturePrivacyEnabled = Boolean(deletionAvailable() && user.email && isFixtureEmail(user.email));
     const [profile, preferences, membership, entitlements, deletion, jar] = await Promise.all([
       client.from("ce_profiles").select("experience,competitive_level,rating,dominant_hand,backhand,surface,play_frequency,practice_frequency,goals,improvement").eq("account_id", account.id).maybeSingle(),
       client.from("ce_preferences").select("scoring_format,third_set_format").eq("account_id", account.id).maybeSingle(),
       client.from("ce_memberships").select("status,plan_label,renewal_at,cancel_at_period_end").eq("account_id", account.id).maybeSingle<AccountMembership>(),
       client.from("ce_entitlements").select("feature,valid_until,usage_limit").eq("account_id", account.id),
-      deletionAvailable() ? getDeletionView(actor) : undefined,
+      fixturePrivacyEnabled ? getDeletionView(actor) : undefined,
       cookies(),
     ]);
     const billing = includeBilling ? await (await import('./billing')).billingView(actor) : {};
@@ -134,8 +137,8 @@ export async function getAccountView(includeBilling = false): Promise<AccountVie
       state: "active", ...flags, email: user.email, account,
       ...billing,
       recoveryEnabled: canRecover(actor, jar.get(recoveryCookie)?.value),
-      deletionEnabled: deletionAvailable(),
-      exportEmailEnabled: deletionAvailable() && Boolean(user.email && isFixtureEmail(user.email)),
+      deletionEnabled: fixturePrivacyEnabled,
+      exportEmailEnabled: fixturePrivacyEnabled,
       exportAvailable: account.state === 'active',
       googleLinked: user.identities?.some(identity => identity.provider === 'google'),
       deletion,

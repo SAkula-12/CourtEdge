@@ -24,7 +24,7 @@ export default async function AccountPage({ searchParams }: Readonly<AccountPage
       {view.state === 'signed-out' && (
         <div className={styles.actions}>
           <Link href="/account/login" prefetch={false} className="ce-primary ce-action">Sign in</Link>
-          {view.registrationEnabled && <Link href="/account/register" prefetch={false} className="ce-secondary ce-action">Use an invitation</Link>}
+          {(view.registrationEnabled || view.googleRegistrationEnabled) && <Link href="/account/register" prefetch={false} className="ce-secondary ce-action">Use an invitation</Link>}
           <BrowserProfileLink />
         </div>
       )}

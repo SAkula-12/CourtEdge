@@ -1,15 +1,17 @@
 import "server-only";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { authorizeCacheCleanup, cancelSignoutCleanup } from "./cleanup";
 import { getAccountConfig, hexKey, type AccountConfig } from "./config";
 import { accountRedirect, providerNavigation } from "./http";
-import { canRecover, createAccountServerClient, freshPassword, getAccountActor, getAccountAdmin, issueRecovery, linkCookie, recoveryCookie } from "./session";
+import { canRecover, createAccountServerClient, freshPassword, getAccountActor, getAccountAdmin, issueRecovery, linkCookie, recoveryCookie, uuidPattern } from "./session";
 import { accountCookieOptions } from "./supabase";
 
 const emailPattern = /^[^\s@<>\x00-\x1f\x7f]+@[^\s@<>\x00-\x1f\x7f]+\.[^\s@<>\x00-\x1f\x7f]+$/u;
 const fixturePattern = /@(?:[a-z0-9-]+\.)*example\.test$/i;
+const googleInviteCookie = 'ce-google-invite';
+const digestPattern = /^[a-f0-9]{64}$/;
 export function normalizedEmail(value: string): string | null {
   const email = value.trim().toLowerCase();
   return email.length <= 254 && emailPattern.test(email) ? email : null;
@@ -86,6 +88,66 @@ export async function register(form: URLSearchParams, config: AccountConfig) {
   return accountRedirect("/account/login", sent ? "confirm-email" : "delivery-failed");
 }
 
+function inviteBinding(key: Buffer, context: string, value: string): string {
+  return createHmac('sha256', key).update(context + ':' + value).digest('hex');
+}
+
+export async function registerGoogle(form: URLSearchParams, config: AccountConfig, client: SupabaseClient) {
+  const fail = () => accountRedirect('/account/register', 'request-failed');
+  const admin = getAccountAdmin();
+  const key = hexKey(process.env.COURTEDGE_INVITE_KEY);
+  if (!config.googleRegistrationEnabled || !admin || !key) return accountRedirect('/account/register', 'unavailable');
+  await clearGoogleIntent(config);
+  const email = normalizedEmail(form.get('email') ?? '');
+  const invite = form.get('invite_code') ?? '';
+  if (!email || !/^[A-Za-z0-9_-]{32,128}$/.test(invite) || !await allowAttempt('google-invite', email, 5)) return fail();
+
+  const digest = inviteBinding(key, 'invite', invite);
+  const marker = inviteBinding(key, 'google-enrollment', digest);
+  const lease = randomUUID();
+  const reserved = await admin.rpc('ce_google_invite_reserve', { p_digest: digest, p_email: email, p_lease: lease });
+  if (reserved.error || reserved.data !== true) return fail();
+  const pending = await admin.rpc('ce_google_invite_subject', { p_digest: digest, p_lease: lease, p_marker: marker });
+  if (pending.error) return fail();
+  let subject = typeof pending.data === 'string' ? pending.data : null;
+  if (!subject) {
+    const created = await admin.auth.admin.createUser({
+      email, email_confirm: false, app_metadata: { ce_google_enrollment: marker },
+    });
+    if (created.error || !created.data.user || created.data.user.app_metadata.ce_google_enrollment !== marker) return fail();
+    subject = created.data.user.id;
+  }
+  if (!uuidPattern.test(subject)) return fail();
+  const result = await client.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: config.appOrigin + '/api/account/callback', skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
+  });
+  if (result.error || !result.data.url || new URL(result.data.url).origin !== config.url) return fail();
+  const intent = [digest, lease, subject].join('.');
+  (await cookies()).set(googleInviteCookie, intent + '.' + inviteBinding(key, 'google-intent', intent),
+    { ...accountCookieOptions(config), maxAge: 600 });
+  return providerNavigation(result.data.url);
+}
+
+async function finishGoogleRegistration(config: AccountConfig, intent: string, providerUserId: string | undefined): Promise<boolean> {
+  const key = hexKey(process.env.COURTEDGE_INVITE_KEY);
+  const admin = getAccountAdmin();
+  if (!config.googleRegistrationEnabled || !key || !admin) return false;
+  const parts = intent.split('.');
+  const [digest, lease, subject, signature] = parts;
+  if (parts.length !== 4 || !digestPattern.test(digest) || !uuidPattern.test(lease) || !uuidPattern.test(subject) ||
+      !digestPattern.test(signature) || subject !== providerUserId) return false;
+  const expected = inviteBinding(key, 'google-intent', parts.slice(0, 3).join('.'));
+  if (!timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex'))) return false;
+  const actor = await getAccountActor();
+  if (!actor || actor.account || actor.user.id !== subject) return false;
+  const { data, error } = await admin.rpc('ce_google_invite_finish', {
+    p_digest: digest, p_lease: lease, p_marker: inviteBinding(key, 'google-enrollment', digest),
+    p_subject: subject, p_session: actor.sessionId,
+  });
+  return !error && data === true;
+}
+
 export async function login(form: URLSearchParams, client: SupabaseClient) {
   const email = normalizedEmail(form.get("email") ?? "");
   const password = form.get("password") ?? "";
@@ -133,7 +195,7 @@ export async function updatePassword(form: URLSearchParams, config: AccountConfi
 
 export async function google(form: URLSearchParams, config: AccountConfig, client: SupabaseClient, link: boolean) {
   if (!config.googleEnabled) return accountRedirect("/account/login", "unavailable");
-  if (!link) await clearGoogleLink(config);
+  await clearGoogleIntent(config);
   const redirectTo = config.appOrigin + "/api/account/callback";
   const options = { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: "select_account" } };
   const actor = link ? await getAccountActor() : null;
@@ -156,8 +218,11 @@ export function isOAuthFailure(query: URLSearchParams): boolean {
   return ['error', 'error_code', 'error_description'].some(name => query.has(name));
 }
 
-async function clearGoogleLink(config: AccountConfig): Promise<void> {
-  (await cookies()).set(linkCookie, "", { ...accountCookieOptions(config), maxAge: 0 });
+async function clearGoogleIntent(config: AccountConfig): Promise<void> {
+  const jar = await cookies();
+  for (const name of [linkCookie, googleInviteCookie]) {
+    if (jar.has(name)) jar.set(name, '', { ...accountCookieOptions(config), maxAge: 0 });
+  }
 }
 
 export async function logout(client: SupabaseClient, allDevices: boolean, accountId?: string) {
@@ -177,9 +242,10 @@ export async function callback(request: Request, fields?: URLSearchParams) {
   const type = fields?.get('type');
   const jar = await cookies();
   const linkedOwner = jar.get(linkCookie)?.value;
+  const inviteIntent = jar.get(googleInviteCookie)?.value;
   if (!fields && isOAuthFailure(query)) {
-    if (linkedOwner) await clearGoogleLink(config);
-    return accountRedirect("/account/login", "request-failed");
+    await clearGoogleIntent(config);
+    return accountRedirect(inviteIntent ? '/account/register' : '/account/login', 'request-failed');
   }
   let result;
   if (!fields && code && code.length <= 256 && config.googleEnabled) {
@@ -188,10 +254,11 @@ export async function callback(request: Request, fields?: URLSearchParams) {
     (type === 'signup' || type === 'recovery')) {
     result = await client.auth.verifyOtp({ token_hash: hash, type });
   }
-  if (linkedOwner) await clearGoogleLink(config);
-  if (!result || result.error || (linkedOwner && (!code || result.data.user?.id !== linkedOwner))) {
+  if (linkedOwner || inviteIntent) await clearGoogleIntent(config);
+  if (!result || result.error || (linkedOwner && (!code || result.data.user?.id !== linkedOwner)) ||
+      (inviteIntent && (!code || fields || !await finishGoogleRegistration(config, inviteIntent, result.data.user?.id)))) {
     if (result?.data.session) await client.auth.signOut({ scope: "local" });
-    return accountRedirect("/account/login", "request-failed");
+    return accountRedirect(inviteIntent ? '/account/register' : '/account/login', 'request-failed');
   }
   const actor = await getAccountActor();
   if (actor?.account?.state !== "active" ||

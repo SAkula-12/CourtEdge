@@ -20,6 +20,14 @@ The four reviewed migrations were applied and checked on development project `tw
 
 [Supabase local development](https://supabase.com/docs/guides/local-development) · [Supabase Google sign-in](https://supabase.com/docs/guides/auth/social-login/auth-google) · [Supabase MCP](https://supabase.com/docs/guides/ai-tools/mcp)
 
+## Direct Google registration pilot
+
+The existing verified email/password account can continue using its password or a linked Google identity. Direct Google onboarding uses a separate invitation for the exact email of a distinct synthetic Google tester. Keep Supabase public signup disabled. Apply the additional independently reviewed migration only after Founder authorization. Then issue an invitation with `purpose='google'` and set `COURTEDGE_GOOGLE_REGISTRATION_ENABLED=true` locally alongside the Google and fixture switches. Email/password invitations keep their default purpose.
+
+From a signed-out regular Chrome window, open the local registration page and choose **Register with Google**. Enter the invitation and its Google email. Complete Google consent using that same tester, then set your CourtEdge display name. Sign out and use **Continue with Google** to verify returning access without another invitation. Include a different approved synthetic Google identity for the mismatch test only if it is available. Keep Mailpit and Stripe on the existing `example.test` fixture account.
+
+If consent is interrupted, retry the same unexpired invitation after its ten-minute lease. If it expired after creating an Auth placeholder, have an authorized operator verify that the marked synthetic identity has no CourtEdge account before removing it and issuing a fresh invitation. Keep Google as the only enabled social provider for this pilot.
+
 ## Stripe sandbox
 
 1. Use a dedicated Stripe sandbox with two synthetic recurring USD prices and an enabled customer portal configuration. Configure portal payment methods, invoices, subscription changes between the approved test prices, and cancellation. Provide the sandbox key, portal configuration ID and comma-separated price IDs in the untracked environment. CourtEdge uses Stripe product labels for comparison. Production names and prices remain a Founder decision.

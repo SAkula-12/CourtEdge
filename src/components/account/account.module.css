@@ -24,6 +24,7 @@
 .auth { max-width: 500px; }
 .auth .header { margin-bottom: 20px; }
 .form { display: grid; gap: 16px; max-width: 52rem; }
+.registrationDivider { border-top: 1px solid var(--ce-border); padding-top: 16px; }
 .formGroup { display: grid; gap: 16px; }
 .label { display: grid; align-content: start; min-width: 0; gap: 5px; font-size: .875rem; font-weight: 600; }
 .label > .help { font-weight: 400; }

@@ -1,6 +1,6 @@
 import { accountForm, accountJson, accountRedirect, sameAccountOrigin } from '@/lib/account/http';
 import { getAccountConfig } from '@/lib/account/config';
-import { google, login, logout, recovery, register, updatePassword } from '@/lib/account/identity';
+import { google, login, logout, recovery, register, registerGoogle, updatePassword } from '@/lib/account/identity';
 import { createAccountServerClient, getAccountActor } from '@/lib/account/session';
 
 const choices = {
@@ -46,6 +46,7 @@ export async function POST(request: Request, context: { params: Promise<{ action
     switch (action) {
       case 'login': return await login(form, client);
       case 'register': return await register(form, config);
+      case 'google-register': return await registerGoogle(form, config, client);
       case 'recover': return await recovery(form, config);
       case 'password': return await updatePassword(form, config);
       case 'google': return await google(form, config, client, false);

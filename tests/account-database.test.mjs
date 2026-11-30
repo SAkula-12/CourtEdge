@@ -22,8 +22,10 @@ before(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
     alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
     create schema auth; create schema storage;
-    create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
+    create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb, raw_app_meta_data jsonb);
     create table auth.sessions (id uuid primary key, user_id uuid references auth.users on delete cascade, not_after timestamptz);
+    create table auth.identities (user_id uuid references auth.users on delete cascade, provider text, identity_data jsonb);
+    create table auth.mfa_amr_claims (session_id uuid references auth.sessions on delete cascade, authentication_method text);
     create function auth.jwt() returns jsonb language sql stable as $$
       select nullif(current_setting('request.jwt.claims', true),'')::jsonb $$;
     create function auth.uid() returns uuid language sql stable as $$ select (auth.jwt()->>'sub')::uuid $$;
@@ -142,6 +144,80 @@ test('invitation enrollment is address-bound, leased, single-use and blocked fro
   assert.equal(await scalar('select id from ce_my_account()'),invited);
   const summary = (await db.query('select * from ce_my_account()')).rows[0];
   assert.deepEqual(Object.keys(summary).sort(), ['display_name', 'id', 'state']);
+});
+
+test('direct Google enrollment binds its purpose, trusted placeholder, verified identity and live OAuth session', async () => {
+  const invited = randomUUID();
+  const invitedSession = randomUUID();
+  const email = 'google-pilot@example.test';
+  const digest = 'b'.repeat(64);
+  const passwordDigest = 'c'.repeat(64);
+  const marker = 'd'.repeat(64);
+  const initialLease = randomUUID();
+  const finalLease = randomUUID();
+  const reserve = (code, recipient, lease) => scalar('select ce_google_invite_reserve($1,$2,$3)', [code,recipient,lease]);
+  const subject = (lease, proof) => scalar('select ce_google_invite_subject($1,$2,$3)', [digest,lease,proof]);
+  const finish = (lease = finalLease, ownerId = invited, sessionId = invitedSession, proof = marker) =>
+    scalar('select ce_google_invite_finish($1,$2,$3,$4,$5)', [digest,lease,proof,ownerId,sessionId]);
+
+  await db.query(`insert into ce_private.invites(code_digest,email,purpose,expires_at)
+    values ($1,$3,'google',now()+interval '1 hour'), ($2,$3,'password',now()+interval '1 hour')`,
+    [digest,passwordDigest,email]);
+  await db.query('insert into auth.users(id,email,raw_user_meta_data) values ($1,$2,$3)',
+    [invited,email,{ce_google_enrollment:marker,ce_enrollment:marker}]);
+  await db.query('insert into auth.sessions(id,user_id) values ($1,$2)', [invitedSession,invited]);
+  await asAccount();
+  await denied('select ce_google_invite_reserve($1,$2,$3)', [digest,email,initialLease]);
+  await denied('select ce_google_invite_subject($1,$2,$3)', [digest,initialLease,marker]);
+  await denied('select ce_google_invite_finish($1,$2,$3,$4,$5)', [digest,initialLease,marker,invited,invitedSession]);
+  await asServer();
+  assert.equal(await reserve(passwordDigest,email,initialLease),false);
+  assert.equal(await reserve(digest,address,initialLease),false);
+  assert.equal(await scalar('select ce_reserve_invite($1,$2,$3)', [digest,email,initialLease]),false);
+  assert.equal(await reserve(digest,email,initialLease),true);
+  assert.equal(await reserve(digest,email,finalLease),false);
+  assert.equal(await subject(initialLease,marker),null);
+  assert.equal(await scalar('select ce_invite_unfinished($1,$2,$3)', [digest,initialLease,marker]),null);
+  assert.equal(await scalar('select ce_finish_invite($1,$2,$3)', [digest,initialLease,invited]),false);
+  await db.exec('reset role');
+  await db.query('update auth.users set raw_app_meta_data=$1 where id=$2', [{ce_google_enrollment:marker},invited]);
+  await asServer(); assert.equal(await subject(initialLease,marker),invited);
+  await db.exec('reset role');
+  await db.query("update ce_private.invites set reserved_until=now()-interval '1 second' where code_digest=$1",[digest]);
+  await db.query('update auth.users set email_confirmed_at=now() where id=$1',[invited]);
+  await asServer();
+  assert.equal(await subject(initialLease,marker),null);
+  assert.equal(await reserve(digest,email,finalLease),true);
+  assert.equal(await subject(finalLease,marker),invited);
+  assert.equal(await subject(finalLease,firstCode),null);
+  await asAccount(invited,invitedSession);
+  assert.equal(await scalar('select count(*)::int from ce_my_account()'),0);
+  await asServer(); assert.equal(await finish(),false);
+  await db.exec('reset role');
+  await db.query('insert into auth.identities values ($1,$2,$3)', [invited,'google',{email,email_verified:true}]);
+  await asServer(); assert.equal(await finish(),false);
+  await db.exec('reset role');
+  await db.query('insert into auth.mfa_amr_claims values ($1,$2)', [invitedSession,'oauth']);
+  for (const identity of [{email:address,email_verified:true},{email,email_verified:false}]) {
+    await db.query('update auth.identities set identity_data=$1 where user_id=$2',[identity,invited]);
+    await asServer(); assert.equal(await finish(),false);
+    await db.exec('reset role');
+  }
+  await db.query('update auth.identities set identity_data=$1 where user_id=$2',[{email,email_verified:true},invited]);
+  await db.query("update auth.sessions set not_after=now()-interval '1 second' where id=$1",[invitedSession]);
+  await asServer(); assert.equal(await finish(),false);
+  await db.exec('reset role');
+  await db.query('update auth.sessions set not_after=null where id=$1',[invitedSession]);
+  await asServer();
+  assert.equal(await finish(initialLease),false);
+  assert.equal(await finish(finalLease,owner),false);
+  assert.equal(await finish(finalLease,invited,otherSession),false);
+  assert.equal(await finish(finalLease,invited,invitedSession,firstCode),false);
+  assert.equal(await finish(),true);
+  assert.equal(await finish(),false);
+  assert.equal(await reserve(digest,email,randomUUID()),false);
+  await asAccount(invited,invitedSession);
+  assert.equal(await scalar('select id from ce_my_account()'),invited);
 });
 
 test('entitlements require a live membership, owner match and unexpired server grant', async () => {

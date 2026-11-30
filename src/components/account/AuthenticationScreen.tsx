@@ -12,6 +12,7 @@ interface AuthView {
   state: 'disabled' | 'signed-out' | 'pending' | 'active' | 'unavailable';
   googleEnabled: boolean;
   registrationEnabled: boolean;
+  googleRegistrationEnabled?: boolean;
   canRequestRecovery?: boolean;
   recoveryEnabled?: boolean;
 }
@@ -40,7 +41,8 @@ export function AuthenticationScreen({ mode, view, status }: Readonly<{ mode: Au
 }
 
 function AuthContent({ mode, view }: Readonly<{ mode: AuthMode; view: AuthView }>): ReactNode {
-  if (mode === 'register' && !view.registrationEnabled) {
+  const canRegister = view.registrationEnabled || view.googleRegistrationEnabled === true;
+  if (mode === 'register' && !canRegister) {
     return <><p className={styles.description}>Registrations are closed in this environment.</p><Link href="/account/login" className={styles.inlineLink}>Back to sign in</Link></>;
   }
   if (mode === 'recover' && !view.canRequestRecovery) {
@@ -52,7 +54,7 @@ function AuthContent({ mode, view }: Readonly<{ mode: AuthMode; view: AuthView }
   const actions = { login: 'Sign in', recover: 'Send recovery email', password: 'Update password' };
   return (
     <div className={styles.form}>
-      {mode === 'register' ? <RegistrationForm /> : (
+      {mode === 'register' ? <RegistrationForm emailEnabled={view.registrationEnabled} googleEnabled={view.googleRegistrationEnabled === true} /> : (
         <AccountForm action={mode} label={actions[mode]}>
           {mode !== 'password' && (
             <label className={styles.label}>Email
@@ -72,7 +74,7 @@ function AuthContent({ mode, view }: Readonly<{ mode: AuthMode; view: AuthView }
       )}
       <div className={styles.actions}>
         {mode === 'login' && view.canRequestRecovery && <Link href="/account/recover" prefetch={false} className={styles.inlineLink}>Forgot password?</Link>}
-        {mode === 'login' && view.registrationEnabled && <Link href="/account/register" prefetch={false} className={styles.inlineLink}>Use an invitation</Link>}
+        {mode === 'login' && canRegister && <Link href="/account/register" prefetch={false} className={styles.inlineLink}>Use an invitation</Link>}
         {mode !== 'login' && <Link href="/account/login" prefetch={false} className={styles.inlineLink}>Back to sign in</Link>}
         <BrowserProfileLink />
       </div>
