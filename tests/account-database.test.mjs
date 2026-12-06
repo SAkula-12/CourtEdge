@@ -347,3 +347,62 @@ test('Stripe customer provisioning is leased and deletion can inspect an unfinis
   assert.deepEqual(await scalar('select ce_stripe_delete_customer($1)',[owner]),{id:'cus_Fixture',busy:false,retryable:true});
   assert.equal(await checkout(randomUUID()),false);
 });
+
+test('Stripe reconciliation conflicts fail closed and reject stale snapshots', async () => {
+  const customer = 'cus_ConflictFixture';
+  const first = '2026-11-28T00:00:00.000Z';
+  const conflict = '2026-11-28T00:01:00.000Z';
+  const next = '2026-11-28T00:02:00.000Z';
+  const active = (started) => scalar(`select ce_stripe_update($1,$2,'sub_Fixture','active','Fixture',
+    now()+interval '1 day',false,'test-membership',null)`, [customer,started]);
+  const flag = (started) => scalar('select ce_stripe_reconciliation_conflict($1,$2)', [customer,started]);
+
+  await asAccount();
+  await denied('select ce_stripe_reconciliation_conflict($1,$2)', [customer,conflict]);
+  await db.exec('set local role anon');
+  await denied('select ce_stripe_reconciliation_conflict($1,$2)', [customer,conflict]);
+  await asServer();
+  const lease = randomUUID();
+  assert.equal(await scalar('select ce_stripe_checkout_lease($1,$2,false)', [owner,lease]), true);
+  assert.equal(await scalar('select ce_stripe_customer($1,$2,$3)', [owner,customer,lease]), customer);
+
+  // An ambiguous first event must leave an explicit state even without prior membership.
+  await flag(first);
+  assert.equal(await scalar('select status from ce_memberships where account_id=$1', [owner]), 'reconciliation_required');
+  await active(conflict);
+  assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [owner]), 1);
+
+  // An older ambiguity cannot overwrite newer legitimate data.
+  await flag(first);
+  assert.equal(await scalar('select status from ce_memberships where account_id=$1', [owner]), 'active');
+
+  await flag(next);
+  const { rows } = await db.query(`select status,plan_label,renewal_at,provider_subscription_id,cancel_at_period_end
+    from ce_memberships where account_id=$1`, [owner]);
+  assert.deepEqual(rows, [{ status: 'reconciliation_required', plan_label: null, renewal_at: null,
+    provider_subscription_id: null, cancel_at_period_end: false }]);
+  assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [owner]), 0);
+
+  // Authenticated owner sees reconciliation_required and zero entitlements, and equal/null/unknown inputs are no-ops.
+  await asAccount();
+  assert.equal(await scalar('select status from ce_memberships where account_id=$1', [owner]), 'reconciliation_required');
+  assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [owner]), 0);
+  await asServer();
+  await flag(next);
+  await flag(null);
+  await scalar('select ce_stripe_reconciliation_conflict($1,$2)', ['cus_Unknown', '2026-11-28T00:05:00.000Z']);
+  assert.equal(await scalar('select status from ce_memberships where account_id=$1', [owner]), 'reconciliation_required');
+
+  // Non-default entitlements are also cleared on reconciliation conflict, and null subscription cancels cleanly.
+  await db.query(`insert into ce_entitlements(account_id,feature,valid_until) values($1,'extra-feature',now()+interval '1 day')`, [owner]);
+  await flag('2026-11-28T00:02:30.000Z');
+  assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [owner]), 0);
+  await scalar(`select ce_stripe_update($1,'2026-11-28T00:02:45.000Z',null,'canceled',null,null,false,null,null)`, [customer]);
+  assert.equal(await scalar('select status from ce_memberships where account_id=$1', [owner]), 'canceled');
+
+  await active(conflict);
+  assert.equal(await scalar('select status from ce_memberships where account_id=$1', [owner]), 'canceled');
+  await active('2026-11-28T00:03:00.000Z');
+  assert.equal(await scalar('select status from ce_memberships where account_id=$1', [owner]), 'active');
+  assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [owner]), 1);
+});

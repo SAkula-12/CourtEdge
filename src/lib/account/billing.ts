@@ -19,7 +19,7 @@ function settings() {
   const portal = process.env.COURTEDGE_STRIPE_TEST_PORTAL ?? '';
   const prices = [...new Set((process.env.COURTEDGE_STRIPE_TEST_PRICES ?? '').split(',').map(value => value.trim()))];
   if (!account?.fixtureEnabled || process.env.COURTEDGE_STRIPE_TEST_ENABLED !== 'true'
-    || !/^(?:sk|rk)_test_[A-Za-z0-9]+$/.test(key) || !/^whsec_[A-Za-z0-9]+$/.test(webhook)
+    || !/^rk_test_[A-Za-z0-9]+$/.test(key) || !/^whsec_[A-Za-z0-9]+$/.test(webhook)
     || !/^bpc_[A-Za-z0-9]+$/.test(portal) || prices.length > 8 || !prices.every(id => priceId.test(id))) return null;
   return { key, webhook, portal, prices, origin: account.appOrigin };
 }
@@ -114,29 +114,41 @@ export async function billingSession(actor: AccountActor, action: string, price:
 }
 
 async function startCheckout(config: Config, id: string, price: string, settingsUrl: string) {
-  type Checkout = { id: string; livemode: boolean; url: string; customer: string; mode: string; metadata?: { ce_price?: string } };
+  type Checkout = { id: string; livemode: boolean; url: string; customer: string; mode: string; status: string; metadata?: { ce_price?: string } };
   const [subscriptions, open] = await Promise.all([
     listSubscriptions(config, id),
     stripe<{ data: Checkout[]; has_more: boolean }>(config, 'checkout/sessions?limit=10&status=open&customer=' + id),
   ]);
   if (subscriptions.some(row => row.status !== 'canceled' && row.status !== 'incomplete_expired')) throw new Error('Use the billing portal');
-  if (open.has_more || open.data.some(row => row.livemode !== false || row.customer !== id || !/^cs_test_[A-Za-z0-9]+$/.test(row.id))) {
+  const belongsToCustomer = (row: Checkout) => row.livemode === false && row.customer === id && /^cs_test_[A-Za-z0-9]+$/.test(row.id);
+  if (open.has_more || open.data.some(row => !belongsToCustomer(row) || row.status !== 'open')) {
     throw new Error('Unexpected checkout');
   }
   const reusable = open.data.length === 1 && open.data[0].mode === 'subscription' && open.data[0].metadata?.ce_price === price;
+  let candidate = open.data[0];
   if (!reusable) {
-    for (const row of open.data) await stripe(config, 'checkout/sessions/' + row.id + '/expire', {});
-    // A previously open session may have completed while the replacement was being requested.
-    if (open.data.length && (await listSubscriptions(config, id)).some(row => !['canceled','incomplete_expired'].includes(row.status))) {
+    await Promise.all(open.data.map(row => stripe(config, 'checkout/sessions/' + row.id + '/expire', {})));
+    const { data: history } = await stripe<{ data: Checkout[] }>(config, 'checkout/sessions?limit=1&customer=' + id);
+    const latest = history[0];
+    if (latest && (!belongsToCustomer(latest) || !['complete', 'expired'].includes(latest.status))) {
+      throw new Error('Checkout already processing');
+    }
+    // A session may have completed between the original subscription and open-session reads.
+    if ((open.data.length || latest?.status === 'complete')
+      && (await listSubscriptions(config, id)).some(row => !['canceled','incomplete_expired'].includes(row.status))) {
       throw new Error('Use the billing portal');
     }
+    // The last closed session identifies a new attempt while retries with no new session share the same key.
+    candidate = await stripe<Checkout>(config, 'checkout/sessions', {
+      mode: 'subscription', customer: id, 'line_items[0][price]': price, 'line_items[0][quantity]': '1',
+      'metadata[ce_price]': price,
+      success_url: settingsUrl + '&status=billing-returned', cancel_url: settingsUrl + '&status=billing-canceled',
+    }, ['courtedge-test-checkout', id, price, latest?.id ?? 'first'].join('-'));
   }
-  const session = reusable ? open.data[0] : await stripe<Checkout>(config, 'checkout/sessions', {
-    mode: 'subscription', customer: id, 'line_items[0][price]': price, 'line_items[0][quantity]': '1',
-    'metadata[ce_price]': price,
-    success_url: settingsUrl + '&status=billing-returned', cancel_url: settingsUrl + '&status=billing-canceled',
-  }, ['courtedge-test-checkout', id, price, open.data[0]?.id ?? Math.floor(Date.now() / 1_800_000)].join('-'));
-  if (session.livemode !== false || session.customer !== id || !session.id.startsWith('cs_test_')) throw new Error('Unexpected checkout');
+  if (!belongsToCustomer(candidate)) throw new Error('Unexpected checkout');
+  const session = await stripe<Checkout>(config, 'checkout/sessions/' + candidate.id);
+  if (!belongsToCustomer(session) || session.id !== candidate.id || session.status !== 'open' || session.mode !== 'subscription'
+    || session.metadata?.ce_price !== price) throw new Error('Unexpected checkout');
   return hostedUrl(session.url, 'checkout.stripe.com');
 }
 
@@ -169,20 +181,33 @@ async function listSubscriptions(config: Config, id: string) {
   return data;
 }
 
+let lastReconcileMs = 0;
+
 async function reconcile(config: Config, id: string) {
   const admin = getAccountAdmin();
   if (!admin) throw new Error('Test billing unavailable');
-  const started = new Date().toISOString();
-  const rows = (await listSubscriptions(config, id)).filter(row => !['canceled','incomplete_expired'].includes(row.status));
-  const current = rows.length === 1 ? rows[0] : null;
+  const startedMs = Math.max(Date.now(), lastReconcileMs + 1);
+  lastReconcileMs = startedMs;
+  const started = new Date(startedMs).toISOString();
+  const allRows = await listSubscriptions(config, id);
+  const rows = allRows.filter(row => !['canceled','incomplete_expired'].includes(row.status));
+  if (rows.length > 1) {
+    const { error } = await admin.rpc('ce_stripe_reconciliation_conflict', { p_customer: id, p_started: started });
+    if (error) throw new Error('Billing reconciliation pending');
+    return;
+  }
+  const current = rows[0] ?? null;
   const item = current?.items.data.length === 1 ? current.items.data[0] : null;
   const definition = item ? await plan(config, item.price.id, false) : null;
   const end = item && current ? Math.min(item.current_period_end ?? 0, current.cancel_at ?? Infinity) : 0;
-  const status = current && statuses.includes(current.status) && definition ? current.status : 'incomplete';
+  const status = current
+    ? (statuses.includes(current.status) && definition ? current.status : 'incomplete')
+    : (allRows[0]?.status === 'incomplete_expired' ? 'incomplete_expired' : 'canceled');
+  const feature = definition && ['active', 'trialing'].includes(status) ? 'test-membership' : null;
   const { error } = await admin.rpc('ce_stripe_update', {
     p_customer: id, p_started: started, p_subscription: current?.id ?? null, p_status: status,
     p_label: definition?.label ?? null, p_renewal: end > 0 ? new Date(end * 1000).toISOString() : null,
-    p_cancel: Boolean(current?.cancel_at_period_end || current?.cancel_at), p_feature: definition ? 'test-membership' : null, p_limit: null,
+    p_cancel: Boolean(current?.cancel_at_period_end || current?.cancel_at), p_feature: feature, p_limit: null,
   });
   if (error) throw new Error('Billing reconciliation pending');
 }
@@ -199,9 +224,16 @@ export async function billingWebhook(raw: string, signature: string, now = Date.
   if (timestamps.length !== 1 || !/^\d{1,12}$/.test(timestamp) || Math.abs(now / 1000 - Number(timestamp)) > 300) return false;
   const expected = createHmac('sha256', config.webhook).update(timestamp + '.' + raw).digest();
   if (!entries.some(item => /^v1=[a-f0-9]{64}$/.test(item) && timingSafeEqual(expected, Buffer.from(item.slice(3), 'hex')))) return false;
-  const event = JSON.parse(raw) as { livemode?: boolean; type?: string; data?: { object?: { customer?: string; livemode?: boolean } } } | null;
-  if (event?.livemode !== false) return false;
-  if (!event.type || !events.has(event.type)) return true;
+  type WebhookEvent = { livemode?: boolean; type?: string; data?: { object?: { customer?: string; livemode?: boolean } } };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return false;
+  }
+  const event = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as WebhookEvent) : null;
+  if (!event || event.livemode !== false || typeof event.type !== 'string' || !event.type) return false;
+  if (!events.has(event.type)) return true;
   const object = event.data?.object;
   if (object?.livemode !== false || typeof object.customer !== 'string' || !customerId.test(object.customer)) return false;
   await reconcile(config, object.customer);

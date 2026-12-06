@@ -140,3 +140,57 @@ The Founder applied the seed. With both registration methods enabled, QA observe
 The Founder completed direct Google registration and returning Google sign-in in regular Chrome, with the Test Player profile preserved. QA independently queried only the approved synthetic address. It resolved to one active CourtEdge row and the same verified Auth user with the matching Google identity and trusted enrollment marker. The account sign-in timestamp postdates admission. The provider identity timestamp did not separately identify the returning method, which was observed by the Founder. No browser cookies were accessed.
 
 The Founder requested retirement of the original unused Google client secret. The regular Chrome sign-in route was ready. Instructed the Founder to confirm Supabase uses the replacement, disable only the original secret, and complete a fresh sign-out and Google sign-in before deleting the disabled secret. Stripe CLI is available, but the Stripe sandbox key, portal configuration, price IDs and webhook signing key are unset. Stripe acceptance will use the newer password-only synthetic fixture so the original linked fixture remains available.
+
+The Founder confirmed the original Google secret was disabled, a fresh Google login succeeded, and the original was permanently deleted. The replacement remains active. Stripe sandbox configuration is next. Requested two active recurring test prices, a sandbox portal configured for plan changes and immediate cancellation, and a restricted test key. The loopback webhook listener will use separate sandbox authorization after the initial configuration is available.
+
+## Stripe sandbox credential and configuration preflight
+
+The restricted sandbox key read both configured active licensed monthly USD prices and their products, and listed subscriptions, customers, Checkout sessions and portal configurations. The unique active sandbox portal ID was saved to ignored local configuration. A Security-reviewed disposable probe created a sandbox customer and a portal session with that configuration and removed the customer. Checkout returned HTTP 400 because the sandbox lacks an account or business name. A second diagnostic confirmed the exact error and removed its disposable customer. No Checkout was completed. Stripe's portal API reported no allowed plan-switch prices, immediate cancellation, immediate invoice proration and end-of-period downgrade conditions. The two prices are on different products. The requested outcome is immediate prorated upgrades and end-of-period cancellations and downgrades.
+
+Stripe CLI rejected listener initialization with the existing restricted app key. Leave app permissions scoped. The listener needs separate sandbox-only authorization. Billing acceptance is pending the correct sandbox business name, verified portal configuration and working loopback listener.
+
+## US Stripe sandbox cutover
+
+Founder supplied `acct_1UitavKEgGKOIjpz` as the expected target. Verify its identity and sandbox mode with a temporary restricted test credential before provider writes or environment rotation.
+
+Read-only Stripe requests with the temporary restricted test credential succeeded. The account ID matched exactly and Stripe reported country `US`. Neither the API business name nor the Dashboard display name field returned an exact `CourtEdge` match. The product list was empty, so there was no object available to confirm `livemode=false` independently. Next Founder action is to confirm or set the public business display name in the selected sandbox. No provider writes or environment rotation occurred.
+
+After the sandbox rename, Stripe returned an exact `CourtEdge` Dashboard display name, the expected account ID and country `US`. The separate public business name field is populated but differs. The catalog is still empty. Proceed with a sandbox price and a Checkout Session creation test to determine whether the account name resolves the previous provider error. Live activation remains out of scope.
+
+The Founder reports creating the US CourtEdge sandbox. Its identity and mode await independent verification. The official Stripe Codex plugin was installed with `stripe agent setup --client codex --yes`. The official CLI tools extension is installed. The current chat has no exposed Stripe planner MCP tool. The CLI planner reached its authentication prerequisite and generated no plan. No provider settings or Stripe environment values were changed during this cutover check.
+
+Architecture and Security reviewed the existing Checkout, portal, and webhook design against official guidance. Architecture flagged same-price Checkout retries that may replay a terminal session and ambiguous subscription reconciliation that can record a misleading canceled status. Track these through bounded remediation and regression review before billing acceptance. Verify owner mapping and queued erasure state before changing sandbox credentials.
+
+## Billing reliability remediation and US sandbox verification
+
+Recovered Codex's partial changes in `src/lib/account/billing.ts`, `supabase/migrations/20261206000100_stripe_reconciliation_conflict.sql`, `src/components/account/AccountWorkspace.tsx`, `tests/billing.test.mjs`, `tests/account-database.test.mjs`, and `.courtedge/phase-1b-provider-setup.md`.
+
+Verified the US Stripe sandbox (`acct_1UitavKEgGKOIjpz`, country `US`, Dashboard display name `CourtEdge`) read-only with `.env.phase1b-stripe-bootstrap`: `CourtEdge Test Plus` (`prod_VlHsAqBvgJ8OjJ`, default price `price_1UjlIuKEgGKOIjpz8nZZ62Nt`, $5 USD/month) is active with `livemode=false`, duplicate `prod_VlI9HX7n7apWLY` is inactive, and no Pro product exists yet. Portal and customer endpoints returned 403 on the scoped bootstrap key as expected.
+
+Independent Tech Lead, Security, and QA reviews of the recovered changes identified:
+- `reconcile()` passed `'incomplete'` when active subscriptions were empty and passed `'test-membership'` for `past_due`/`unpaid`/`paused`/`incomplete` statuses.
+- `reconcile()` used millisecond `Date.now()` without monotonic advancement, risking same-millisecond `refreshed_at < p_started` drops on webhook bursts.
+- `startCheckout()` expired open sessions sequentially, risking 60s `ce_stripe_checkout_lease` overrun.
+- `ce_stripe_reconciliation_conflict` deleted only `feature = 'test-membership'` instead of all entitlements for `account_id`.
+- `billingWebhook()` needed a `try/catch` around `JSON.parse` and strict `event.type` validation, and `settings()` still accepted `sk_test_` alongside `rk_test_`.
+- Test mocks needed realistic `/expire` non-open 400 rejection, `refreshed_at` ordering enforcement, and expanded Checkout/Portal/Webhook/SQL regression coverage.
+
+Applied all fixes across `src/lib/account/billing.ts`, `supabase/migrations/20261206000100_stripe_reconciliation_conflict.sql`, `src/components/account/AccountWorkspace.tsx`, `tests/billing.test.mjs`, and `tests/account-database.test.mjs`.
+
+Verified locally after final edits:
+- `node --test tests/billing.test.mjs tests/account-database.test.mjs`: 21 passed, 0 failed.
+- `npm.cmd run lint`: PASS (0 errors, 0 warnings).
+- `tsc --noEmit --incremental false`: PASS (0 errors).
+- `next build --webpack`: PASS (all routes built).
+- `npm.cmd run security:check -- --require-build`: PASS (243 source/config files + build scanned, 0 violations).
+- `git diff --check`: PASS.
+- Pending migration `supabase/migrations/20261206000100_stripe_reconciliation_conflict.sql` SHA-256: `4F020E603E7B91128541ADB16B213E933765B3783D19D2A4D20EB6FBD2460287`.
+
+Independent sign-offs completed on the final working tree:
+- **Tech Lead:** `APPROVE` (verified exact migration SHA-256 `4F020E603E7B91128541ADB16B213E933765B3783D19D2A4D20EB6FBD2460287` and all architectural remediations).
+- **Security:** `PASS` (0 open findings; verified fail-closed reconciliation, `rk_test_` key enforcement, webhook JSON/type validation, and fixture containment).
+- **QA:** `PASS` (verified 21/21 billing/database tests, ESLint 0/0, TypeScript 0, webpack build, and post-build security scan; minor note to visually check `AccountWorkspace` `reconciliation_required` rendering during live Stripe sandbox acceptance).
+
+Next required actions (awaiting Founder):
+1. Authorize applying 6th migration `supabase/migrations/20261206000100_stripe_reconciliation_conflict.sql` (SHA-256 `4F020E603E7B91128541ADB16B213E933765B3783D19D2A4D20EB6FBD2460287`) to `twmhqsmzpwdgdlazdolw`.
+2. Complete remaining US Stripe sandbox setup on `acct_1UitavKEgGKOIjpz`: create `CourtEdge Test Pro` ($10 USD/month), configure Customer Portal, issue scoped app key (`rk_test_...`), and configure Stripe CLI webhook listener for live acceptance testing.

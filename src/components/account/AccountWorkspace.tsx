@@ -69,6 +69,7 @@ const preferenceOptions = [
 const membershipStates: Readonly<Record<string, string>> = {
   active: 'Active', trialing: 'Trial', past_due: 'Past due', unpaid: 'Unpaid', paused: 'Paused',
   canceled: 'Cancelled', cancelled: 'Cancelled', incomplete: 'Incomplete', incomplete_expired: 'Expired',
+  reconciliation_required: 'Billing needs review',
 };
 
 function textValue(record: object | null | undefined, name: string): string {
@@ -206,6 +207,7 @@ function TennisProfile({ data, preview }: Readonly<{ data?: object | null; previ
 function Membership({ view, preview }: Readonly<{ view: AccountWorkspaceView; preview: boolean }>): ReactNode {
   const { membership: data, entitlements, billingPlans, hasBillingCustomer } = view;
   const billingEnabled = !preview && view.billingEnabled === true;
+  const canCheckout = data === null || data?.status === 'canceled' || data?.status === 'incomplete_expired';
   const status = data === undefined ? 'Membership unavailable' : data === null ? 'No subscription' : Object.hasOwn(membershipStates, data.status) ? membershipStates[data.status] : 'Status unavailable';
   const renewal = data?.renewal_at ? new Date(data.renewal_at) : null;
   const renewalLabel = renewal && Number.isFinite(renewal.getTime()) ? new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(renewal) : null;
@@ -217,6 +219,9 @@ function Membership({ view, preview }: Readonly<{ view: AccountWorkspaceView; pr
         {data?.plan_label && <Row label="Plan">{data.plan_label}</Row>}
         {renewalLabel && <Row label={data?.cancel_at_period_end ? 'Access ends' : 'Renewal date'}>{renewalLabel}</Row>}
       </dl>
+      {data?.status === 'reconciliation_required' && (
+        <p className={styles.description}>Multiple active subscriptions were detected. Use the billing portal to resolve duplicate subscriptions before starting a new checkout.</p>
+      )}
       {entitlements !== undefined && (
         <div className={styles.splitSection}>
           <h3>Available features</h3>
@@ -238,7 +243,7 @@ function Membership({ view, preview }: Readonly<{ view: AccountWorkspaceView; pr
                       <h4>{plan.label}</h4>
                       <span className={styles.description}>{new Intl.NumberFormat('en-US', { style: 'currency', currency: plan.currency }).format(plan.amount)} every {plan.intervalCount === 1 ? plan.interval : `${plan.intervalCount} ${plan.interval}s`}</span>
                     </div>
-                    {data === null && (
+                    {canCheckout && (
                       <AccountForm action="billing/checkout" label={`Choose ${plan.label}`}>
                         <input type="hidden" name="price_id" value={plan.id} />
                       </AccountForm>

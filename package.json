@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/account-database.test.mjs tests/analytics.test.mjs tests/organization.test.mjs tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs",
+    "test": "node --test tests/account-database.test.mjs tests/analytics.test.mjs tests/billing.test.mjs tests/organization.test.mjs tests/privacy.test.mjs tests/scoring.test.mjs tests/security.test.mjs",
     "test:organization": "node --test tests/organization.test.mjs",
     "test:smoke": "playwright test",
     "test:smoke:headed": "playwright test --headed",
