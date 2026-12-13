@@ -11,6 +11,31 @@ import { formatDisplayName, hasEligibleAdultAge } from '@/lib/privacy';
 import OnboardingWizard from '@/components/profile/OnboardingWizard';
 
 const subscribe = () => () => {};
+const LAST_LOCAL_DELETE_KEY = 'courtedge:lastLocalDeleteAt';
+const LAST_LOCAL_DELETE_EVENT = 'courtedge-last-local-delete';
+
+function subscribeLastLocalDelete(callback: () => void) {
+  window.addEventListener('storage', callback);
+  window.addEventListener(LAST_LOCAL_DELETE_EVENT, callback);
+  return () => {
+    window.removeEventListener('storage', callback);
+    window.removeEventListener(LAST_LOCAL_DELETE_EVENT, callback);
+  };
+}
+
+function getLastLocalDeleteSnapshot(): string | null {
+  try {
+    return localStorage.getItem(LAST_LOCAL_DELETE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function formatDeleteTimestamp(iso: string): string | null {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return null;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(ms);
+}
 
 function SettingRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -50,6 +75,11 @@ export default function ProfilePage() {
   const hasProfile = mounted && hasCompletedOnboarding && profile !== null;
   const wizardOpen = !isDeleting && (showWizard || (mounted && !hasCompletedOnboarding && !wizardDismissed));
   const adultProfile = hasEligibleAdultAge(profile?.age);
+  const savedDeleteIso = useSyncExternalStore(subscribeLastLocalDelete, getLastLocalDeleteSnapshot, () => null);
+  const savedDeleteFormatted = savedDeleteIso ? formatDeleteTimestamp(savedDeleteIso) : null;
+  const effectiveStatus = dataStatus ?? (savedDeleteFormatted
+    ? `Profile and match data deleted from this browser on ${savedDeleteFormatted}.`
+    : null);
 
   function requestConfirmation(action: 'reset' | 'delete') {
     confirmationOpenerRef.current = document.activeElement instanceof HTMLElement
@@ -117,7 +147,15 @@ export default function ProfilePage() {
     } else {
       try {
         await db.open();
-        setDataStatus('Profile and match data deleted from this browser.');
+        const nowIso = new Date().toISOString();
+        try {
+          localStorage.setItem(LAST_LOCAL_DELETE_KEY, nowIso);
+          window.dispatchEvent(new Event(LAST_LOCAL_DELETE_EVENT));
+        } catch {
+          // Ignore storage write errors
+        }
+        const formatted = formatDeleteTimestamp(nowIso) ?? nowIso;
+        setDataStatus(`Profile and match data deleted from this browser on ${formatted}.`);
       } catch {
         setDeleteError('Local records were deleted, but match storage could not restart. Reload CourtEdge to try again.');
       }
@@ -222,7 +260,7 @@ export default function ProfilePage() {
               </div>
             </div>
             {deleteError && <p role="alert" className="mt-4 text-sm text-[var(--ce-danger)]">{deleteError}</p>}
-            {dataStatus && <p role="status" className="mt-4 text-sm text-[var(--ce-success)]">{dataStatus}</p>}
+            {effectiveStatus && <p role="status" className="mt-4 text-sm text-[var(--ce-success)]">{effectiveStatus}</p>}
           </section>
         </div>
       )}
