@@ -29,6 +29,7 @@ const {
   generateOverallMatchSummary,
   generateOverallPlayerSummary,
   generateShotProfileInsight,
+  generateSingleMatchCoachView,
   generateTrainingPlan,
   generateTrajectoryInsight,
 } = await import('../src/lib/ai/coachEngine.ts');
@@ -236,4 +237,10 @@ test('negative clutch with critical UEs and high leakage produce priority insigh
   assert.equal(overallMatch.chartType, 'overallMatch');
   assert.equal(overallMatch.severity, 'priority');
   assert.equal(overallMatch.evidence.length, 3);
+
+  const singleView = generateSingleMatchCoachView(match);
+  assert.equal(singleView.overall.chartType, 'overallMatch');
+  assert.equal(singleView.priorities.length, 3);
+  assert.ok(singleView.priorities.every((p) => p.chartType !== 'trajectory'));
+  assert.equal(singleView.sampleNote, null);
 });

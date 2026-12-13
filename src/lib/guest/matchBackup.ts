@@ -69,10 +69,21 @@ export function serializeCourtEdgeBackup(
 
 export function parseCourtEdgeBackup(jsonText: string): CourtEdgeBackup {
   let parsed: unknown;
+  const trimmed = jsonText.trim();
   try {
-    parsed = JSON.parse(jsonText);
+    parsed = JSON.parse(trimmed);
   } catch {
-    throw new Error('Invalid backup file: could not parse JSON.');
+    const firstBrace = trimmed.indexOf('{');
+    const lastBrace = trimmed.lastIndexOf('}');
+    if (firstBrace >= 0 && lastBrace > firstBrace) {
+      try {
+        parsed = JSON.parse(trimmed.slice(firstBrace, lastBrace + 1));
+      } catch {
+        throw new Error('Invalid backup file: could not parse JSON.');
+      }
+    } else {
+      throw new Error('Invalid backup file: could not parse JSON.');
+    }
   }
   if (!isRecord(parsed)) throw new Error('Invalid backup file: root must be a JSON object.');
   if (parsed.version !== BACKUP_VERSION) {

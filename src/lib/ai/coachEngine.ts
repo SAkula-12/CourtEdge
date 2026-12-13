@@ -530,3 +530,25 @@ export function generateOverallMatchSummary(matchDetailData: MatchAnalytics | nu
     recommendedDrill: drill,
   };
 }
+
+export interface SingleMatchCoachView {
+  overall: CoachInsight;
+  priorities: CoachInsight[];
+  sampleNote: string | null;
+}
+
+export function generateSingleMatchCoachView(matchDetailData: MatchAnalytics | null): SingleMatchCoachView {
+  const overall = generateOverallMatchSummary(matchDetailData);
+  const weight: Record<CoachSeverity, number> = { priority: 3, watch: 2, strength: 1 };
+  const priorities = [
+    generateMomentumInsight(matchDetailData),
+    generateClutchInsight(matchDetailData),
+    generateShotProfileInsight(matchDetailData),
+  ].sort((a, b) => weight[b.severity] - weight[a.severity]);
+
+  const sampleNote = !matchDetailData || matchDetailData.totalPoints < 15
+    ? `Single-match sample: ${matchDetailData?.totalPoints ?? 0} logged points (log 15+ points for full match coaching).`
+    : null;
+
+  return { overall, priorities, sampleNote };
+}

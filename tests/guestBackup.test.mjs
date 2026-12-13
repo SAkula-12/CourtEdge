@@ -169,9 +169,9 @@ test('importCourtEdgeBackup rejects malformed JSON and invalid backup schemas', 
   }), targetDb), /valid string id/);
 });
 
-test('guest 1-match gate, clearLocalMatchData, and match share summary', async () => {
+test('guest unlimited matches, share summary without raw JSON, and .txt with header text import', async () => {
   assert.equal(shouldGateGuestNewMatch({ isAuthenticated: false, completedMatchCount: 0 }), false);
-  assert.equal(shouldGateGuestNewMatch({ isAuthenticated: false, completedMatchCount: 1 }), true);
+  assert.equal(shouldGateGuestNewMatch({ isAuthenticated: false, completedMatchCount: 5 }), false);
   assert.equal(shouldGateGuestNewMatch({ isAuthenticated: true, completedMatchCount: 3 }), false);
 
   const db = createMemoryDb({
@@ -208,12 +208,14 @@ test('guest 1-match gate, clearLocalMatchData, and match share summary', async (
   assert.ok(summary.includes('CourtEdge Match Summary'));
   assert.ok(summary.includes('Serve points won:'));
   assert.ok(summary.includes('AI Coach Takeaway:'));
+  assert.ok(!summary.includes('{') && !summary.includes('"version"'));
 
-  // Simulate .txt backup import round-trip after clearing
+  // Simulate .txt backup import round-trip with human-readable header text above the JSON payload
   const { json } = await exportCourtEdgeBackup(db);
+  const txtWithHeader = `${summary}\n\n${json}`;
   await clearLocalMatchData(db);
   assert.equal(await countCompletedLocalMatches(db), 0);
-  const reimported = await importCourtEdgeBackup(json, db);
+  const reimported = await importCourtEdgeBackup(txtWithHeader, db);
   assert.equal(reimported.importedMatches, 1);
   assert.equal(await countCompletedLocalMatches(db), 1);
 });

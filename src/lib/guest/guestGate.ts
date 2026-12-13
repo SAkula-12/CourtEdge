@@ -1,8 +1,10 @@
-export function shouldGateGuestNewMatch(params: {
+export function shouldGateGuestNewMatch(params?: {
   isAuthenticated: boolean;
   completedMatchCount: number;
 }): boolean {
-  return !params.isAuthenticated && params.completedMatchCount >= 1;
+  // Guest Mode supports unlimited local matches stored in Dexie.
+  void params;
+  return false;
 }
 
 export async function checkAccountAuthenticated(): Promise<boolean> {
