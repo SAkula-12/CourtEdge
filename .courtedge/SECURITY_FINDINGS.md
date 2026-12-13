@@ -36,3 +36,28 @@ The original rows are historical. The following entries supersede conflicting cl
 | SEC-014 | High, contained locally | Browser-local consent no longer overrides junior name redaction. Same-version and older profile hydration both normalize age, location and consent. Server verification remains required. |
 
 Release remains blocked. Reuse earlier evidence only when it covers the same code and runtime configuration. See the independent checkpoint for current checks.
+
+## Dependency audit recheck — December 6, 2026
+
+The previously reported `cross-spawn@7.0.6` (nested under ESLint) and `minimatch@11.0.9` (nested under `@typescript-eslint/typescript-estree`) were development-only transitive dependencies. The authorized lockfile-only update selected `cross-spawn@7.1.2` and `minimatch@11.0.10`, satisfying their existing semver ranges without changing `package.json`. The separate root `minimatch@3.1.5` remains unchanged and is not the reported `11.x` package.
+
+Current local evidence after a clean `npm ci`: installation audited 380 packages with zero vulnerabilities; `npm.cmd audit --audit-level=low` and `npm.cmd audit --omit=dev --audit-level=low` both reported zero vulnerabilities; `npm.cmd ls --all cross-spawn minimatch` confirmed the fixed packages remain dev-only. This resolves the recorded package ranges in the current lockfile, but the independent Security/QA reviews had not yet accepted the exact final diff when this note was written. Their initial requests for changes reflected offline-only audit evidence and missing clean-install verification; do not record those initial dispositions as approval.
+
+No dependency exploit was reproduced. The identified package paths are development/CI tooling rather than an application request path; CI exposure still depends on processing untrusted project inputs. Public release and unrelated production/security blockers remain unchanged. See the independent checkpoint for current checks.
+
+## Stabilization security review — December 6, 2026
+
+The independent review returned `REQUEST_CHANGES` on the then-current working tree:
+
+| Finding | Severity | Component | Disposition |
+| --- | --- | --- | --- |
+| SEC-015 | MEDIUM | `supabase/migrations/20261206000200_stripe_empty_subscription_cleanup.sql` | After a privileged customer remap, the `p_subscription IS NULL` branch could clear membership subscription fields and entitlements while leaving `provider_customer_id` stale. The Founder selected this finding for remediation. The branch now refreshes `provider_customer_id` from the trusted private customer mapping, and `tests/account-database.test.mjs` covers remap followed by null-subscription reconciliation. Security re-review accepted this local fix; final exact-diff approval remains pending because of a separate account-lifecycle remediation. |
+| SEC-002 follow-up | HIGH | `src/app/api/account/sync/route.ts` | Account sync enforces authenticated ownership but does not enforce server-verifiable guardian consent for minor-associated records and free-text notes. This extends the existing unresolved VPC blocker; no cross-account exposure or actual minor upload was observed. The Founder did not select this finding for remediation in this task. Keep cloud sync for minor-associated data blocked pending separately approved server-side VPC and applicable privacy/legal review. |
+
+The same review found no additional concrete dependency or sync-validator vulnerability. The lockfile fixes remain development-only and outside the reported advisory ranges. `src/lib/syncValidation.ts` remains unmounted and is not an authorization boundary. Hosted database state, migration application, current Stripe writes, and minor-data usage were not verified. Do not treat this review or the local test results as hosted approval.
+
+The independent Tech Lead review subsequently found that a valid active/trialing Stripe snapshot could grant an entitlement when `ce_accounts.state` was `suspended` or `deleting`, and that the billing reconciliation path did not reject a null start timestamp. The Founder selected these local remediations. Migration 002 now locks the linked account, conditionally updates and locks the trusted customer mapping before writing membership state, rejects null `p_started`, and installs a trigger that clears entitlements and invalidates active/trialing membership metadata on `suspended`/`deleting` transitions. PGlite regressions cover both serialized lifecycle orderings, reactivation without a fresh reconciliation, and null-timestamp rejection; `node --test tests/account-database.test.mjs` passes 16/16.
+
+Security re-review initially identified a PL/pgSQL syntax blocker: the function repeated `DECLARE` before each variable. The migration was corrected to one `DECLARE` section. The exact local patch then received Security `CONDITIONAL_PASS` and Tech Lead `APPROVE`; the focused QA follow-up is pending. No native PostgreSQL executable is installed, so PGlite is the only migration execution evidence and is not hosted PostgreSQL validation. Migrations remain unapplied and no hosted approval is implied.
+
+The approved Stage 3 measurement thresholds were restored: each trend window needs at least 40 logged points and two matches, with both the `|z| >= 1.645` and six-percentage-point effect gates required for directional badges. Stage 3 analytics/UI received Tech Lead `APPROVE`; QA follow-up is pending. The separate HIGH guardian-consent finding for minor-associated account sync remains out of scope and blocks public release/cloud use for that data. No hosted database state, billing activation, or Stripe writes were verified or changed.

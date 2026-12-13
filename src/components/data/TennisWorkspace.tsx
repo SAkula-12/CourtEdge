@@ -10,6 +10,10 @@ import {
 import { loadAllMatchBundles } from '@/lib/analytics/loader';
 import { useProfileStore } from '@/stores/profileStore';
 import { LoadError, Loading, MatchLink, MatchRow, Rate, Section, StatStrip, Status, dateLabel, formatRules, opponentLabel, percent, resumable, score } from './TennisUI';
+import { generateOverallPlayerSummary } from '@/lib/ai/coachEngine';
+import { GuestModeBar } from '@/components/guest/GuestModeBar';
+import { UploadBackupButton } from '@/components/guest/UploadBackupButton';
+import { CoachInsightCard } from './CoachInsightCard';
 import { PerformanceTrends } from './PerformanceTrends';
 import { useLocalAnalytics } from './useLocalAnalytics';
 import styles from './tennis.module.css';
@@ -60,6 +64,7 @@ function Overview({ data }: { data: CareerAnalytics }) {
   ] as const;
 
   return <>
+    <CoachInsightCard insight={generateOverallPlayerSummary(data, data)} actionHref="/learn" actionLabel="Open Coach & Learn" />
     <Section title="Match record" intro="Match wins and losses count decided completed matches only.">
       <StatStrip items={[
         { label: 'Matches won–lost', value: `${record.decidedWins + record.forfeitWins}–${record.decidedLosses + record.forfeitLosses}`, detail: <><Rate stat={data.matchWinPct} />{(record.forfeitWins > 0 || record.forfeitLosses > 0) && <span>{record.forfeitWins} forfeit wins · {record.forfeitLosses} forfeit losses</span>}</> },
@@ -211,12 +216,16 @@ export function TennisWorkspace() {
       <h1 className="ce-title">My Tennis</h1>
       <p className="ce-muted">Match history and performance from this browser.</p>
     </header>
+    <GuestModeBar />
     {source.state === 'loading' && <Loading />}
     {source.state === 'error' && <LoadError retry={source.retry} />}
     {bundles?.length === 0 && <div className={styles.empty}>
       <h2>No matches recorded yet</h2>
-      <p className="ce-muted">Matches you score in GameTime appear here.</p>
-      <CourtLink href="/gametime" className="ce-primary ce-action">Start a match</CourtLink>
+      <p className="ce-muted">Matches you score in GameTime appear here, or load a saved match file from your phone.</p>
+      <div className={styles.actions}>
+        <CourtLink href="/gametime" className="ce-primary ce-action">Start a match</CourtLink>
+        <UploadBackupButton onImported={source.retry} />
+      </div>
     </div>}
     {bundles && bundles.length > 0 && data && <>
       {latestActive && view !== 'trends' && <aside className={styles.notice} aria-label="Resumable match">
@@ -229,6 +238,7 @@ export function TennisWorkspace() {
         </div>
       </aside>}
       <ScopeFilters data={data} filter={filter} cohort={cohort} view={view} update={update} clear={clear} />
+      <div className="mt-3"><UploadBackupButton onImported={source.retry} /></div>
       {cohort === 'ALL' && data.cohorts.length > 1 && <p className="ce-muted mt-3 text-sm">This view combines records from all players on this device.</p>}
       <div role="tablist" aria-label="My Tennis views" className={styles.tabs}>
         {views.map(({ id, label }, index) => <button

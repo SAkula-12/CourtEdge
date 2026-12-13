@@ -26,6 +26,7 @@ export interface MatchSetup {
   surface: string;
   firstServer: 'PLAYER' | 'OPPONENT';
   targetGames?: number;
+  tiebreakTargetPoints?: number;
   // Tournament-grade settings
   tiebreakProcedure: TiebreakProcedure;
   thirdSetFormat: ThirdSetFormat;
@@ -189,6 +190,45 @@ interface MatchState {
 
 function uid(): string {
   return crypto.randomUUID();
+}
+
+const MAX_SHORT_TEXT = 64;
+const MAX_NOTE_TEXT = 4000;
+const MIN_COUNT = 1;
+const MAX_COUNT = 10000;
+
+/**
+ * Strip disallowed control characters (matching cloud snapshot `shortText` rules),
+ * trim whitespace, cap to `max` UTF-16 code units without splitting surrogate pairs,
+ * and re-trim any trailing whitespace exposed by truncation.
+ */
+function sanitizeText(value: unknown, max: number): string {
+  if (typeof value !== 'string') return '';
+  const cleaned = Array.from(value)
+    .filter((char) => {
+      const code = char.charCodeAt(0);
+      return code === 9 || code === 10 || code === 13 || (code >= 32 && code !== 127);
+    })
+    .join('')
+    .trim();
+  if (!cleaned) return '';
+  let sliced = cleaned.slice(0, max);
+  if (sliced.length === max) {
+    const lastCode = sliced.charCodeAt(sliced.length - 1);
+    if (lastCode >= 0xd800 && lastCode <= 0xdbff) {
+      sliced = sliced.slice(0, -1);
+    }
+  }
+  return sliced.trim();
+}
+
+/**
+ * Clamp a numeric count to a safe integer in `[min, max]`, falling back to
+ * `fallback` when missing or non-finite.
+ */
+function clampCount(value: unknown, fallback: number, min = MIN_COUNT, max = MAX_COUNT): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.trunc(value)));
 }
 
 /**
@@ -443,23 +483,45 @@ export const useMatchStore = create<MatchState>((set, get) => ({
 
   startSetup: () => set({ phase: 'SETUP' }),
 
-  confirmSetup: (setup) => runScoringWrite(async () => {
-    const { phase, matchId: activeMatchId } = get();
-    if ((phase !== 'SETUP' && phase !== 'IDLE') || activeMatchId) return;
+  confirmSetup: async (setup) => {
+    if (get().role !== 'PRIMARY') return;
+    return runScoringWrite(async () => {
+      const state = get();
+      if (state.role !== 'PRIMARY') return;
+      const { phase, matchId: activeMatchId } = state;
+      if ((phase !== 'SETUP' && phase !== 'IDLE') || activeMatchId) return;
     const matchId = uid();
     const setId = uid();
     const gameId = uid();
 
-    const targetGames = setup.targetGames ?? parseTargetGames(setup.format);
-    const fullSetup: MatchSetup = { ...setup, targetGames };
+    const playerName = sanitizeText(setup.playerName, MAX_SHORT_TEXT) || 'Player';
+    const opponentName = sanitizeText(setup.opponentName, MAX_SHORT_TEXT) || 'Opponent';
+    const format = sanitizeText(setup.format, MAX_SHORT_TEXT);
+    const surface = sanitizeText(setup.surface, MAX_SHORT_TEXT);
+    const defaultTargetGames = clampCount(parseTargetGames(format), 6);
+    const targetGames = setup.targetGames !== undefined
+      ? clampCount(setup.targetGames, defaultTargetGames)
+      : defaultTargetGames;
+    const tiebreakTargetPoints = setup.tiebreakTargetPoints !== undefined
+      ? clampCount(setup.tiebreakTargetPoints, 7)
+      : undefined;
+    const fullSetup: MatchSetup = {
+      ...setup,
+      playerName,
+      opponentName,
+      format,
+      surface,
+      targetGames,
+      ...(tiebreakTargetPoints !== undefined ? { tiebreakTargetPoints } : {}),
+    };
 
     const dbMatch: DBMatch = {
       id: matchId,
-      playerName: setup.playerName,
-      opponentName: setup.opponentName,
+      playerName,
+      opponentName,
       date: new Date().toISOString(),
-      surface: setup.surface,
-      format: setup.format as DBMatch['format'],
+      surface,
+      format: format as DBMatch['format'],
       status: 'IN_PROGRESS',
       firstServer: setup.firstServer,
       synced: 0,
@@ -521,12 +583,15 @@ export const useMatchStore = create<MatchState>((set, get) => ({
         isMatchTiebreak: false,
       },
     });
-  }),
+    });
+  },
 
   /* ---- Point flow ---- */
 
   selectPointWinner: (winner) => {
-    if (!pendingScoringWrite && !get().isRecovering && !get().pendingDecision) {
+    const state = get();
+    if (state.role !== 'PRIMARY') return;
+    if (!pendingScoringWrite && !state.isRecovering && !state.pendingDecision) {
       set({ pendingPointWinner: winner, pendingClassification: null, phase: 'POINT_DETAIL' });
     }
   },
@@ -575,6 +640,10 @@ export const useMatchStore = create<MatchState>((set, get) => ({
     const pointFlags = state.pendingPointFlags.length > 0
       ? JSON.stringify(state.pendingPointFlags)
       : undefined;
+    const note = sanitizeText(state.pendingPointNote, MAX_NOTE_TEXT) || undefined;
+    const sanitizedShotType = shotType !== undefined
+      ? sanitizeText(shotType, MAX_SHORT_TEXT) || undefined
+      : undefined;
 
     const dbPoint: DBPoint = {
       id: uid(),
@@ -584,8 +653,8 @@ export const useMatchStore = create<MatchState>((set, get) => ({
       server: score.currentServer,
       winner,
       classification,
-      shotType,
-      note: state.pendingPointNote || undefined,
+      shotType: sanitizedShotType,
+      note,
       flags: pointFlags,
       isCritical: state.pendingPointFlags.length > 0 ? 1 : 0,
       timestamp: new Date().toISOString(),
@@ -726,7 +795,7 @@ export const useMatchStore = create<MatchState>((set, get) => ({
         playerGames: score.playerGames,
         opponentGames: score.opponentGames,
         winner: undefined,
-        tiebreak: Boolean(score.isMatchTiebreak),
+        tiebreak: Boolean(score.isTiebreak || score.isMatchTiebreak),
       };
       await db.sets.update(currentSetId, { playerGames: pg, opponentGames: og });
 
@@ -813,7 +882,11 @@ export const useMatchStore = create<MatchState>((set, get) => ({
       const setsToWin = getSetsToWin(state.setup!.format);
       if (newScore.playerSets >= setsToWin || newScore.opponentSets >= setsToWin) {
         undoSnapshot.previousMatchStatus = 'IN_PROGRESS';
-        await db.matches.update(matchId!, { status: 'COMPLETED' });
+        await db.matches.update(matchId!, {
+          status: 'COMPLETED',
+          winner: newScore.playerSets > newScore.opponentSets ? 'PLAYER' : 'OPPONENT',
+          completionReason: 'COMPLETED',
+        });
 
         const newUndoStack = [...state.undoStack, undoSnapshot];
         return {
@@ -927,64 +1000,76 @@ export const useMatchStore = create<MatchState>((set, get) => ({
 
   /* ---- Interactive Tiebreak Decision Resolvers ---- */
 
-  resolveSetTiebreakDecision: (playTiebreak, targetPoints = 7) => runScoringWrite(async () => {
-    const state = get();
-    if (state.pendingDecision !== 'SET_TIEBREAK') return;
+  resolveSetTiebreakDecision: async (playTiebreak, targetPoints) => {
+    if (get().role !== 'PRIMARY') return;
+    return runScoringWrite(async () => {
+      const state = get();
+      if (state.role !== 'PRIMARY') return;
+      if (state.pendingDecision !== 'SET_TIEBREAK') return;
 
-    const newScore = { ...state.score };
-    const { currentSetId, matchId, score } = state;
-    const nextGameNum = score.playerGames + score.opponentGames + 1;
-    const newGameId = uid();
+      const resolvedTargetPoints = clampCount(
+        targetPoints !== undefined ? targetPoints : state.setup?.tiebreakTargetPoints,
+        7,
+      );
+      const newScore = { ...state.score };
+      const { currentSetId, matchId, score } = state;
+      const nextGameNum = score.playerGames + score.opponentGames + 1;
+      const newGameId = uid();
 
-    const newGame: DBGame = {
-      id: newGameId,
-      setId: currentSetId!,
-      matchId: matchId!,
-      gameNumber: nextGameNum,
-      server: newScore.currentServer,
-      isTiebreak: playTiebreak,
-      isMatchTiebreak: false,
-      tiebreakTargetPoints: playTiebreak ? targetPoints : undefined,
-    };
-    const snapshot = state.undoStack.at(-1);
-    const resolvedSnapshot = snapshot && {
-      ...snapshot,
-      createdGameId: newGameId,
-      previousSetId: currentSetId!,
-      previousSetData: { tiebreak: false },
-    };
+      const newGame: DBGame = {
+        id: newGameId,
+        setId: currentSetId!,
+        matchId: matchId!,
+        gameNumber: nextGameNum,
+        server: newScore.currentServer,
+        isTiebreak: playTiebreak,
+        isMatchTiebreak: false,
+        tiebreakTargetPoints: playTiebreak ? resolvedTargetPoints : undefined,
+      };
+      const snapshot = state.undoStack.at(-1);
+      const resolvedSnapshot = snapshot && {
+        ...snapshot,
+        createdGameId: newGameId,
+        previousSetId: currentSetId!,
+        previousSetData: { ...(snapshot.previousSetData ?? {}), tiebreak: false },
+      };
 
-    await db.transaction('rw', [db.games, db.sets, db.points], async () => {
-      await db.games.add(newGame);
+      await db.transaction('rw', [db.games, db.sets, db.points], async () => {
+        await db.games.add(newGame);
+        if (playTiebreak) {
+          await db.sets.update(currentSetId!, { tiebreak: true });
+        }
+        if (resolvedSnapshot) await db.points.update(resolvedSnapshot.pointId, { undo: resolvedSnapshot });
+      });
+
       if (playTiebreak) {
-        await db.sets.update(currentSetId!, { tiebreak: true });
+        newScore.isTiebreak = true;
+        newScore.tiebreakTargetPoints = resolvedTargetPoints;
+        newScore.tiebreakFirstServer = newScore.currentServer;
+      } else {
+        newScore.isTiebreak = false;
+        newScore.tiebreakTargetPoints = undefined;
       }
-      if (resolvedSnapshot) await db.points.update(resolvedSnapshot.pointId, { undo: resolvedSnapshot });
+
+      set({
+        undoStack: resolvedSnapshot ? [...state.undoStack.slice(0, -1), resolvedSnapshot] : state.undoStack,
+        score: newScore,
+        currentGameId: newGameId,
+        pointsInGame: 0,
+        pendingDecision: null,
+        phase: 'PLAYING',
+      });
     });
+  },
 
-    if (playTiebreak) {
-      newScore.isTiebreak = true;
-      newScore.tiebreakTargetPoints = targetPoints;
-      newScore.tiebreakFirstServer = newScore.currentServer;
-    } else {
-      newScore.isTiebreak = false;
-      newScore.tiebreakTargetPoints = undefined;
-    }
+  resolveMatchTiebreakDecision: async (playMatchTiebreak, targetPoints = 10) => {
+    if (get().role !== 'PRIMARY') return;
+    return runScoringWrite(async () => {
+      const state = get();
+      if (state.role !== 'PRIMARY') return;
+      if (state.pendingDecision !== 'MATCH_TIEBREAK') return;
 
-    set({
-      undoStack: resolvedSnapshot ? [...state.undoStack.slice(0, -1), resolvedSnapshot] : state.undoStack,
-      score: newScore,
-      currentGameId: newGameId,
-      pointsInGame: 0,
-      pendingDecision: null,
-      phase: 'PLAYING',
-    });
-  }),
-
-  resolveMatchTiebreakDecision: (playMatchTiebreak, targetPoints = 10) => runScoringWrite(async () => {
-    const state = get();
-    if (state.pendingDecision !== 'MATCH_TIEBREAK') return;
-
+    const resolvedTargetPoints = clampCount(targetPoints, 10);
     const newScore = { ...state.score };
     const { matchId } = state;
     const totalSetsPlayed = newScore.playerSets + newScore.opponentSets;
@@ -1009,7 +1094,7 @@ export const useMatchStore = create<MatchState>((set, get) => ({
       server: newScore.currentServer,
       isTiebreak: playMatchTiebreak,
       isMatchTiebreak: playMatchTiebreak,
-      tiebreakTargetPoints: playMatchTiebreak ? targetPoints : undefined,
+      tiebreakTargetPoints: playMatchTiebreak ? resolvedTargetPoints : undefined,
     };
     const snapshot = state.undoStack.at(-1);
     const resolvedSnapshot = snapshot && {
@@ -1027,7 +1112,7 @@ export const useMatchStore = create<MatchState>((set, get) => ({
     if (playMatchTiebreak) {
       newScore.isMatchTiebreak = true;
       newScore.isTiebreak = true;
-      newScore.tiebreakTargetPoints = targetPoints;
+      newScore.tiebreakTargetPoints = resolvedTargetPoints;
       newScore.tiebreakFirstServer = newScore.currentServer;
     } else {
       newScore.isMatchTiebreak = false;
@@ -1045,7 +1130,8 @@ export const useMatchStore = create<MatchState>((set, get) => ({
       pendingDecision: null,
       phase: 'PLAYING',
     });
-  }),
+    });
+  },
 
   /* ---- Point metadata ---- */
 
@@ -1065,14 +1151,20 @@ export const useMatchStore = create<MatchState>((set, get) => ({
   dismissChangeEnds: () => set({ showChangeEnds: false, changeEndsReason: undefined }),
 
   switchServer: () => {
+    if (get().role !== 'PRIMARY') return;
     void runScoringWrite(async () => {
-      const { score, currentGameId, pendingDecision, phase, setup } = get();
+      const state = get();
+      if (state.role !== 'PRIMARY') return;
+      const { score, currentGameId, pendingDecision, phase, setup } = state;
       if (!currentGameId || pendingDecision || phase !== 'PLAYING') return;
       const currentServer = score.currentServer === 'PLAYER' ? 'OPPONENT' : 'PLAYER';
       const gameServer = score.isTiebreak
         ? (score.tiebreakFirstServer ?? currentServer)
         : currentServer;
-      if (!await db.games.update(currentGameId, { server: gameServer })) {
+      const updated = await db.transaction('rw', [db.games], async () =>
+        db.games.update(currentGameId, { server: gameServer }),
+      );
+      if (!updated) {
         throw new Error('The current game could not be found.');
       }
       const correctedScore: LiveScore = { ...score, currentServer };
@@ -1120,7 +1212,11 @@ export const useMatchStore = create<MatchState>((set, get) => ({
       }
 
       if (snapshot.previousMatchStatus && state.matchId) {
-        await db.matches.update(state.matchId, { status: snapshot.previousMatchStatus });
+        await db.matches.update(state.matchId, {
+          status: snapshot.previousMatchStatus,
+          winner: undefined,
+          completionReason: undefined,
+        });
       }
 
       if (snapshot.createdGameId) {
@@ -1159,57 +1255,76 @@ export const useMatchStore = create<MatchState>((set, get) => ({
     });
   }),
 
-  finishMatch: (reason = 'COMPLETED') => runScoringWrite(async () => {
-    const state = get();
-    if (reason === 'CANCEL') {
+  finishMatch: async (reason = 'COMPLETED') => {
+    if (get().role !== 'PRIMARY') return;
+    return runScoringWrite(async () => {
+      const state = get();
+      if (state.role !== 'PRIMARY') return;
+      if (reason === 'CANCEL') {
+        if (state.matchId) {
+          await db.transaction('rw', [db.matches], async () => {
+            await db.matches.update(state.matchId!, {
+              status: 'ABANDONED',
+              completionReason: 'CANCEL',
+              winner: undefined,
+            });
+          });
+        }
+        get().resetMatch();
+        return;
+      }
+
+      const newScore = { ...state.score };
+      const setsToWin = getSetsToWin(state.setup?.format || 'BEST_OF_3');
+
+      if (reason === 'PLAYER_FORFEIT') {
+        newScore.opponentSets = setsToWin;
+        newScore.playerSets = 0;
+      } else if (reason === 'OPPONENT_FORFEIT') {
+        newScore.playerSets = setsToWin;
+        newScore.opponentSets = 0;
+      }
+
       if (state.matchId) {
+        const winner =
+          reason === 'PLAYER_FORFEIT'
+            ? 'OPPONENT'
+            : reason === 'OPPONENT_FORFEIT'
+              ? 'PLAYER'
+              : newScore.playerSets > newScore.opponentSets
+                ? 'PLAYER'
+                : newScore.opponentSets > newScore.playerSets
+                  ? 'OPPONENT'
+                  : undefined;
         await db.transaction('rw', [db.matches], async () => {
           await db.matches.update(state.matchId!, {
-            status: 'ABANDONED',
-            completionReason: 'CANCEL',
-            winner: undefined,
+            status: 'COMPLETED',
+            completionReason: reason,
+            winner,
           });
         });
       }
-      get().resetMatch();
-      return;
-    }
 
-    const newScore = { ...state.score };
-    const setsToWin = getSetsToWin(state.setup?.format || 'BEST_OF_3');
-
-    if (reason === 'PLAYER_FORFEIT') {
-      newScore.opponentSets = setsToWin;
-      newScore.playerSets = 0;
-    } else if (reason === 'OPPONENT_FORFEIT') {
-      newScore.playerSets = setsToWin;
-      newScore.opponentSets = 0;
-    }
-
-    if (state.matchId) {
-      const winner =
-        reason === 'PLAYER_FORFEIT'
-          ? 'OPPONENT'
-          : reason === 'OPPONENT_FORFEIT'
-            ? 'PLAYER'
-            : newScore.playerSets > newScore.opponentSets
-              ? 'PLAYER'
-              : newScore.opponentSets > newScore.playerSets
-                ? 'OPPONENT'
-                : undefined;
-      await db.transaction('rw', [db.matches], async () => {
-        await db.matches.update(state.matchId!, {
-          status: 'COMPLETED',
-          completionReason: reason,
-          winner,
-        });
+      set({
+        phase: 'FINISHED',
+        score: newScore,
+        pendingDecision: null,
+        pendingPointWinner: null,
+        pendingClassification: null,
+        pendingPointNote: '',
+        pendingPointFlags: [],
+        pressureContext: null,
+        showChangeEnds: false,
+        changeEndsReason: undefined,
+        undoStack: [],
+        canUndo: false,
       });
-    }
-
-    set({ phase: 'FINISHED', score: newScore, pendingDecision: null });
-  }, true),
+    }, true);
+  },
 
   resetMatch: () => {
+    const state = get();
+    if (state.role !== 'PRIMARY') return;
     set({
       phase: 'SETUP',
       matchId: null,
@@ -1237,66 +1352,86 @@ export const useMatchStore = create<MatchState>((set, get) => ({
 
   /* ---- Match Suspension / Rain Delay ---- */
 
-  suspendMatch: () => runScoringWrite(async () => {
-    const state = get();
-    if (!state.matchId) return;
+  suspendMatch: async () => {
+    if (get().role !== 'PRIMARY') return;
+    return runScoringWrite(async () => {
+      const state = get();
+      if (state.role !== 'PRIMARY') return;
+      if (!state.matchId) return;
 
-    await db.matches.update(state.matchId, { status: 'SUSPENDED' });
+      await db.transaction('rw', [db.matches], async () => {
+        await db.matches.update(state.matchId!, { status: 'SUSPENDED' });
+      });
 
-    set({
-      phase: 'IDLE',
-      matchId: null,
-      setup: null,
-      targetGames: 6,
-      pendingDecision: null,
-      score: { ...initialScore },
-      pendingPointWinner: null,
-      pendingClassification: null,
-      currentSetId: null,
-      currentGameId: null,
-      pointsInGame: 0,
-      setsPlayed: [],
-      pendingPointNote: '',
-      pendingPointFlags: [],
-      pressureContext: null,
-      pressurePromptDismissed: false,
-      courtSide: 'DEUCE',
-      showChangeEnds: false,
-      changeEndsReason: undefined,
-      undoStack: [],
-      canUndo: false,
-    });
-  }, true),
+      set({
+        phase: 'IDLE',
+        matchId: null,
+        setup: null,
+        targetGames: 6,
+        pendingDecision: null,
+        score: { ...initialScore },
+        pendingPointWinner: null,
+        pendingClassification: null,
+        currentSetId: null,
+        currentGameId: null,
+        pointsInGame: 0,
+        setsPlayed: [],
+        pendingPointNote: '',
+        pendingPointFlags: [],
+        pressureContext: null,
+        pressurePromptDismissed: false,
+        courtSide: 'DEUCE',
+        showChangeEnds: false,
+        changeEndsReason: undefined,
+        undoStack: [],
+        canUndo: false,
+      });
+    }, true);
+  },
 
   /* ---- Notes ---- */
 
   saveGameNote: async (text) => {
-    const state = get();
-    if (!text.trim() || !state.matchId || !state.currentGameId) return;
+    if (get().role !== 'PRIMARY') return;
+    return runScoringWrite(async () => {
+      const state = get();
+      if (state.role !== 'PRIMARY') return;
+      const cleaned = sanitizeText(text, MAX_NOTE_TEXT);
+      if (!cleaned || !state.matchId || !state.currentGameId) return;
 
-    const note: DBNote = {
-      id: uid(),
-      matchId: state.matchId,
-      scope: 'GAME',
-      scopeRefId: state.currentGameId,
-      text: text.trim(),
-      createdAt: new Date().toISOString(),
-    };
-    await db.notes.add(note);
+      const note: DBNote = {
+        id: uid(),
+        matchId: state.matchId,
+        scope: 'GAME',
+        scopeRefId: state.currentGameId,
+        text: cleaned,
+        createdAt: new Date().toISOString(),
+      };
+      await db.transaction('rw', [db.notes], async () => {
+        await db.notes.add(note);
+      });
+    }, true);
   },
 
   saveMatchNote: async (text) => {
-    const state = get();
-    if (!text.trim() || !state.matchId) return;
+    if (get().role !== 'PRIMARY') return;
+    return runScoringWrite(async () => {
+      const state = get();
+      if (state.role !== 'PRIMARY') return;
+      const cleaned = sanitizeText(text, MAX_NOTE_TEXT);
+      if (!cleaned || !state.matchId) return;
 
-    const note: DBNote = {
-      id: uid(),
-      matchId: state.matchId,
-      scope: 'MATCH',
-      text: text.trim(),
-      createdAt: new Date().toISOString(),
-    };
-    await db.notes.add(note);
+      const note: DBNote = {
+        id: uid(),
+        matchId: state.matchId,
+        scope: 'MATCH',
+        text: cleaned,
+        createdAt: new Date().toISOString(),
+      };
+      await db.transaction('rw', [db.notes], async () => {
+        await db.notes.add(note);
+      });
+    }, true);
   },
 
   /* ---- Sync status ---- */
@@ -1413,7 +1548,13 @@ export const useMatchStore = create<MatchState>((set, get) => ({
       const opponentGames = setGames.filter((game) => game.winner === 'OPPONENT').length;
       const setsToWin = getSetsToWin(setup.format);
       const isFinished = activeMatch.status === 'COMPLETED' || playerSets >= setsToWin || opponentSets >= setsToWin;
-      if (isFinished && activeMatch.winner) {
+      if (
+        isFinished &&
+        activeMatch.winner &&
+        (activeMatch.completionReason === 'PLAYER_FORFEIT' ||
+          activeMatch.completionReason === 'OPPONENT_FORFEIT' ||
+          (activeMatch.completionReason !== 'COMPLETED' && playerSets < setsToWin && opponentSets < setsToWin))
+      ) {
         playerSets = activeMatch.winner === 'PLAYER' ? setsToWin : 0;
         opponentSets = activeMatch.winner === 'OPPONENT' ? setsToWin : 0;
       }
@@ -1471,6 +1612,14 @@ export const useMatchStore = create<MatchState>((set, get) => ({
       for (const point of chronologicalPoints) {
         if (point.undo) undoStack.push(point.undo);
         else undoStack.length = 0; // Older rows may not have reversible metadata.
+      }
+      if (
+        isFinished &&
+        (activeMatch.completionReason === 'PLAYER_FORFEIT' ||
+          activeMatch.completionReason === 'OPPONENT_FORFEIT' ||
+          !undoStack.at(-1)?.previousMatchStatus)
+      ) {
+        undoStack.length = 0;
       }
 
       const recoveredScore: LiveScore = {

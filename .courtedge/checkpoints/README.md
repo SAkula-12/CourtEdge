@@ -4,6 +4,7 @@ The [independent security review](independent-security-review.md) supersedes his
 
 | Assignment | Status | Next action |
 | --- | --- | --- |
+| [Stabilization and remediation](stabilization-remediation.md) | Stage 3 analytics/UI delta Tech Lead-approved; overall Stage 3 conditional due VPC blocker. Stage 4 local patch Security `CONDITIONAL_PASS`/Tech Lead `APPROVE`; focused QA pending. Stage 5–6 acceptance incomplete. | Record focused QA evidence, continue Stripe sandbox setup within the existing gates, and prepare a hosted migration approval request only after recovery/identity preflight and separate Founder authorization; do not apply or enable billing without approval. |
 | [Phase 1B commercial accounts](phase-1b-commercial.md) | In progress. Local implementation authorized. | Verify account and privacy boundaries before any hosted migration request. |
 | [Engineering Intelligence System and CE-001](engineering-intelligence-system-upgrade.md) | EIS 2.0 complete. CE-001 passed hosted Ubuntu verification. EIS 2.1 passed full local verification. | See the checkpoint for specialist evidence, remaining client smoke checks, and hosted verification status. |
 | [Phase 2: My Tennis](phase-2-my-tennis.md) | Local delivery complete and verified. | Founder review; keep Phase 3, cloud, deployment, and CV blocked. |

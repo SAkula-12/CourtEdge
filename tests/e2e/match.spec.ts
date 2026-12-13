@@ -58,6 +58,26 @@ test('validates setup and recovers the suspended score and undo after reload', a
   await expect(scoreRow(page, opponent).getByRole('cell')).toHaveText(['0', '0', '15']);
 });
 
+test('uses 44px quick tags and announces game-note saves', async ({ page }) => {
+  await page.goto('/gametime');
+  await configureMatch(page);
+  await page.getByRole('button', { name: 'Start match' }).click();
+
+  await page.getByRole('button', { name: player, exact: true }).click();
+  await page.getByText('Point note and flags', { exact: true }).click();
+  const quickTag = page.getByRole('button', { name: '#ForehandMiss', exact: true });
+  await expect(quickTag).toBeVisible();
+  const tagBox = await quickTag.boundingBox();
+  expect(tagBox).not.toBeNull();
+  expect(tagBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  await page.getByRole('button', { name: 'Point, Game & Match Notes' }).click();
+  await page.getByRole('button', { name: /game note/i }).click();
+  await page.getByRole('textbox', { name: 'game note' }).fill('Serve pattern changed');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Game note saved!' })).toBeVisible();
+});
+
 test('finishes a short set and reconciles My Tennis with the points recorded on court', async ({ page }) => {
   await page.goto('/gametime');
   await configureMatch(page);

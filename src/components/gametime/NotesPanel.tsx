@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useMatchStore } from "@/stores/matchStore";
 import { useProfileStore } from "@/stores/profileStore";
 import { isVoiceDictationAllowed } from "@/lib/privacy";
@@ -25,6 +25,8 @@ export function NotesPanel() {
   const [gameNote, setGameNote] = useState("");
   const [matchNote, setMatchNote] = useState("");
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
 
   const pendingPointNote = useMatchStore((s) => s.pendingPointNote);
   const setPointNote = useMatchStore((s) => s.setPointNote);
@@ -96,15 +98,35 @@ export function NotesPanel() {
       setSavedFeedback("Point note attached for next point!");
     } else if (activeTab === "game" && gameNote.trim()) {
       await saveGameNote(gameNote);
-      setGameNote("");
-      setSavedFeedback("Game note saved!");
+      if (mountedRef.current) {
+        setGameNote("");
+        setSavedFeedback("Game note saved!");
+      }
     } else if (activeTab === "match" && matchNote.trim()) {
       await saveMatchNote(matchNote);
-      setMatchNote("");
-      setSavedFeedback("Match note saved!");
+      if (mountedRef.current) {
+        setMatchNote("");
+        setSavedFeedback("Match note saved!");
+      }
     }
-    setTimeout(() => setSavedFeedback(null), 2000);
+    if (mountedRef.current) {
+      if (feedbackTimerRef.current !== null) window.clearTimeout(feedbackTimerRef.current);
+      feedbackTimerRef.current = window.setTimeout(() => {
+        setSavedFeedback(null);
+        feedbackTimerRef.current = null;
+      }, 2000);
+    }
   }, [activeTab, pendingPointNote, gameNote, matchNote, saveGameNote, saveMatchNote]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   return (
     <div className="border border-[var(--ce-border)] rounded-md overflow-hidden bg-[var(--ce-surface)]">
@@ -146,6 +168,7 @@ export function NotesPanel() {
               aria-label={`${activeTab} note`}
               value={currentText}
               onChange={handleChange}
+              maxLength={4000}
               placeholder={
                 activeTab === "point"
                   ? "Point note (attached when point is recorded)…"
@@ -213,7 +236,7 @@ export function NotesPanel() {
             )}
 
             {savedFeedback && (
-              <span className="text-xs text-[var(--ce-success)]   duration-300">
+              <span role="status" aria-live="polite" className="text-xs text-[var(--ce-success)] duration-300">
                 ✓ {savedFeedback}
               </span>
             )}

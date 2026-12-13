@@ -1,8 +1,12 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import { CourtLink } from '@/lib/account-cache/CourtLink';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Flame, Minus, ShieldAlert, Trophy } from 'lucide-react';
+import { generateClutchInsight, generateMomentumInsight, generateOverallMatchSummary, generateShotProfileInsight } from '@/lib/ai/coachEngine';
+import { GuestModeBar } from '@/components/guest/GuestModeBar';
+import { CoachInsightCard } from './CoachInsightCard';
 import {
   buildProportion, computeMatchAnalytics, computeServeReturnMetrics, computeClassificationCounts,
   type MatchAnalytics, type ProportionStat, type PlayerSide,
@@ -69,19 +73,85 @@ function PointOutcomes({ data }: { data: MatchAnalytics }) {
     { key: 'margin', cells: ['Net aggression margin', c.netAggressionMargin, c.opponentWinners + c.opponentAces + c.forcedErrorsConceded - c.opponentUnforcedErrors] },
   ];
   if (c.hasDoubleFaults) rows.push({ key: 'double-faults', cells: ['Double faults (legacy)', c.playerDoubleFaults, c.opponentDoubleFaults] });
+
+  const rankedShots = shots.entries
+    .filter((shot) => shot.shotType !== 'UNTAGGED' && shot.count > 0)
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  const topCount = rankedShots[0]?.count ?? 0;
+
+  const earnedPoints = c.playerWinners + c.playerAces + c.forcedErrorsDrawn;
+  const errorsGifted = c.playerUnforcedErrors + c.playerDoubleFaults;
+  const totalOutcomeVolume = earnedPoints + errorsGifted;
+  const earnedPct = totalOutcomeVolume > 0 ? (earnedPoints / totalOutcomeVolume) * 100 : 0;
+  const errorsPct = totalOutcomeVolume > 0 ? (errorsGifted / totalOutcomeVolume) * 100 : 0;
+  const signedMargin = c.netAggressionMargin > 0 ? `+${c.netAggressionMargin}` : String(c.netAggressionMargin);
+
   return <>
     <Section title="Point outcomes" intro={`${c.classifiedPoints}/${c.totalPoints} points classified · ${c.unclassifiedPoints} unclassified`}>
       <Table label="Point outcomes" columns={['Recorded outcome', data.displayPlayerName, opponentLabel(data.normalizedOpponent)]} rows={rows} />
       {c.hasDoubleFaults && <p className="ce-muted text-sm">Double faults appear separately only when recorded as such in older matches.</p>}
     </Section>
-    <Section title="Winner shot types" intro="Shot type is recorded on winners only. Aces and errors are excluded.">
-      {shots.taggedWinners === 0 ? <p className="ce-muted text-sm">No tagged winners recorded in this match.</p> : <>
-        <p className="ce-muted text-sm">{shots.taggedWinners}/{shots.totalWinners} winners tagged · {shots.untaggedWinners} untagged</p>
-        <ul className={styles.bars}>{shots.entries.filter((shot) => shot.shotType !== 'UNTAGGED' && shot.count > 0).map((shot) => <li key={shot.shotType}>
-          <span className="text-sm">{shot.label} · {shot.count} ({percent(shot.shareOfTaggedPct)})</span>
-          <meter aria-label={`${shot.label} share of tagged winners`} min={0} max={100} value={shot.shareOfTaggedPct ?? 0} />
-        </li>)}</ul>
-      </>}
+    <Section title="Aggression vs. leakage" intro="Winner shot types (excluding aces/errors) and earned points vs. errors gifted.">
+      <div className={styles.dualGrid}>
+        <div className={styles.panel}>
+          <div className={styles.panelHead}>
+            <h3>Winner shot types</h3>
+            <span className="ce-muted text-xs">{shots.taggedWinners}/{shots.totalWinners} tagged</span>
+          </div>
+          {rankedShots.length === 0 ? <p className="ce-muted text-sm">No tagged winners recorded in this match.</p> : (
+            <ul className={styles.shotList}>
+              {rankedShots.map((shot, index) => {
+                const isDominant = index === 0 && shot.count === topCount;
+                const widthPct = Math.max(4, Math.min(100, shot.shareOfTaggedPct ?? 0));
+                return (
+                  <li key={shot.shotType} className={styles.shotItem}>
+                    <div className={styles.shotMeta}>
+                      <span className={styles.shotLabel}>
+                        {shot.label}
+                        {isDominant && <span className={styles.badge}><Trophy size={12} aria-hidden="true" /> Dominant weapon</span>}
+                      </span>
+                      <span className="text-sm">{shot.count} · {percent(shot.shareOfTaggedPct)}</span>
+                    </div>
+                    <div className={styles.barTrack} aria-hidden="true">
+                      <div className={styles.barFillAccent} style={{ width: `${widthPct}%` }} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+        <div className={styles.panel}>
+          <div className={styles.panelHead}>
+            <h3>Point-ending distribution</h3>
+            <span className={styles.badge}>
+              {c.netAggressionMargin > 0 ? <ArrowUpRight size={12} aria-hidden="true" /> : c.netAggressionMargin < 0 ? <ArrowDownRight size={12} aria-hidden="true" /> : <Minus size={12} aria-hidden="true" />}
+              Net margin {signedMargin}
+            </span>
+          </div>
+          {totalOutcomeVolume === 0 ? <p className="ce-muted text-sm">No classified earned points or errors recorded yet.</p> : (
+            <div className={styles.stackBlock}>
+              <div className={styles.stackBar} role="img" aria-label={`Earned points ${earnedPoints} (${earnedPct.toFixed(0)}%) versus errors gifted ${errorsGifted} (${errorsPct.toFixed(0)}%)`}>
+                {earnedPoints > 0 && <div className={styles.stackEarned} style={{ width: `${earnedPct}%` }} />}
+                {errorsGifted > 0 && <div className={styles.stackErrors} style={{ width: `${errorsPct}%` }} />}
+              </div>
+              <div className={styles.stackLegend}>
+                <div>
+                  <span className={styles.legendDotEarned} aria-hidden="true" />
+                  <span>Earned (Winners + Aces + Forced)</span>
+                  <strong>{earnedPoints} ({earnedPct.toFixed(0)}%)</strong>
+                </div>
+                <div>
+                  <span className={styles.legendDotError} aria-hidden="true" />
+                  <span>Errors gifted (UE + DF)</span>
+                  <strong>{errorsGifted} ({errorsPct.toFixed(0)}%)</strong>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      <CoachInsightCard insight={generateShotProfileInsight(data)} />
     </Section>
   </>;
 }
@@ -115,18 +185,78 @@ function Pressure({ data }: { data: MatchAnalytics }) {
     ['Tiebreak points won', pressure.tiebreakPoints], ['Tiebreaks won', pressure.tiebreaksWon],
   ];
   if (data.timeline.scoringFormat === 'no-ad' || pressure.noAdDecidingPoints.denominator > 0) rows.push(['No-ad deciding points won', pressure.noAdDecidingPoints]);
+
+  const highPct = pressure.highLeveragePoints.pct;
+  const neutralPct = pressure.neutralPoints.pct;
+  const delta = pressure.clutchDeltaEligible && pressure.clutchDeltaPct !== null ? pressure.clutchDeltaPct : null;
+  const deltaLabel = delta !== null ? `${delta > 0 ? '+' : ''}${delta.toFixed(1)} pp` : '—';
+  const clampedDelta = delta !== null ? Math.max(-50, Math.min(50, delta)) : 0;
+
   return <Section title="Pressure points" intro="The same point can count in more than one situation. Percentages are hidden for small samples.">
     <Table label="Pressure situations" columns={['Situation', 'Result']} rows={rows.map(([label, stat]) => ({ key: label, cells: [label, <Rate key="rate" stat={stat} hideSmall />] }))} />
+    <div className={styles.panel}>
+      <div className={styles.panelHead}>
+        <h3>Clutch delta gauge</h3>
+        <span className={styles.badge}>
+          {delta === null ? <Minus size={12} aria-hidden="true" /> : delta >= 0 ? <ArrowUpRight size={12} aria-hidden="true" /> : <ArrowDownRight size={12} aria-hidden="true" />}
+          {delta === null ? 'Needs ≥10 pts each' : delta > 0 ? `Clutch +${delta.toFixed(1)} pp` : delta < 0 ? `Pressure ${delta.toFixed(1)} pp` : 'Even 0.0 pp'}
+        </span>
+      </div>
+      <div className={styles.gaugeRows}>
+        <div className={styles.gaugeRow}>
+          <div className={styles.shotMeta}>
+            <span>High-leverage win %</span>
+            <strong>{percent(highPct)} ({pressure.highLeveragePoints.numerator}/{pressure.highLeveragePoints.denominator})</strong>
+          </div>
+          <div className={styles.barTrack} aria-hidden="true">
+            <div className={styles.barFillAccent} style={{ width: `${highPct ?? 0}%` }} />
+          </div>
+        </div>
+        <div className={styles.gaugeRow}>
+          <div className={styles.shotMeta}>
+            <span>Neutral win %</span>
+            <strong>{percent(neutralPct)} ({pressure.neutralPoints.numerator}/{pressure.neutralPoints.denominator})</strong>
+          </div>
+          <div className={styles.barTrack} aria-hidden="true">
+            <div className={styles.barFillMuted} style={{ width: `${neutralPct ?? 0}%` }} />
+          </div>
+        </div>
+        <div className={styles.divergingWrap}>
+          <div className={styles.shotMeta}>
+            <span>Diverging clutch delta ({deltaLabel})</span>
+            <span className="ce-muted text-xs">−50 pp · 0 · +50 pp</span>
+          </div>
+          <div className={styles.divergingTrack} role="img" aria-label={`Clutch delta ${delta === null ? 'insufficient sample' : deltaLabel}`}>
+            <div className={styles.divergingCenter} aria-hidden="true" />
+            {delta !== null && clampedDelta !== 0 && (
+              <div
+                className={clampedDelta > 0 ? styles.divergingPos : styles.divergingNeg}
+                style={clampedDelta > 0 ? { left: '50%', width: `${clampedDelta}%` } : { left: `${50 + clampedDelta}%`, width: `${Math.abs(clampedDelta)}%` }}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
     <StatStrip items={[
       { label: 'High-leverage points won', value: `${pressure.highLeveragePoints.numerator}/${pressure.highLeveragePoints.denominator}`, detail: <Rate stat={pressure.highLeveragePoints} hideSmall /> },
       { label: 'Neutral points won', value: `${pressure.neutralPoints.numerator}/${pressure.neutralPoints.denominator}`, detail: <Rate stat={pressure.neutralPoints} hideSmall /> },
-      { label: 'Pressure difference', value: pressure.clutchDeltaEligible && pressure.clutchDeltaPct !== null ? `${pressure.clutchDeltaPct.toFixed(1)} pp` : '—', detail: 'Requires at least 10 points in each group' },
+      { label: 'Pressure difference', value: deltaLabel, detail: 'Requires at least 10 points in each group' },
     ]} />
+    <CoachInsightCard insight={generateClutchInsight(data)} />
   </Section>;
+}
+
+function formatClassificationLabel(value: string) {
+  return value.toLowerCase().replaceAll('_', ' ').replace(/^\w/, (ch) => ch.toUpperCase());
 }
 
 function Momentum({ data }: { data: MatchAnalytics }) {
   const points = data.timeline.points;
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const activeIndex = points.length === 0 ? -1 : Math.min(Math.max(selectedIndex ?? points.length - 1, 0), points.length - 1);
+  const activePoint = activeIndex >= 0 ? points[activeIndex] : null;
+
   const max = points.reduce((value, point) => Math.max(value, Math.abs(point.cumulativePointDiff)), 1);
   const x = (index: number) => 80 + index * 610 / Math.max(points.length, 1);
   const y = (value: number) => 108 - 85 * value / max;
@@ -138,6 +268,34 @@ function Momentum({ data }: { data: MatchAnalytics }) {
     return game !== undefined && point.gameWinner !== game.startingServer;
   });
   const tiebreaks = points.filter((point) => point.gameEndedAfterPoint && point.isTiebreak);
+
+  const scrubFromPointer = (event: PointerEvent<SVGSVGElement>) => {
+    if (points.length < 2) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const svgX = ((event.clientX - rect.left) / rect.width) * 720;
+    const ratio = Math.min(1, Math.max(0, (svgX - 80) / 610));
+    const idx = Math.min(points.length - 1, Math.max(0, Math.round(ratio * points.length) - 1));
+    setSelectedIndex(idx);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<SVGSVGElement>) => {
+    if (points.length < 2) return;
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      setSelectedIndex(Math.min(points.length - 1, activeIndex + 1));
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      setSelectedIndex(Math.max(0, activeIndex - 1));
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      setSelectedIndex(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      setSelectedIndex(points.length - 1);
+    }
+  };
+
   const rows = data.timeline.setBoundaries.map((set) => {
     const start = points[set.startPointIndex - 1]?.cumulativePointDiff ?? 0;
     const setPoints = points.slice(set.startPointIndex, set.endPointIndex + 1);
@@ -149,10 +307,32 @@ function Momentum({ data }: { data: MatchAnalytics }) {
       signed(values.reduce((low, value) => Math.min(low, value), start)), set.pointCount,
     ] };
   });
-  return <Section title="Momentum" intro="Cumulative points won minus points lost, in recorded order.">
+
+  const activeServerName = activePoint
+    ? (activePoint.server === 'PLAYER' ? data.displayPlayerName : opponentLabel(data.normalizedOpponent))
+    : '';
+  const activeWinnerName = activePoint
+    ? (activePoint.winner === 'PLAYER' ? data.displayPlayerName : opponentLabel(data.normalizedOpponent))
+    : '';
+  const isCriticalActive = Boolean(activePoint && (activePoint.pressure.isHighLeverage || activePoint.flags.includes('CRITICAL')));
+
+  return <Section title="Momentum" intro="Cumulative points won minus points lost, in recorded order. Hover, tap, or use Left/Right arrows to scrub.">
     {points.length < 2 ? <p className="ce-muted text-sm">At least two logged points are needed for the momentum chart.</p> : <>
+      <div className={styles.runBadges}>
+        <span className={styles.badge}><Flame size={12} aria-hidden="true" /> Best positive run: +{stats.maxPointWinStreak} pts</span>
+        <span className={styles.badge}><ShieldAlert size={12} aria-hidden="true" /> Largest negative run: −{stats.maxPointLossStreak} pts</span>
+      </div>
       <figure className={styles.chart}>
-        <svg viewBox="0 0 720 225" role="img" aria-label="Cumulative point differential with set, break, and tiebreak markers">
+        <svg
+          viewBox="0 0 720 225"
+          tabIndex={0}
+          role="img"
+          aria-label="Interactive cumulative point differential chart. Use Left and Right arrow keys to inspect individual points."
+          className={styles.interactiveSvg}
+          onPointerDown={scrubFromPointer}
+          onPointerMove={(event) => { if (event.pointerType === 'mouse' || event.buttons > 0) scrubFromPointer(event); }}
+          onKeyDown={handleKeyDown}
+        >
           {[max, 0, -max].map((tick) => <g key={tick}>
             <line x1={80} x2={690} y1={y(tick)} y2={y(tick)} stroke={tick === 0 ? 'var(--ce-control-border)' : 'var(--ce-border)'} strokeDasharray={tick === 0 ? '4 4' : undefined} />
             <text x={72} y={y(tick)} dominantBaseline="middle" textAnchor="end" fill="var(--ce-text-muted)">{tick > 0 ? `+${tick}` : tick}</text>
@@ -171,9 +351,29 @@ function Momentum({ data }: { data: MatchAnalytics }) {
           </g>)}
           <polyline points={[`${x(0)},${y(0)}`, ...points.map((point) => `${x(point.pointIndex + 1)},${y(point.cumulativePointDiff)}`)].join(' ')}
             fill="none" stroke="var(--ce-accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          {activePoint && <g>
+            <line x1={x(activePoint.pointIndex + 1)} x2={x(activePoint.pointIndex + 1)} y1={20} y2={196} stroke="var(--ce-text)" strokeDasharray="2 3" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+            <circle cx={x(activePoint.pointIndex + 1)} cy={y(activePoint.cumulativePointDiff)} r="5" fill="var(--ce-accent)" stroke="var(--ce-canvas)" strokeWidth="2" />
+          </g>}
         </svg>
         <figcaption>Positive values indicate more points won than lost. Triangles mark breaks of serve; squares mark completed tiebreaks. This chart does not predict an outcome.</figcaption>
       </figure>
+      {activePoint && (
+        <div className={styles.tooltipCard} aria-live="polite">
+          <div className={styles.tooltipHead}>
+            <strong>Point {activePoint.pointIndex + 1} of {points.length}</strong>
+            <span>Diff {activePoint.cumulativePointDiff > 0 ? `+${activePoint.cumulativePointDiff}` : activePoint.cumulativePointDiff}</span>
+            {isCriticalActive && <span className={styles.badge}>{activePoint.pressure.primaryTag ? formatClassificationLabel(activePoint.pressure.primaryTag) : 'Critical point'}</span>}
+          </div>
+          <p className="text-sm">
+            Set {activePoint.setNumber}, Game {activePoint.gameNumber} ({activePoint.prePointScore.playerGames}–{activePoint.prePointScore.opponentGames}, {activePoint.prePointScore.displayScore}) · Server: {activeServerName}
+          </p>
+          <p className="ce-muted text-xs">
+            Won by {activeWinnerName} · {formatClassificationLabel(activePoint.normalizedClassification)}
+            {activePoint.normalizedShotType && activePoint.normalizedShotType !== 'UNTAGGED' ? ` · ${formatClassificationLabel(activePoint.normalizedShotType)}` : ''}
+          </p>
+        </div>
+      )}
       <Table label="Momentum by set" columns={['Set', 'Start', 'End', 'High', 'Low', 'Points']} rows={rows} />
     </>}
     <StatStrip items={[
@@ -184,6 +384,7 @@ function Momentum({ data }: { data: MatchAnalytics }) {
       ['Lead conversion', stats.leadConversion], ['Comeback hold', stats.comebackHold], ['Hold after a break', stats.postBreakConsolidation],
       ['Immediate break-back', stats.immediateBreakBack], ['Bounce-back after player unforced error', stats.bounceBackAfterPlayerUe],
     ] as const).map(([label, stat]) => ({ key: label, cells: [label, <Rate key="rate" stat={stat} hideSmall />] }))} />
+    <CoachInsightCard insight={generateMomentumInsight(data)} />
   </Section>;
 }
 
@@ -196,6 +397,7 @@ export function MatchDetail({ matchId }: { matchId: string }) {
   const unavailable = !isValidMatchId(matchId) || (source.state === 'ready' && data === null);
 
   return <div className={`ce-page ${styles.workspace}`}>
+    <GuestModeBar />
     <div className={styles.actions}><CourtLink href="/data?tab=history" className="ce-secondary ce-action"><ArrowLeft size={16} aria-hidden="true" /> My Tennis</CourtLink></div>
     <header className={`${styles.header} mt-6`}>
       <h1 className="ce-title break-words">{data ? `${data.displayPlayerName} vs ${opponentLabel(data.normalizedOpponent)}` : unavailable ? 'Match not found on this device' : 'Match breakdown'}</h1>
@@ -216,6 +418,7 @@ export function MatchDetail({ matchId }: { matchId: string }) {
           {data.outcome.outcomeSource === 'INFERRED_SETS' && <p className={styles.caution}>Result inferred from the recorded sets.</p>}
         </div>}
         <Scoreboard data={data} />
+        <CoachInsightCard insight={generateOverallMatchSummary(data)} />
         <BoxScore data={data} />
         <PointOutcomes data={data} />
         <SetComparison data={data} />

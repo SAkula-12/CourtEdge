@@ -220,7 +220,7 @@ function Membership({ view, preview }: Readonly<{ view: AccountWorkspaceView; pr
         {renewalLabel && <Row label={data?.cancel_at_period_end ? 'Access ends' : 'Renewal date'}>{renewalLabel}</Row>}
       </dl>
       {data?.status === 'reconciliation_required' && (
-        <p className={styles.description}>Multiple active subscriptions were detected. Use the billing portal to resolve duplicate subscriptions before starting a new checkout.</p>
+        <p className={styles.description}>Billing could not be reconciled. No membership features are available until it is reviewed.</p>
       )}
       {entitlements !== undefined && (
         <div className={styles.splitSection}>

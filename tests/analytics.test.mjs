@@ -301,7 +301,7 @@ test('career counts decided outcomes separately and gates each trend by matches 
   const points = actual.trends.metrics.find(metric => metric.id === 'total_points_won');
   assert.equal(points.meetsGate, true);
   assert.equal(points.direction, 'UP');
-  assert.equal(actual.trends.metrics.find(metric => metric.id === 'player_winner_rate').meetsGate, false);
+  assert.equal(actual.trends.metrics.find(metric => metric.id === 'player_winner_rate').meetsGate, true);
   assert.deepEqual(actual.excludedPartialLogMatchIds, ['m4']);
   assert.equal(actual.classifications.playerWinnerRate.denominator, 100);
   const small = computeCareerAnalytics(matches, { recentWindowSize: 1 });
@@ -374,4 +374,152 @@ test('momentum response metrics count only contiguous, evidence-backed break-bac
   const actual = computeMatchAnalytics(bundle({ games: [broken, breakBack, brokenAgain, gap], points })).momentum;
   assert.deepEqual([actual.immediateBreakBack.numerator, actual.immediateBreakBack.denominator], [1, 1]);
   assert.deepEqual([actual.bounceBackAfterPlayerUe.numerator, actual.bounceBackAfterPlayerUe.denominator], [1, 1]);
+});
+
+function customTrendMatch(id, { setsWon, setsLost, serviceGamesHeld, serviceGamesLost, returnGamesBroken, returnGamesLost, bpConverted, bpMissed, bpSaved, bpLost }) {
+  const dateStr = '2026-11-' + String(id).padStart(2, '0') + 'T10:00:00.000Z';
+  const matchId = 'tm-' + id;
+  const sets = [];
+  for (let i = 0; i < setsWon; i++) {
+    sets.push(set({ id: `${matchId}-sw-${i}`, matchId, setNumber: sets.length + 1, winner: P }));
+  }
+  for (let i = 0; i < setsLost; i++) {
+    sets.push(set({ id: `${matchId}-sl-${i}`, matchId, setNumber: sets.length + 1, winner: O }));
+  }
+  const setId = sets[0]?.id ?? `${matchId}-s1`;
+  const games = [];
+  const points = [];
+  let gameNum = 1;
+
+  const addGame = (server, winner, withBreakPoints) => {
+    const gId = `${matchId}-g-${gameNum}`;
+    games.push(game({ id: gId, matchId, setId, gameNumber: gameNum++, server, winner }));
+    if (withBreakPoints === 'BP_CONVERTED') {
+      // Server O, Receiver P gets 0-40 (3 break points? No, 1 BP on 30-40 or 0-40 -> 30-40 is 1 BP if P wins)
+      // 0-15 (P), 15-15 (O), 15-30 (P), 30-30 (O), 30-40 (P -> BP!), P wins -> 1/1 BP converted
+      [P, O, P, O, P, P].forEach((w, idx) => points.push(point(idx + 1, { id: `${gId}-p-${idx}`, matchId, gameId: gId, server, winner: w })));
+    } else if (withBreakPoints === 'BP_MISSED') {
+      // Server O, P gets 30-40 (BP), O wins 3 points -> 0/1 BP converted
+      [P, O, P, O, P, O, O, O].forEach((w, idx) => points.push(point(idx + 1, { id: `${gId}-p-${idx}`, matchId, gameId: gId, server, winner: w })));
+    } else if (withBreakPoints === 'BP_SAVED') {
+      // Server P, O gets 30-40 (BP), P wins 3 points -> 1/1 BP saved
+      [O, P, O, P, O, P, P, P].forEach((w, idx) => points.push(point(idx + 1, { id: `${gId}-p-${idx}`, matchId, gameId: gId, server, winner: w })));
+    } else if (withBreakPoints === 'BP_LOST') {
+      // Server P, O gets 30-40 (BP), O wins -> 0/1 BP saved
+      [O, P, O, P, O, O].forEach((w, idx) => points.push(point(idx + 1, { id: `${gId}-p-${idx}`, matchId, gameId: gId, server, winner: w })));
+    } else {
+      for (let i = 0; i < 4; i++) {
+        points.push(point(i + 1, { id: `${gId}-p-${i}`, matchId, gameId: gId, server, winner }));
+      }
+    }
+  };
+
+  for (let i = 0; i < serviceGamesHeld; i++) {
+    addGame(P, P, i < bpSaved ? 'BP_SAVED' : null);
+  }
+  for (let i = 0; i < serviceGamesLost; i++) {
+    addGame(P, O, i < bpLost ? 'BP_LOST' : null);
+  }
+  for (let i = 0; i < returnGamesBroken; i++) {
+    addGame(O, P, i < bpConverted ? 'BP_CONVERTED' : null);
+  }
+  for (let i = 0; i < returnGamesLost; i++) {
+    addGame(O, O, i < bpMissed ? 'BP_MISSED' : null);
+  }
+
+  return bundle({
+    match: match({ id: matchId, date: dateStr, status: 'COMPLETED', winner: setsWon >= setsLost ? P : O }),
+    sets,
+    games,
+    points,
+  });
+}
+
+test('Return Break % trend uses returnGamesBroken rather than serviceGamesBroken', () => {
+  // Prior: 2 matches, player holds all 6 service games each (0% serviceGamesBroken), breaks 0/6 return games each (0% returnGamesBroken)
+  // Recent: 2 matches, player holds all 6 service games each (0% serviceGamesBroken), breaks 6/6 return games each (100% returnGamesBroken)
+  // If Return Break % wrongly read serviceGamesBroken, both recent and prior would be 0% (FLAT).
+  const prior1 = customTrendMatch(1, { setsWon: 1, setsLost: 1, serviceGamesHeld: 6, serviceGamesLost: 0, returnGamesBroken: 0, returnGamesLost: 6, bpConverted: 0, bpMissed: 0, bpSaved: 0, bpLost: 0 });
+  const prior2 = customTrendMatch(2, { setsWon: 1, setsLost: 1, serviceGamesHeld: 6, serviceGamesLost: 0, returnGamesBroken: 0, returnGamesLost: 6, bpConverted: 0, bpMissed: 0, bpSaved: 0, bpLost: 0 });
+  const recent1 = customTrendMatch(3, { setsWon: 2, setsLost: 0, serviceGamesHeld: 6, serviceGamesLost: 0, returnGamesBroken: 6, returnGamesLost: 0, bpConverted: 0, bpMissed: 0, bpSaved: 0, bpLost: 0 });
+  const recent2 = customTrendMatch(4, { setsWon: 2, setsLost: 0, serviceGamesHeld: 6, serviceGamesLost: 0, returnGamesBroken: 6, returnGamesLost: 0, bpConverted: 0, bpMissed: 0, bpSaved: 0, bpLost: 0 });
+
+  const career = computeCareerAnalytics([prior1, prior2, recent1, recent2], { recentWindowSize: 2 });
+  assert.equal(career.trends.metrics.some(m => m.id === 'service_games_broken'), false);
+  const retBreak = career.trends.metrics.find(m => m.id === 'return_games_broken');
+  assert.ok(retBreak);
+  assert.equal(retBreak.label, 'Return Break %');
+  assert.equal(retBreak.recent.numerator, 12);
+  assert.equal(retBreak.recent.denominator, 12);
+  assert.equal(retBreak.recent.pct, 100);
+  assert.equal(retBreak.prior.numerator, 0);
+  assert.equal(retBreak.prior.denominator, 12);
+  assert.equal(retBreak.prior.pct, 0);
+  assert.equal(retBreak.meetsGate, true);
+  assert.equal(retBreak.direction, 'UP');
+});
+
+test('all trend metrics use the same 40-point window gate without metric-specific thresholds', () => {
+  const prior1 = customTrendMatch(1, { setsWon: 0, setsLost: 1, serviceGamesHeld: 2, serviceGamesLost: 2, returnGamesBroken: 0, returnGamesLost: 6, bpConverted: 0, bpMissed: 4, bpSaved: 0, bpLost: 2 });
+  const prior2 = customTrendMatch(2, { setsWon: 0, setsLost: 1, serviceGamesHeld: 2, serviceGamesLost: 2, returnGamesBroken: 0, returnGamesLost: 6, bpConverted: 0, bpMissed: 4, bpSaved: 0, bpLost: 2 });
+  const recent1 = customTrendMatch(3, { setsWon: 1, setsLost: 0, serviceGamesHeld: 4, serviceGamesLost: 0, returnGamesBroken: 6, returnGamesLost: 0, bpConverted: 4, bpMissed: 0, bpSaved: 2, bpLost: 0 });
+  const recent2 = customTrendMatch(4, { setsWon: 1, setsLost: 0, serviceGamesHeld: 4, serviceGamesLost: 0, returnGamesBroken: 6, returnGamesLost: 0, bpConverted: 4, bpMissed: 0, bpSaved: 2, bpLost: 0 });
+
+  const career = computeCareerAnalytics([prior1, prior2, recent1, recent2], { recentWindowSize: 2 });
+  const byId = Object.fromEntries(career.trends.metrics.map(m => [m.id, m]));
+
+  for (const metric of career.trends.metrics) {
+    assert.equal(metric.recent.minSample, 40);
+    assert.equal(metric.prior.minSample, 40);
+  }
+});
+
+test('small match, set, game and BP windows remain neutral despite strong apparent differences', () => {
+  const prior = trendFixture(1, false);
+  const recent = trendFixture(2, true);
+  const career = computeCareerAnalytics([prior, recent], { recentWindowSize: 1 });
+
+  assert.equal(career.trends.hasEnoughMatches, false);
+  for (const metric of career.trends.metrics) {
+    assert.equal(metric.meetsGate, false);
+    assert.equal(metric.direction, 'FLAT');
+  }
+  const matchWin = career.trends.metrics.find(m => m.id === 'match_win');
+  assert.equal(matchWin.zTest.significant, false);
+  assert.equal(matchWin.recent.pct, 100);
+  assert.equal(matchWin.prior.pct, 0);
+});
+
+test('exact 40-point and 2-match minimum can trend only with significance and effect gates', () => {
+  const prior1 = trendFixture(1, false);
+  const prior2 = trendFixture(2, false);
+  const recent1 = trendFixture(3, true);
+  const recent2 = trendFixture(4, true);
+  const career = computeCareerAnalytics([prior1, prior2, recent1, recent2], { recentWindowSize: 2 });
+  const total = career.trends.metrics.find(m => m.id === 'total_points_won');
+
+  assert.equal(total.recent.numerator, 40);
+  assert.equal(total.recent.denominator, 40);
+  assert.equal(total.prior.numerator, 0);
+  assert.equal(total.prior.denominator, 40);
+  assert.equal(total.meetsGate, true);
+  assert.equal(total.zTest.significant, true);
+  assert.equal(total.direction, 'UP');
+});
+
+test('below-gate trend samples stay neutral with preserved numeric counts', () => {
+  const prior = trendFixture(1, false);
+  const recent = trendFixture(2, true);
+  const career = computeCareerAnalytics([prior, recent], { recentWindowSize: 1 });
+  const total = career.trends.metrics.find(m => m.id === 'total_points_won');
+
+  assert.equal(total.recent.numerator, 20);
+  assert.equal(total.recent.denominator, 20);
+  assert.equal(total.prior.numerator, 0);
+  assert.equal(total.prior.denominator, 20);
+  assert.equal(total.recent.pct, 100);
+  assert.equal(total.prior.pct, 0);
+  assert.equal(total.meetsGate, false);
+  assert.equal(total.direction, 'FLAT');
+  assert.equal(total.zTest.significant, false);
 });

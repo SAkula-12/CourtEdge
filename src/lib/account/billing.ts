@@ -133,10 +133,14 @@ async function startCheckout(config: Config, id: string, price: string, settings
     if (latest && (!belongsToCustomer(latest) || !['complete', 'expired'].includes(latest.status))) {
       throw new Error('Checkout already processing');
     }
-    // A session may have completed between the original subscription and open-session reads.
-    if ((open.data.length || latest?.status === 'complete')
-      && (await listSubscriptions(config, id)).some(row => !['canceled','incomplete_expired'].includes(row.status))) {
-      throw new Error('Use the billing portal');
+    // A completed session is authoritative while provider reconciliation is catching up.
+    // Do not create a replacement Checkout until the subscription becomes visible.
+    if (latest?.status === 'complete') {
+      const reconciled = await listSubscriptions(config, id);
+      if (reconciled.some(row => !['canceled','incomplete_expired'].includes(row.status))) {
+        throw new Error('Use the billing portal');
+      }
+      if (reconciled.length === 0) throw new Error('Billing reconciliation pending');
     }
     // The last closed session identifies a new attempt while retries with no new session share the same key.
     candidate = await stripe<Checkout>(config, 'checkout/sessions', {
@@ -200,14 +204,21 @@ async function reconcile(config: Config, id: string) {
   const item = current?.items.data.length === 1 ? current.items.data[0] : null;
   const definition = item ? await plan(config, item.price.id, false) : null;
   const end = item && current ? Math.min(item.current_period_end ?? 0, current.cancel_at ?? Infinity) : 0;
-  const status = current
+  let status = current
     ? (statuses.includes(current.status) && definition ? current.status : 'incomplete')
     : (allRows[0]?.status === 'incomplete_expired' ? 'incomplete_expired' : 'canceled');
+  const expiredActive = Boolean(current && ['active', 'trialing'].includes(status) &&
+    (end <= 0 || end * 1000 <= startedMs));
+  if (expiredActive) {
+    status = 'canceled';
+  }
   const feature = definition && ['active', 'trialing'].includes(status) ? 'test-membership' : null;
   const { error } = await admin.rpc('ce_stripe_update', {
     p_customer: id, p_started: started, p_subscription: current?.id ?? null, p_status: status,
-    p_label: definition?.label ?? null, p_renewal: end > 0 ? new Date(end * 1000).toISOString() : null,
-    p_cancel: Boolean(current?.cancel_at_period_end || current?.cancel_at), p_feature: feature, p_limit: null,
+    p_label: expiredActive ? null : (definition?.label ?? null),
+    p_renewal: expiredActive || end <= 0 ? null : new Date(end * 1000).toISOString(),
+    p_cancel: expiredActive ? false : Boolean(current?.cancel_at_period_end || current?.cancel_at),
+    p_feature: feature, p_limit: null,
   });
   if (error) throw new Error('Billing reconciliation pending');
 }

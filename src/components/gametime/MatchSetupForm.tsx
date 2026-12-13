@@ -41,19 +41,31 @@ export function MatchSetupForm() {
   const otherSurface = form.surface === "";
   const playerMissing = form.playerName.trim() === "";
   const opponentMissing = form.opponentName.trim() === "";
+  const customFormatInvalid = otherFormat && customFormat.length > 0 && customFormat.trim() === "";
+  const customSurfaceInvalid = otherSurface && customSurface.length > 0 && customSurface.trim() === "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitted(true);
-    if (playerMissing || opponentMissing) {
-      const target = playerMissing ? "player-name" : "opponent-name";
+    if (playerMissing || opponentMissing || customFormatInvalid || customSurfaceInvalid) {
+      const target = playerMissing
+        ? "player-name"
+        : opponentMissing
+          ? "opponent-name"
+          : customFormatInvalid
+            ? "custom-format"
+            : "custom-surface";
       event.currentTarget.querySelector<HTMLInputElement>("#" + target)?.focus();
       return;
     }
     if (saving) return;
 
     setSaving(true);
-    const finalForm = { ...form };
+    const finalForm = {
+      ...form,
+      playerName: form.playerName.trim(),
+      opponentName: form.opponentName.trim(),
+    };
     if (otherFormat && customFormat.trim()) finalForm.format = customFormat.trim();
     if (otherSurface && customSurface.trim()) finalForm.surface = customSurface.trim();
     try {
@@ -82,6 +94,7 @@ export function MatchSetupForm() {
                   id="player-name"
                   type="text"
                   required
+                  maxLength={64}
                   value={form.playerName}
                   onChange={(event) => setForm({ ...form, playerName: event.target.value })}
                   aria-invalid={submitted && playerMissing}
@@ -96,6 +109,7 @@ export function MatchSetupForm() {
                   id="opponent-name"
                   type="text"
                   required
+                  maxLength={64}
                   value={form.opponentName}
                   onChange={(event) => setForm({ ...form, opponentName: event.target.value })}
                   aria-invalid={submitted && opponentMissing}
@@ -140,7 +154,17 @@ export function MatchSetupForm() {
                 {otherFormat && (
                   <div className="mt-3">
                     <label htmlFor="custom-format" className={labelClass}>Custom format <span className="ce-muted font-normal">(optional)</span></label>
-                    <input id="custom-format" className={fieldClass} value={customFormat} onChange={(event) => setCustomFormat(event.target.value)} placeholder="e.g. 8-game pro set" />
+                    <input
+                      id="custom-format"
+                      maxLength={64}
+                      className={fieldClass}
+                      value={customFormat}
+                      onChange={(event) => setCustomFormat(event.target.value)}
+                      aria-invalid={submitted && customFormatInvalid}
+                      aria-describedby={submitted && customFormatInvalid ? "custom-format-error" : undefined}
+                      placeholder="e.g. 8-game pro set"
+                    />
+                    {submitted && customFormatInvalid && <p id="custom-format-error" role="alert" className="mt-2 text-sm text-[var(--ce-danger)]">Enter a custom format or leave it blank.</p>}
                   </div>
                 )}
               </div>
@@ -153,7 +177,17 @@ export function MatchSetupForm() {
                 {otherSurface && (
                   <div className="mt-3">
                     <label htmlFor="custom-surface" className={labelClass}>Custom surface <span className="ce-muted font-normal">(optional)</span></label>
-                    <input id="custom-surface" className={fieldClass} value={customSurface} onChange={(event) => setCustomSurface(event.target.value)} placeholder="e.g. Indoor carpet" />
+                    <input
+                      id="custom-surface"
+                      maxLength={64}
+                      className={fieldClass}
+                      value={customSurface}
+                      onChange={(event) => setCustomSurface(event.target.value)}
+                      aria-invalid={submitted && customSurfaceInvalid}
+                      aria-describedby={submitted && customSurfaceInvalid ? "custom-surface-error" : undefined}
+                      placeholder="e.g. Indoor carpet"
+                    />
+                    {submitted && customSurfaceInvalid && <p id="custom-surface-error" role="alert" className="mt-2 text-sm text-[var(--ce-danger)]">Enter a custom surface or leave it blank.</p>}
                   </div>
                 )}
               </div>

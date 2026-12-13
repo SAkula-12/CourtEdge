@@ -166,6 +166,18 @@ test('a just-completed historical Checkout rechecks for an active subscription b
   assert.equal(created.length, 1);
 });
 
+test('an unresolved completed Checkout cannot create a replacement session', async t => {
+  let completed = false;
+  const { created } = checkoutProvider(t, {
+    subscriptions: () => completed ? [] : [],
+  });
+  await billingSession(actor, 'checkout', price);
+  created[0].status = 'complete';
+  completed = true;
+  await assert.rejects(billingSession(actor, 'checkout', price), /Billing reconciliation pending|Unexpected checkout/);
+  assert.equal(created.length, 1);
+});
+
 function eventBody(livemode = false) {
   return JSON.stringify({ type: 'customer.subscription.updated', livemode, data: { object: { customer, livemode } } });
 }
@@ -214,6 +226,19 @@ test('signed deliveries distinguish conflicting, unambiguous and absent subscrip
   subscriptions = [subscription('sub_First', 'past_due')];
   assert.equal(await billingWebhook(body, signature, now), true);
   assert.equal(reconciled.at(-1)[1].p_status, 'past_due');
+  assert.equal(reconciled.at(-1)[1].p_feature, null);
+
+  // An active subscription with an already elapsed effective period is canceled, not entitled.
+  const expired = subscription('sub_Expired', 'active');
+  expired.items.data[0].current_period_end = Math.floor(now / 1000) - 1;
+  subscriptions = [expired];
+  assert.equal(await billingWebhook(body, signature, now), true);
+  assert.equal(reconciled.at(-1)[0], 'ce_stripe_update');
+  assert.equal(reconciled.at(-1)[1].p_subscription, 'sub_Expired');
+  assert.equal(reconciled.at(-1)[1].p_status, 'canceled');
+  assert.equal(reconciled.at(-1)[1].p_label, null);
+  assert.equal(reconciled.at(-1)[1].p_renewal, null);
+  assert.equal(reconciled.at(-1)[1].p_cancel, false);
   assert.equal(reconciled.at(-1)[1].p_feature, null);
 
   // Absent/canceled subscriptions reconcile to canceled, never incomplete.

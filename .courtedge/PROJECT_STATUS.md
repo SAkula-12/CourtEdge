@@ -9,7 +9,7 @@ Local-first, offline-capable, built with Next.js 16.4.6 + React 19 + TypeScript.
 
 ## Current Phase: Post-Phase 1b
 
-The [Phase 1B commercial account checkpoint](checkpoints/phase-1b-commercial.md) tracks accounts, storage, privacy, and Stripe sandbox billing. The four independently reviewed migrations are applied and verified on the authorized Supabase development project. Read-only MCP OAuth and real-provider acceptance checks remain open.
+The [Phase 1B commercial account checkpoint](checkpoints/phase-1b-commercial.md) tracks accounts, storage, privacy, and Stripe sandbox billing. The four original commercial migrations, the invitation-purpose migration, `20261206000100_stripe_reconciliation_conflict`, and `20261206000200_stripe_empty_subscription_cleanup` are recorded as applied on the authorized Supabase development project. New hosted migrations require separate Founder authorization and verification.
 
 The nine evaluation reports are preserved in the [audit archive](audits/README.md). The Founder approved the player-centered hybrid strategy and foundational engineering. See the [foundation checkpoint](checkpoints/foundational-engineering.md) for implementation and verification status. Customer research materials are prepared for future authorized outreach.
 
@@ -17,15 +17,21 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 | --- | --- | --- |
 | Phase 1: Gametime | ✅ Complete | Live match scoring engine with full tennis rules (`ScoringInterface.tsx`, `matchStore.ts`) |
 | Phase 1b: Profile & Junior Safety UI | ✅ Complete | Player profile, onboarding wizard, city search, `/parent-approval` UI |
-| Phase 2: My Tennis (Analytics) | ✅ Local complete / Founder review | Read-only local match history, individual analysis, trend comparisons, and evidence-backed response metrics. See the [Phase 2 checkpoint](checkpoints/phase-2-my-tennis.md). |
-| Phase 3: Learn & AI Coach | ⬜ Not Started | Placeholder page at `src/app/learn/page.tsx` and non-wired `AIAssistantButton.tsx` |
+| Phase 2: My Tennis (Analytics) | ✅ Complete | Read-only local match history, individual analysis, trend comparisons, evidence-backed response metrics, and Phase 2 Pro interactive chart upgrades. See the [Phase 2 checkpoint](checkpoints/phase-2-my-tennis.md). |
+| Phase 3: Learn & AI Coach | 🟨 In Progress | Deterministic, chart-linked AI Coach engine (`src/lib/ai/coachEngine.ts`), `CoachInsightCard.tsx` embedded in `PerformanceTrends` and `MatchDetail`, upgraded `/learn` Coach & Learn hub, and wired `AIAssistantButton.tsx` slide-over. |
 | Home | Verified local interface | Start or resume GameTime and see recent records from this browser |
 | Security & Minor Privacy Hardening | ✅ Local Hardened / 🔒 Cloud Blocked | Baseline HTTP headers/CSP, local privacy/deletion hardening, `SECURITY_POLICY.md`, `SECURITY_FINDINGS.md`, `npm.cmd run security:check`; cloud auth/VPC remain release blockers |
 | Test Automation & CI/CD | ⚠️ Partial | CE-001 passed Ubuntu Node 24 with 38 Node tests and one Chromium smoke. EIS 2.1 adds two verification-tooling regressions and nine interactive Chromium tests locally. Required branch rules remain unverified. |
 | Backend Cloud Sync | ⬜ Future | Needed for cross-device live scoring & account claim beyond `BroadcastChannel` |
-| PWA Install & Service Worker | ⬜ Not Started | Offline runtime caching & installability not yet configured |
+| PWA Install & Service Worker | ✅ Local Ready | `src/app/manifest.ts`, `public/sw.js` (network-first navigation, cache-first `/_next/static/`, `/api/` excluded), `next.config.ts` `/sw.js` headers, Guest Mode (`src/lib/guest/guestSession.ts`), and local JSON match export/import (`src/lib/guest/matchBackup.ts`). |
 | Computer Vision | 🔒 Locked | **Indefinitely paused** until founder unlocks post-funding & hiring |
 | Precision Athletic interface | Revised | See the [professional interface checkpoint](checkpoints/professional-interface.md) for browser and specialist evidence |
+
+## Stabilization and Phase 1B Recovery — 2026-12-06
+
+The interrupted Antigravity work was recovered and preserved in the current worktree. The exact local Stage 3 analytics/trend/UI delta now has Tech Lead approval; the approved trend gate is 40 logged points and at least two matches per window, plus the significance/effect-size thresholds. Stage 3 overall remains conditional: account history sync is mounted at `/api/account/sync`, and minor-associated cloud data remains blocked by the unresolved HIGH guardian-consent/VPC finding; the live-scoring `SYNC_STATE` receiver remains absent. Stage 4 local migration code has Tech Lead approval and Security `CONDITIONAL_PASS`; focused independent QA passed the bounded migration review and 25/25 billing/database tests, but hosted application is blocked by a Supabase Management API HTTP 400 with unchanged hosted schema and ledger. Dependency advisories were remediated through two compatible lockfile updates; a clean `npm ci` and full/production audit reported zero vulnerabilities.
+
+The latest complete local verification and focused follow-up evidence are recorded in the stabilization checkpoint. Migrations `20261206000100_stripe_reconciliation_conflict.sql` and `20261206000200_stripe_empty_subscription_cleanup.sql` are applied on `twmhqsmzpwdgdlazdolw`. With Founder authorization, `COURTEDGE_STRIPE_TEST_ENABLED=true` was enabled locally and end-to-end US Stripe sandbox acceptance (`acct_1UitavKEgGKOIjpz`) passed all 4 cases (Plus checkout/provisioning, Portal + Pro upgrade, end-of-period cancel + deletion cleanup, and out-of-order/conflict idempotency) with synthetic artifacts cleaned up.
 
 ## Technical Health Baseline
 
@@ -33,7 +39,7 @@ The nine evaluation reports are preserved in the [audit archive](audits/README.m
 | --- | --- | --- |
 | TypeScript (`npx tsc --noEmit`) | ✅ Pass | 0 type errors |
 | ESLint (`npm.cmd run lint`) | ✅ Pass | 0 errors, 0 warnings |
-| Build (`npx next build --webpack`) | ✅ Pass | All 11 routes build cleanly |
+| Build (`npx next build --webpack`) | ✅ Pass | Latest recovery webpack production build completed; see December 6 stabilization evidence |
 | Build (`next build` Turbopack) | ❌ Fail | Fails on `globals.css` under Node v26/Windows |
 | Dev Server (`npm.cmd run dev`) | ✅ Working | Runs at `http://localhost:3000` (outside sandbox) |
 

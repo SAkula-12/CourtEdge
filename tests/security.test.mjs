@@ -68,7 +68,16 @@ test('isValidSyncEnvelope accepts valid state and rejects malformed or injected 
     sessionId: 'sess-123',
     state: {
       matchId: 'match-123',
-      setup: { playerName: 'Alex', opponentName: 'Sam' },
+      setup: {
+        playerName: 'Alex',
+        opponentName: 'Sam',
+        format: 'BEST_OF_3',
+        surface: 'HARD',
+        firstServer: 'PLAYER',
+        tiebreakProcedure: 'standard',
+        thirdSetFormat: 'full-set',
+        scoringFormat: 'ad',
+      },
       score: {
         playerPoints: 15,
         opponentPoints: 0,
@@ -80,11 +89,17 @@ test('isValidSyncEnvelope accepts valid state and rejects malformed or injected 
         isTiebreak: false,
         isMatchTiebreak: false,
         isDeuce: false,
-        advantage: null,
       },
       targetGames: 6,
       pointsInGame: 1,
-      setsPlayed: [{ playerGames: 6, opponentGames: 4 }],
+      setsPlayed: [{
+        id: 'set-1',
+        matchId: 'match-123',
+        setNumber: 1,
+        playerGames: 6,
+        opponentGames: 4,
+        tiebreak: false,
+      }],
       pendingDecision: null,
       phase: 'PLAYING',
       courtSide: 'AD',
@@ -117,6 +132,164 @@ test('isValidSyncEnvelope accepts valid state and rejects malformed or injected 
   const infScore = structuredClone(validEnvelope);
   infScore.state.score.opponentPoints = Number.POSITIVE_INFINITY;
   assert.equal(isValidSyncEnvelope(infScore), false);
+
+  const oversizedName = structuredClone(validEnvelope);
+  oversizedName.state.setup.playerName = 'A'.repeat(201);
+  assert.equal(isValidSyncEnvelope(oversizedName), false);
+
+  const controlName = structuredClone(validEnvelope);
+  controlName.state.setup.opponentName = 'Sam\u0000';
+  assert.equal(isValidSyncEnvelope(controlName), false);
+
+  const controlMatchId = structuredClone(validEnvelope);
+  controlMatchId.state.matchId = 'match\u0000-123';
+  assert.equal(isValidSyncEnvelope(controlMatchId), false);
+
+  const fractionalScore = structuredClone(validEnvelope);
+  fractionalScore.state.score.playerGames = 1.5;
+  assert.equal(isValidSyncEnvelope(fractionalScore), false);
+
+  const maximumSets = structuredClone(validEnvelope);
+  maximumSets.state.setsPlayed = Array.from({ length: 5 }, (_, index) => ({
+    id: `set-${index + 1}`,
+    matchId: 'match-123',
+    setNumber: index + 1,
+    playerGames: index,
+    opponentGames: index,
+    tiebreak: false,
+  }));
+  assert.equal(isValidSyncEnvelope(maximumSets), true);
+
+  const oversizedSets = structuredClone(validEnvelope);
+  oversizedSets.state.setsPlayed = Array.from({ length: 6 }, (_, index) => ({
+    id: `set-${index + 1}`,
+    matchId: 'match-123',
+    setNumber: (index % 5) + 1,
+    playerGames: 6,
+    opponentGames: 4,
+    tiebreak: false,
+  }));
+  assert.equal(isValidSyncEnvelope(oversizedSets), false);
+
+  const outOfRangeSetNumber = structuredClone(validEnvelope);
+  outOfRangeSetNumber.state.setsPlayed = [{
+    id: 'set-6',
+    matchId: 'match-123',
+    setNumber: 6,
+    playerGames: 6,
+    opponentGames: 4,
+    tiebreak: false,
+  }];
+  assert.equal(isValidSyncEnvelope(outOfRangeSetNumber), false);
+
+  const unknownEnvelopeField = structuredClone(validEnvelope);
+  unknownEnvelopeField.extra = true;
+  assert.equal(isValidSyncEnvelope(unknownEnvelopeField), false);
+
+  const unknownStateField = structuredClone(validEnvelope);
+  unknownStateField.state.extra = true;
+  assert.equal(isValidSyncEnvelope(unknownStateField), false);
+
+  const unknownScoreField = structuredClone(validEnvelope);
+  unknownScoreField.state.score.extra = true;
+  assert.equal(isValidSyncEnvelope(unknownScoreField), false);
+
+  const unknownSetupField = structuredClone(validEnvelope);
+  unknownSetupField.state.setup.extra = true;
+  assert.equal(isValidSyncEnvelope(unknownSetupField), false);
+
+  const unknownSetField = structuredClone(validEnvelope);
+  unknownSetField.state.setsPlayed[0].extra = true;
+  assert.equal(isValidSyncEnvelope(unknownSetField), false);
+
+  for (const key of [
+    'playerName',
+    'opponentName',
+    'format',
+    'surface',
+    'firstServer',
+    'tiebreakProcedure',
+    'thirdSetFormat',
+    'scoringFormat',
+  ]) {
+    const incompleteSetup = structuredClone(validEnvelope);
+    delete incompleteSetup.state.setup[key];
+    assert.equal(isValidSyncEnvelope(incompleteSetup), false, `setup.${key} is required`);
+  }
+
+  for (const key of ['id', 'matchId', 'setNumber', 'tiebreak', 'playerGames', 'opponentGames']) {
+    const incompleteSet = structuredClone(validEnvelope);
+    delete incompleteSet.state.setsPlayed[0][key];
+    assert.equal(isValidSyncEnvelope(incompleteSet), false, `setsPlayed[0].${key} is required`);
+  }
+
+  const missingPointsInGame = structuredClone(validEnvelope);
+  delete missingPointsInGame.state.pointsInGame;
+  assert.equal(isValidSyncEnvelope(missingPointsInGame), false);
+
+  const missingSetsPlayed = structuredClone(validEnvelope);
+  delete missingSetsPlayed.state.setsPlayed;
+  assert.equal(isValidSyncEnvelope(missingSetsPlayed), false);
+
+  const optionalTypedFields = structuredClone(validEnvelope);
+  Object.assign(optionalTypedFields.state.setup, {
+    targetGames: 6,
+    tiebreakTargetPoints: 10,
+  });
+  Object.assign(optionalTypedFields.state.score, {
+    tiebreakTargetPoints: 10,
+    tiebreakFirstServer: 'OPPONENT',
+    advantage: 'PLAYER',
+  });
+  optionalTypedFields.state.setsPlayed[0].winner = 'PLAYER';
+  assert.equal(isValidSyncEnvelope(optionalTypedFields), true);
+
+  const missingSetup = structuredClone(validEnvelope);
+  missingSetup.state.setup = null;
+  assert.equal(isValidSyncEnvelope(missingSetup), true);
+
+  const invalidOptionalScoreTarget = structuredClone(validEnvelope);
+  invalidOptionalScoreTarget.state.score.tiebreakTargetPoints = 0;
+  assert.equal(isValidSyncEnvelope(invalidOptionalScoreTarget), false);
+
+  const invalidOptionalSetupFormat = structuredClone(validEnvelope);
+  invalidOptionalSetupFormat.state.setup.scoringFormat = 'alternate';
+  assert.equal(isValidSyncEnvelope(invalidOptionalSetupFormat), false);
+
+  const invalidOptionalSetWinner = structuredClone(validEnvelope);
+  invalidOptionalSetWinner.state.setsPlayed[0].winner = 'ADMIN';
+  assert.equal(isValidSyncEnvelope(invalidOptionalSetWinner), false);
+
+  const mismatchedSetMatchId = structuredClone(validEnvelope);
+  mismatchedSetMatchId.state.setsPlayed[0].matchId = 'other-match';
+  assert.equal(isValidSyncEnvelope(mismatchedSetMatchId), false);
+
+  const duplicateSetNumber = structuredClone(validEnvelope);
+  duplicateSetNumber.state.setsPlayed.push({
+    id: 'set-1-duplicate',
+    matchId: 'match-123',
+    setNumber: 1,
+    playerGames: 6,
+    opponentGames: 4,
+    tiebreak: false,
+  });
+  assert.equal(isValidSyncEnvelope(duplicateSetNumber), false);
+
+  const throwingProperty = {};
+  Object.defineProperty(throwingProperty, 'type', {
+    enumerable: true,
+    get() {
+      throw new Error('test getter');
+    },
+  });
+  assert.equal(isValidSyncEnvelope(throwingProperty), false);
+
+  const throwingProxy = new Proxy(validEnvelope, {
+    ownKeys() {
+      throw new Error('test proxy');
+    },
+  });
+  assert.equal(isValidSyncEnvelope(throwingProxy), false);
 });
 
 test('security scanner fails on synthetic secret exposure and unsafe XSS sinks', () => {

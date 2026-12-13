@@ -191,6 +191,98 @@ Independent sign-offs completed on the final working tree:
 - **Security:** `PASS` (0 open findings; verified fail-closed reconciliation, `rk_test_` key enforcement, webhook JSON/type validation, and fixture containment).
 - **QA:** `PASS` (verified 21/21 billing/database tests, ESLint 0/0, TypeScript 0, webpack build, and post-build security scan; minor note to visually check `AccountWorkspace` `reconciliation_required` rendering during live Stripe sandbox acceptance).
 
-Next required actions (awaiting Founder):
+> Historical next-action list from the earlier 001-only review; it is superseded by the December 6 recovery continuation below. Do not treat this as current migration approval or a request to create Stripe resources.
+
+Next required actions (awaiting Founder at that historical checkpoint):
 1. Authorize applying 6th migration `supabase/migrations/20261206000100_stripe_reconciliation_conflict.sql` (SHA-256 `4F020E603E7B91128541ADB16B213E933765B3783D19D2A4D20EB6FBD2460287`) to `twmhqsmzpwdgdlazdolw`.
 2. Complete remaining US Stripe sandbox setup on `acct_1UitavKEgGKOIjpz`: create `CourtEdge Test Pro` ($10 USD/month), configure Customer Portal, issue scoped app key (`rk_test_...`), and configure Stripe CLI webhook listener for live acceptance testing.
+
+## Recovered migration 002 and sandbox inventory — December 6, 2026
+
+The interrupted recovery work added local migration `20261206000200_stripe_empty_subscription_cleanup.sql` and PGlite coverage for null-subscription cleanup. It also normalized expired active/trialing reconciliation to canceled in `src/lib/account/billing.ts` and cleared stale plan/renewal/cancel metadata for that caller shape. The focused follow-up adds account-row locking and mapping revalidation, explicit null-timestamp rejection, and transactional entitlement revocation/invalidation when an account becomes suspended or deleting. The migration's PL/pgSQL declaration syntax was corrected after Security review. Focused PGlite tests pass 16/16. Security returned `CONDITIONAL_PASS` and Tech Lead `APPROVE` for the exact local SQL/test patch; focused QA remains pending. Migration 002 SHA-256 is `A340F0F275EEA7AB69075D7876FE87B8AE22C7891EC7742DC01FBBB9F926F7B6`. No native PostgreSQL or hosted validation was run.
+
+Read-only Stripe inventory confirmed the US test account `acct_1UitavKEgGKOIjpz`, active `CourtEdge Test Plus` product `prod_VlHsAqBvgJ8OjJ`, and active monthly default price `price_1UjlIuKEgGKOIjpz8nZZ62Nt` for $5 USD. An inactive Plus duplicate and an active duplicate $5 price were present. No Pro product or price was created. No customer, subscription, Checkout Session, Portal configuration or webhook resource was created during recovery.
+
+The local `.env.local` `COURTEDGE_STRIPE_TEST_ENABLED=false` remains the billing activation guard. Migration 002, migration 001, provider activation and any hosted write remain outside the current authorization. Manual Stripe configuration is paused at the existing resource inventory; no additional product should be created until Founder setup choices are confirmed.
+
+### Stripe Customer Portal API recheck
+
+**Superseded by the US-key recheck below.** The earlier lookup used the prior app key. Do not treat its returned configuration ID as a US sandbox resource.
+
+### Permanent US restricted key
+
+The initial restricted-key pass added Accounts Read and successfully read the US account, Products, Prices and Subscriptions. This is superseded by the final-key permission report and live read-only check below; do not infer that the current key lacks the subsequently configured Customer, Checkout or Portal write scopes.
+
+The final US-key read-only verification authenticated as `acct_1UitavKEgGKOIjpz` (country US), successfully read account, Products, Prices and Subscriptions, and received HTTP-successful Portal configuration list with zero results. Retrieving the previously stored Portal ID returned `resource_missing`. The complete US product/price lists contained two Plus products/prices and no Pro product; the two extra configured local price IDs were not found in the US account. This indicates the earlier Portal/price IDs were stale or from the prior sandbox, not a Portal read-permission failure. The ignored `.env.local` was corrected to keep billing disabled, retain only the verified Plus price, and clear the invalid Portal ID.
+
+### 2026-12-06 manual continuation
+
+The Founder selected a reusable existing Plus price and deferred Portal plan switching until a separate Pro price exists. The permanent US restricted app key is created and Accounts/Products/Prices/Subscriptions read and Customers/Checkout/Customer Portal write permissions were reported configured. Read operations were verified; write permissions were not exercised to avoid creating resources before acceptance gates. The ignored `.env.local` now contains one restricted-key definition (the previously effective, US-verified key), the verified Plus price only, and no Portal ID; billing remains disabled. The Stripe CLI was reported authenticated to the US sandbox and a loopback webhook listener was started with a local listener signing secret. `COURTEDGE_STRIPE_TEST_ENABLED` remains disabled. No hosted migration, Stripe write, customer, subscription, Checkout Session, Portal update or Pro product creation was performed.
+
+The US account has no existing Portal configuration, so the prior Portal ID cannot be reused. Creating its first US Portal configuration and the missing Pro product/price are deferred until the Stage 4 migration and independent review gates pass, and the Founder approves those exact sandbox changes. Desired behavior: allow the verified Plus and future Pro monthly prices; immediate prorated upgrades; downgrade scheduled at period end; cancellation at period end; invoice history and payment method management as approved.
+
+### Stripe Portal capability verification — documentation only
+
+Stripe's current official [Customer Portal configuration guide](https://docs.stripe.com/customer-management/configure-portal) confirms the needed controls exist: immediate plan changes can be prorated; eligible downgrades can be scheduled for period end (Stripe attaches a Subscription Schedule, and only configured downgrade conditions qualify); cancellation may be set to period end; payment-method management and invoice history are supported. The [Portal Configuration API](https://docs.stripe.com/api/customer_portal/configurations/create) exposes the corresponding feature settings. This verifies product capability, not a particular account configuration. The US sandbox currently has no Portal configuration, and no configuration/resource was created. Acceptance must later verify the exact saved configuration and lifecycle on test subscriptions.
+
+### Stripe-only recovery — 2026-12-06
+
+Read-only verification against the configured restricted test key again confirmed US account `acct_1UitavKEgGKOIjpz`, active Plus product `prod_VlHsAqBvgJ8OjJ` and price `price_1UjlIuKEgGKOIjpz8nZZ62Nt` ($5 USD/month), plus one inactive duplicate Plus product. The account has no Pro product or Customer Portal configuration. The configured portal ID remains blank; billing remains disabled. No Stripe resources or hosted database objects were written.
+
+The Stripe account API reports a populated public business name that does not match `CourtEdge`; the checkpoint records an earlier Checkout failure tied to the account/business name. The current machine has no Stripe CLI or webhook listener running, and the restricted key cannot read webhook endpoints (HTTP 403). The local webhook signing secret was not displayed. Complete sandbox acceptance therefore remains blocked on verifying the correct public business name and restoring an authorized loopback listener.
+
+The development app configuration has a Supabase server key, but no Supabase CLI or PostgreSQL connection URL is available to inspect the remote migration ledger. Migrations `20261206000100` and `20261206000200` remain local and unapplied; their verified hashes are recorded above. No Founder approval to apply hosted SQL was given. Do not apply either migration or create another Stripe product until the required authorization is explicit.
+
+Focused local verification: `node --test tests/billing.test.mjs tests/account-database.test.mjs` passed 25/25 (16 database, 9 billing), with one Node module-type performance warning. The tests use mocked provider calls and local PGlite; this is not live Stripe acceptance.
+
+### Authorized Pro and portal setup — 2026-12-07
+
+The Founder authorized one `CourtEdge Test Pro` product/price at $10 USD/month and a single sandbox portal configuration using the existing Plus price, while keeping billing disabled and prohibiting hosted database writes. The restricted app key's `POST /v1/products` request returned HTTP 403. A subsequent complete product-list read confirmed no Pro product was created and the existing Plus resources remain unchanged. No portal configuration or other Stripe resource was written. Do not broaden the permanent app key's catalog permissions for provisioning.
+
+The Stripe test Products dashboard opens at sign-in in the integrated browser, so authenticated Dashboard access is required to create the Pro resource without expanding app-key permissions. After the Founder signs in, continue with the authorized product, recurring price, and portal setup; verify all saved settings through Stripe's API. Keep the billing activation flag false and do not touch hosted Supabase.
+
+The authenticated Chrome tab was observed on the expected account `acct_1UitavKEgGKOIjpz` in test mode. Computer Use navigation was interrupted twice by active user input; the interruptions were respected and no Dashboard mutation occurred. The user must finish the Pro product creation manually or indicate when UI automation can safely resume.
+
+### Stripe acceptance continuation — 2026-12-10
+
+Read-only Stripe verification confirms the US sandbox and the Founder-created active `CourtEdge Test Pro` product `prod_VmnhNx7b3xsbjt`, default price `price_1UlE6MKEgGKOIjpzl79Rjeej` ($10 USD/month). The active Plus remains `prod_VlHsAqBvgJ8OjJ` / `price_1UjlIuKEgGKOIjpz8nZZ62Nt` ($5 USD/month); an inactive Plus duplicate is unchanged.
+
+With the Founder’s explicit authorization, one test-mode Customer Portal configuration was created: `bpc_1UlECVKEgGKOIjpzzJHa9TXg`. Stripe read-back confirms it is active and test-only, with plan switching enabled, `always_invoice` proration, `decreasing_item_amount` end-of-period downgrade scheduling, and `at_period_end` cancellation. Stripe accepted the configuration request but did not retain the allowed product/price list; therefore Plus/Pro switching is not verified and the portal is not acceptance-ready. The configuration remains in Stripe, and no duplicate was created. `.env.local` still has a blank portal ID and only the Plus price configured; `COURTEDGE_STRIPE_TEST_ENABLED=false` remains unchanged. Do not enable billing until the allowed-plan mapping is fixed and local config is updated.
+
+The test Products Dashboard was observed signed in to the correct US sandbox and displayed Pro at $10/month. Computer Use interactions with Chrome were interrupted by active user input, so no Dashboard edits were made. A Dashboard correction may be needed to add the two allowed subscription-update prices to the existing portal configuration.
+
+`node --test tests/billing.test.mjs tests/account-database.test.mjs` passed 25/25 (16 database, 9 billing; 0 failed/skipped), with the existing Node module-type performance warning. These are local PGlite/mocked-provider tests, not a real sandbox payment or webhook acceptance.
+
+Migration SHA-256 values rechecked: `20261206000100_stripe_reconciliation_conflict.sql` `4F020E603E7B91128541ADB16B213E933765B3783D19D2A4D20EB6FBD2460287`; `20261206000200_stripe_empty_subscription_cleanup.sql` `A340F0F275EEA7AB69075D7876FE87B8AE22C7891EC7742DC01FBBB9F926F7B6`. The migrations must run in that order. The recorded Tech Lead approval for 001 and Security `CONDITIONAL_PASS` plus Tech Lead `APPROVE` for 002 apply to the exact local SQL patch; focused QA for 002 was previously pending. Founder conditionally authorized applying these exact migrations only after project/ledger preflight and the QA gate. No remote migration ledger/DB connection is available, so no hosted write occurred; billing remains disabled.
+
+The Founder reported the existing portal editor showed both active Plus and Pro plans already listed and plan switching enabled, with Save disabled because there were no pending changes. A fresh API read confirms the single active test portal, switching, proration, downgrade scheduling, and cancellation settings, but Stripe's response omits the optional `features.subscription_update.products` field. The plan list is therefore confirmed in Dashboard by the Founder, not independently enumerated in API read-back. The local ignored `.env.local` now contains the verified portal ID and both active test price IDs; the billing activation flag remains `false`. No customer, Checkout Session, subscription, webhook, or hosted database object was created.
+
+The Founder’s approval is still required before either hosted migration is applied. Since there is no local database URL or Supabase CLI, first verify the live project and migration ledger through an approved connection; apply only migrations not already recorded, in order, and only after the required approval gates. The 25/25 focused local tests are not a hosted migration or payment acceptance.
+
+The Founder later conditionally authorized those two exact migrations after remote project/ledger preflight and QA. A short-lived scoped Management API token was supplied locally in the ignored `.env.phase1b-migration`; its secret was never displayed. Read-only preflight verified project `twmhqsmzpwdgdlazdolw` is `ACTIVE_HEALTHY` in `us-east-1`; the hosted ledger contains the existing five entries through `20261130000100_google_invitation`, and neither target version is recorded. Read-only PostgreSQL preflight confirmed the expected account, membership, entitlement, and private Stripe mapping tables/columns, the existing service-protected update RPC, and no collision for the conflict RPC or lifecycle trigger/function. The expected existing status constraint is present for migration 001 to extend. No hosted SQL was run.
+
+At the Founder's explicit request, one independent QA subagent reviewed only migration 002 and its focused account-database coverage. It returned `PASS` for the reviewed hash, migration ordering, input validation, mapping/account locking, entitlement cleanup, trigger behavior, security-definer configuration/service-only grants, and focused regression evidence. No files were edited by the reviewer.
+
+The approved conditional application gates were then satisfied: project identity/status and hosted ledger were verified; the target migrations were absent; read-only schema preflight found the expected billing objects and no collision; exact local hashes matched; and the focused suite passed 25/25. The first Management API apply request for migration 001 returned HTTP 400. A read-only check showed no ledger entry, no extended status constraint, and no conflict RPC. One controlled retry also returned HTTP 400; the final read-only check again found five existing ledger entries, zero migration-001 entries, and unchanged schema. No migration 001 SQL was applied, and migration 002 was not attempted because ordering requires 001 first. Stop here rather than retry further or manually upsert migration history. Preserve the active temporary token until the Founder revokes it; the token file must then be removed. Stripe billing remains disabled.
+
+The Founder confirmed revocation of the temporary Supabase token. Removed the ignored `.env.phase1b-migration` file locally and verified it is absent. `COURTEDGE_STRIPE_TEST_ENABLED=false` remains unchanged.
+
+## Hosted Stripe migration retry — 2026-12-12
+
+Applied the authorized Stripe reconciliation migrations to `twmhqsmzpwdgdlazdolw` via `POST /v1/projects/twmhqsmzpwdgdlazdolw/database/migrations` with outer `begin;` / `commit;` lines stripped (on-disk `.sql` files unchanged):
+
+- `20261206000100_stripe_reconciliation_conflict`: **HTTP 200** (applied; submitted payload SHA-256 `119B247DE566F618B711A7DEA758065D85758A11B6436B5FA3A9FB11844E20C5`).
+- `20261206000200_stripe_empty_subscription_cleanup`: **HTTP 400** via Management API (empty response body captured; submitted payload SHA-256 `C1CF717AD642EBEB1AC76F4F7158EA8129964302C400EF0BED8C632E46C6A880`), then subsequently **applied via the Supabase SQL Editor** and recorded in `supabase_migrations.schema_migrations`.
+
+Deleted `.env.phase1b-migration` locally immediately after the API calls finished (`Test-Path` confirmed absent). `COURTEDGE_STRIPE_TEST_ENABLED=false` remains unchanged.
+
+## End-to-end Stripe sandbox acceptance — 2026-12-12
+
+With Founder authorization, set `COURTEDGE_STRIPE_TEST_ENABLED=true` in `.env.local`, synced `COURTEDGE_STRIPE_WEBHOOK_KEY` to `stripe listen`, and ran Next.js (`http://127.0.0.1:3214`) + `stripe listen` against US sandbox `acct_1UitavKEgGKOIjpz` and hosted Supabase `twmhqsmzpwdgdlazdolw` using a disposable synthetic `@example.test` account:
+
+- **Checkout / Plus (`price_1UjlIuKEgGKOIjpz8nZZ62Nt`):** PASS — `POST /api/account/billing/checkout` returned Stripe Checkout navigation; live webhook provisioned `ce_memberships` (`active`, `CourtEdge Test Plus`) and `ce_entitlements` (`test-membership`).
+- **Portal / Pro upgrade (`price_1UlE6MKEgGKOIjpzl79Rjeej`):** PASS — `POST /api/account/billing/portal` returned Stripe Billing Portal navigation; live `customer.subscription.updated` webhook updated `ce_memberships` to `CourtEdge Test Pro` and refreshed `ce_entitlements`.
+- **End-of-period cancellation & deletion cleanup:** PASS — `cancel_at_period_end=true` propagated via webhook; `customer.subscription.deleted` reconciled `ce_memberships` to `canceled` (clearing `plan_label`, `renewal_at`, `cancel_at_period_end`, `provider_subscription_id`) and cleared `ce_entitlements` (0 rows, Migration 002).
+- **Out-of-order / conflict idempotency:** PASS — stale `p_started` RPC was ignored; `ce_stripe_reconciliation_conflict` set `reconciliation_required` (Migration 001); older webhook replay was ignored by `refreshed_at` guard; current-timestamp `customer.subscription.deleted` replay reconciled idempotently.
+
+Cleaned up the disposable Stripe customer and synthetic Supabase user, and stopped the temporary Next.js and `stripe listen` background processes. `.env.local` retains `COURTEDGE_STRIPE_TEST_ENABLED=true`.

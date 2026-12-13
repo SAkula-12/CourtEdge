@@ -169,7 +169,7 @@ export function PointNoteInput() {
         if (finalChunk.trim()) {
           const processed = processTennisVocab(finalChunk.trim());
           // State Unification: SpeechRecognition transcript output feeds directly into noteText
-          const prev = useMatchStore.getState().pendingPointNote || "";
+          const prev = (useMatchStore.getState().pendingPointNote || "").trim();
           const next = prev ? `${prev} ${processed}` : processed;
           setPointNote(next);
         }
@@ -225,7 +225,7 @@ export function PointNoteInput() {
       isListeningRef.current = false;
       if (interimTextRef.current.trim()) {
         const processed = processTennisVocab(interimTextRef.current.trim());
-        const prev = useMatchStore.getState().pendingPointNote || "";
+        const prev = (useMatchStore.getState().pendingPointNote || "").trim();
         const next = prev ? `${prev} ${processed}` : processed;
         setPointNote(next);
         setInterimText("");
@@ -251,7 +251,7 @@ export function PointNoteInput() {
   // Specification 1: Append tag text to note state with leading space if note is not empty
   const handleTagClick = (tag: string) => {
     triggerHaptic(40);
-    const prev = useMatchStore.getState().pendingPointNote || "";
+    const prev = (useMatchStore.getState().pendingPointNote || "").trim();
     const next = prev ? `${prev} ${tag}` : tag;
     setPointNote(next);
   };
@@ -260,6 +260,13 @@ export function PointNoteInput() {
   const handleTextChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;
     setPointNote(val);
+  };
+
+  const handleBlur = () => {
+    const current = useMatchStore.getState().pendingPointNote || "";
+    if (current.length > 0 && current.trim() === "") {
+      setPointNote("");
+    }
   };
 
   // Specification 2: Focus Protection — Tapping textarea explicitly does NOT stop/abort recognition
@@ -289,7 +296,7 @@ export function PointNoteInput() {
             key={tag}
             type="button"
             onClick={() => handleTagClick(tag)}
-            className="px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] hover:text-[var(--ce-text)] border border-[var(--ce-border)] hover:border-[var(--ce-border)] transition-all shrink-0  "
+            className="min-h-11 px-3 rounded-full text-xs font-medium bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text)] border border-[var(--ce-border)] hover:border-[var(--ce-border)] transition-all shrink-0"
           >
             {tag}
           </button>
@@ -300,9 +307,11 @@ export function PointNoteInput() {
       <div className="relative">
         <textarea
           aria-label="Point note"
+          maxLength={4000}
           value={pendingPointNote}
           onChange={handleTextChange}
           onFocus={handleFocus}
+          onBlur={handleBlur}
           placeholder="Add point note or tap quick tags above…"
           rows={2}
           className="w-full bg-[var(--ce-surface)] border border-[var(--ce-border)] rounded-md px-3.5 py-2.5 pr-14 text-sm text-[var(--ce-text)] placeholder:text-[var(--ce-text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--ce-focus)] focus:border-[var(--ce-border)] transition-all resize-none "
@@ -481,13 +490,9 @@ export function CourtSideIndicator() {
 
   return (
     <div className="flex items-center gap-2 text-xs mt-2">
-      <div className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border ${
-        courtSide === 'DEUCE'
-          ? 'bg-sky-500/10 border-sky-500/30 text-sky-400'
-          : 'bg-purple-500/10 border-purple-500/30 text-purple-400'
-      }`}>
+      <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border bg-[var(--ce-surface-raised)] border-[var(--ce-border)] text-[var(--ce-text)]">
         <span className="font-semibold uppercase tracking-wider">{courtSide}</span>
-        <span className="opacity-60">Court</span>
+        <span className="text-[var(--ce-text-muted)]">Court</span>
       </div>
       <span className="text-[var(--ce-text-muted)]">•</span>
       <span className="text-[var(--ce-text-muted)]">
@@ -556,6 +561,11 @@ function ScoringDialog({
   );
 }
 
+function clampTiebreakPoints(value: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(10000, Math.max(1, Math.trunc(value)));
+}
+
 function DecisionModal() {
   const pendingDecision = useMatchStore((s) => s.pendingDecision);
   const score = useMatchStore((s) => s.score);
@@ -610,9 +620,9 @@ function DecisionModal() {
                   id="tiebreak-points"
                   type="number"
                   min={1}
-                  max={99}
+                  max={10000}
                   value={customPoints}
-                  onChange={(e) => setCustomPoints(Math.max(1, parseInt(e.target.value, 10) || 7))}
+                  onChange={(e) => setCustomPoints(clampTiebreakPoints(parseInt(e.target.value, 10), 7))}
                   className="ce-field text-center tabular-nums"
                 />
               </div>
@@ -628,7 +638,7 @@ function DecisionModal() {
                   type="button"
                   onClick={() => {
                     triggerHaptic(60);
-                    resolveSetTiebreakDecision(true, customPoints).catch(handleReportedWriteError);
+                    resolveSetTiebreakDecision(true, clampTiebreakPoints(customPoints, 7)).catch(handleReportedWriteError);
                   }}
                   className="ce-primary ce-action flex-[2]"
                 >
@@ -682,9 +692,9 @@ function DecisionModal() {
                   id="tiebreak-points"
                   type="number"
                   min={1}
-                  max={99}
+                  max={10000}
                   value={customPoints}
-                  onChange={(e) => setCustomPoints(Math.max(1, parseInt(e.target.value, 10) || 10))}
+                  onChange={(e) => setCustomPoints(clampTiebreakPoints(parseInt(e.target.value, 10), 10))}
                   className="ce-field text-center tabular-nums"
                 />
               </div>
@@ -700,7 +710,7 @@ function DecisionModal() {
                   type="button"
                   onClick={() => {
                     triggerHaptic(60);
-                    resolveMatchTiebreakDecision(true, customPoints).catch(handleReportedWriteError);
+                    resolveMatchTiebreakDecision(true, clampTiebreakPoints(customPoints, 10)).catch(handleReportedWriteError);
                   }}
                   className="ce-primary ce-action flex-[2]"
                 >

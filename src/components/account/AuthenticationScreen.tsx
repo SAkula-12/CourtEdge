@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { AccountForm } from './AccountForm';
 import { AccountAvailability, AccountStatus, BrowserProfileLink } from './AccountNotice';
 import { RegistrationForm } from './RegistrationForm';
+import { GuestEntryButton } from '@/components/guest/GuestEntryButton';
 import styles from './account.module.css';
 
 export const authModes = ['login', 'register', 'recover', 'password'] as const;
@@ -34,7 +35,10 @@ export function AuthenticationScreen({ mode, view, status }: Readonly<{ mode: Au
       </header>
       <AccountStatus code={status} />
       {view.state === 'disabled' || view.state === 'unavailable'
-        ? <AccountAvailability disabled={view.state === 'disabled'} />
+        ? <>
+            <AccountAvailability disabled={view.state === 'disabled'} />
+            <div className="mt-4"><GuestEntryButton /></div>
+          </>
         : <AuthContent mode={mode} view={view} />}
     </div>
   );
@@ -73,6 +77,7 @@ function AuthContent({ mode, view }: Readonly<{ mode: AuthMode; view: AuthView }
         <AccountForm action="google" label="Continue with Google" variant="secondary" />
       )}
       <div className={styles.actions}>
+        <GuestEntryButton />
         {mode === 'login' && view.canRequestRecovery && <Link href="/account/recover" prefetch={false} className={styles.inlineLink}>Forgot password?</Link>}
         {mode === 'login' && canRegister && <Link href="/account/register" prefetch={false} className={styles.inlineLink}>Use an invitation</Link>}
         {mode !== 'login' && <Link href="/account/login" prefetch={false} className={styles.inlineLink}>Back to sign in</Link>}

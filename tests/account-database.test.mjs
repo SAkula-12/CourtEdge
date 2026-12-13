@@ -230,6 +230,81 @@ test('entitlements require a live membership, owner match and unexpired server g
   assert.deepEqual((await db.query('select feature from ce_entitlements')).rows,[]);
 });
 
+test('Stripe reconciliation does not grant entitlements to suspended or deleting accounts', async () => {
+  const cases = [
+    { account: owner, state: 'suspended', customer: 'cus_SuspendedFixture', subscription: 'sub_Suspended', status: 'active' },
+    { account: other, state: 'deleting', customer: 'cus_DeletingFixture', subscription: 'sub_Deleting', status: 'trialing' },
+  ];
+
+  for (const fixture of cases) {
+    await db.query('update public.ce_accounts set state=$2 where id=$1', [fixture.account, fixture.state]);
+    await db.query('insert into ce_private.stripe_customers(account_id,customer_id) values ($1,$2)',
+      [fixture.account, fixture.customer]);
+  }
+
+  await asServer();
+  for (const fixture of cases) {
+    await scalar(`select ce_stripe_update($1,$2,$3,$4,'Plus',now()+interval '1 day',false,'test-membership',null)`,
+      [fixture.customer, new Date().toISOString(), fixture.subscription, fixture.status]);
+    assert.deepEqual((await db.query(`select status,plan_label,renewal_at,cancel_at_period_end,
+      provider_customer_id,provider_subscription_id from ce_memberships where account_id=$1`, [fixture.account])).rows,
+      [{ status: 'reconciliation_required', plan_label: null, renewal_at: null, cancel_at_period_end: false,
+        provider_customer_id: fixture.customer, provider_subscription_id: fixture.subscription }]);
+    assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [fixture.account]), 0);
+  }
+});
+
+test('non-active account transitions revoke entitlements and require provider reconciliation before reactivation', async () => {
+  const cases = [
+    { account: owner, state: 'suspended', status: 'active', customer: 'cus_SuspendedLifecycle', subscription: 'sub_SuspendedLifecycle' },
+    { account: other, state: 'deleting', status: 'trialing', customer: 'cus_DeletingLifecycle', subscription: 'sub_DeletingLifecycle' },
+  ];
+
+  for (const fixture of cases) {
+    await db.query('insert into ce_private.stripe_customers(account_id,customer_id) values ($1,$2)',
+      [fixture.account, fixture.customer]);
+  }
+
+  await asServer();
+  for (const fixture of cases) {
+    await scalar(`select ce_stripe_update($1,$2,$3,$4,'Plus',now()+interval '1 day',true,'test-membership',null)`,
+      [fixture.customer, new Date().toISOString(), fixture.subscription, fixture.status]);
+    assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [fixture.account]), 1);
+
+    await db.query('update ce_accounts set state=$2 where id=$1', [fixture.account, fixture.state]);
+    assert.deepEqual((await db.query(`select status,plan_label,renewal_at,cancel_at_period_end,
+      provider_customer_id,provider_subscription_id from ce_memberships where account_id=$1`,
+      [fixture.account])).rows, [{
+      status: 'reconciliation_required',
+      plan_label: null,
+      renewal_at: null,
+      cancel_at_period_end: false,
+      provider_customer_id: fixture.customer,
+      provider_subscription_id: fixture.subscription,
+    }]);
+    assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [fixture.account]), 0);
+
+    await db.query("update ce_accounts set state='active' where id=$1", [fixture.account]);
+    assert.equal(await scalar('select status from ce_memberships where account_id=$1', [fixture.account]), 'reconciliation_required');
+    assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [fixture.account]), 0);
+  }
+});
+
+test('Stripe reconciliation rejects a null start timestamp without changing mapping or membership', async () => {
+  const customer = 'cus_NullStartedFixture';
+  await db.query('insert into ce_private.stripe_customers(account_id,customer_id) values ($1,$2)', [owner, customer]);
+  await asServer();
+  await rejectsQuery(`select public.ce_stripe_update($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [
+    customer, null, 'sub_NullStartedFixture', 'active', 'Plus', '2099-01-01T00:00:00.000Z',
+    false, 'test-membership', null,
+  ], '22004');
+
+  await db.exec('reset role');
+  assert.equal(await scalar('select refreshed_at from ce_private.stripe_customers where customer_id=$1', [customer]), null);
+  assert.equal(await scalar('select count(*)::int from ce_memberships where account_id=$1', [owner]), 0);
+  assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [owner]), 0);
+});
+
 test('whole-match revisions replay idempotently, isolate same IDs and export complete owner graphs', async () => {
   const operation = randomUUID();
   const id = 'fixture-match';
@@ -405,4 +480,42 @@ test('Stripe reconciliation conflicts fail closed and reject stale snapshots', a
   await active('2026-11-28T00:03:00.000Z');
   assert.equal(await scalar('select status from ce_memberships where account_id=$1', [owner]), 'active');
   assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [owner]), 1);
+
+  // Active/trialing snapshots with no future renewal are normalized to canceled.
+  await scalar(`select ce_stripe_update($1,'2026-11-28T00:03:30.000Z','sub_Expired','active','Fixture',
+    '2026-11-28T00:03:00.000Z',false,'test-membership',null)`, [customer]);
+  assert.deepEqual((await db.query(`select status,plan_label,renewal_at,provider_subscription_id,cancel_at_period_end
+    from ce_memberships where account_id=$1`, [owner])).rows,
+    [{ status: 'canceled', plan_label: null, renewal_at: null,
+      provider_subscription_id: 'sub_Expired', cancel_at_period_end: false }]);
+  assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [owner]), 0);
+
+  // Clearing an active subscription with null p_subscription must clear stale plan_label/provider_subscription_id and entitlements.
+  await scalar(`select ce_stripe_update($1,'2026-11-28T00:04:00.000Z',null,'canceled',null,null,false,null,null)`, [customer]);
+  const cleared = (await db.query(`select status,plan_label,renewal_at,provider_subscription_id,cancel_at_period_end
+    from ce_memberships where account_id=$1`, [owner])).rows;
+  assert.deepEqual(cleared, [{ status: 'canceled', plan_label: null, renewal_at: null,
+    provider_subscription_id: null, cancel_at_period_end: false }]);
+  assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [owner]), 0);
+
+  const replacementCustomer = 'cus_ReplacementFixture';
+  await db.exec('reset role');
+  await db.query('update ce_private.stripe_customers set customer_id=$2 where account_id=$1', [owner, replacementCustomer]);
+  await asServer();
+  await scalar(`select ce_stripe_update($1,'2026-11-28T00:04:15.000Z','sub_Replacement','active','Replacement',
+    now()+interval '1 day',false,'test-membership',null)`, [replacementCustomer]);
+  assert.equal(await scalar('select provider_customer_id from ce_memberships where account_id=$1', [owner]), replacementCustomer);
+  assert.equal(await scalar('select provider_subscription_id from ce_memberships where account_id=$1', [owner]), 'sub_Replacement');
+
+  const emptyReplacementCustomer = 'cus_EmptyReplacementFixture';
+  await db.exec('reset role');
+  await db.query('update ce_private.stripe_customers set customer_id=$2 where account_id=$1', [owner, emptyReplacementCustomer]);
+  await asServer();
+  await scalar(`select ce_stripe_update($1,'2026-11-28T00:04:30.000Z',null,'canceled',null,null,false,null,null)`,
+    [emptyReplacementCustomer]);
+  assert.deepEqual((await db.query(`select status,plan_label,renewal_at,cancel_at_period_end,
+    provider_customer_id,provider_subscription_id from ce_memberships where account_id=$1`, [owner])).rows,
+    [{ status: 'canceled', plan_label: null, renewal_at: null, cancel_at_period_end: false,
+      provider_customer_id: emptyReplacementCustomer, provider_subscription_id: null }]);
+  assert.equal(await scalar('select count(*)::int from ce_entitlements where account_id=$1', [owner]), 0);
 });

@@ -297,36 +297,50 @@ function buildTrendComparison(
   priorMatches: readonly MatchAnalytics[],
   extract: (m: MatchAnalytics) => { num: number; den: number; included: boolean },
 ): TrendMetricComparison {
+  const TREND_MIN_WINDOW_POINTS = 40;
+  const TREND_MIN_MATCHES = 2;
+
   let k1 = 0;
   let n1 = 0;
-  let recentUsed = 0;
   for (const m of recentMatches) {
     const r = extract(m);
     if (!r.included) continue;
-    recentUsed++;
     k1 += r.num;
     n1 += r.den;
   }
 
   let k2 = 0;
   let n2 = 0;
-  let priorUsed = 0;
   for (const m of priorMatches) {
     const r = extract(m);
     if (!r.included) continue;
-    priorUsed++;
     k2 += r.num;
     n2 += r.den;
   }
 
-  const recentStat = buildProportion(k1, n1, 40);
-  const priorStat = buildProportion(k2, n2, 40);
-  const zTest = twoProportionZTest(k1, n1, k2, n2, 40);
+  const recentLoggedPoints = recentMatches.reduce((sum, m) => sum + m.totalPoints, 0);
+  const priorLoggedPoints = priorMatches.reduce((sum, m) => sum + m.totalPoints, 0);
+  const recentStat = buildProportion(k1, n1, TREND_MIN_WINDOW_POINTS);
+  const priorStat = buildProportion(k2, n2, TREND_MIN_WINDOW_POINTS);
+  const rawZTest = twoProportionZTest(k1, n1, k2, n2, 1);
   const meetsGate =
-    n1 >= 40 && n2 >= 40 && recentUsed >= 2 && priorUsed >= 2;
+    recentLoggedPoints >= TREND_MIN_WINDOW_POINTS &&
+    priorLoggedPoints >= TREND_MIN_WINDOW_POINTS &&
+    recentMatches.length >= TREND_MIN_MATCHES &&
+    priorMatches.length >= TREND_MIN_MATCHES;
+  const passesSignificanceAndEffect =
+    meetsGate &&
+    rawZTest.z !== null &&
+    rawZTest.deltaPct !== null &&
+    Math.abs(rawZTest.z) >= 1.645 &&
+    Math.abs(rawZTest.deltaPct) >= 6.0;
+  const zTest = {
+    ...rawZTest,
+    significant: passesSignificanceAndEffect,
+  };
   const direction: TrendMetricComparison['direction'] =
-    meetsGate && zTest.significant && zTest.deltaPct !== null
-      ? zTest.deltaPct > 0
+    passesSignificanceAndEffect
+      ? zTest.deltaPct !== null && zTest.deltaPct > 0
         ? 'UP'
         : 'DOWN'
       : 'FLAT';
@@ -390,10 +404,10 @@ function computeRecentVsPriorTrends(
       den: m.serveReturn.serviceGamesHeld.denominator,
       included: m.serveReturn.serviceGamesHeld.denominator > 0,
     })),
-    buildTrendComparison('service_games_broken', 'Return Break %', recentMatches, priorMatches, (m) => ({
-      num: m.serveReturn.serviceGamesBroken.numerator,
-      den: m.serveReturn.serviceGamesBroken.denominator,
-      included: m.serveReturn.serviceGamesBroken.denominator > 0,
+    buildTrendComparison('return_games_broken', 'Return Break %', recentMatches, priorMatches, (m) => ({
+      num: m.serveReturn.returnGamesBroken.numerator,
+      den: m.serveReturn.returnGamesBroken.denominator,
+      included: m.serveReturn.returnGamesBroken.denominator > 0,
     })),
     buildTrendComparison('bp_converted', 'Break Points Converted %', recentMatches, priorMatches, (m) => ({
       num: m.pressure.breakPointsCreated.numerator,

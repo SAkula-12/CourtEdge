@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useMatchStore } from "@/stores/matchStore";
 import { db } from "@/lib/db";
-import type { DBPoint, DBSet } from "@/lib/db";
+import type { DBPoint } from "@/lib/db";
 import { Activity, ChevronDown, ChevronUp, History, MessageSquare } from "lucide-react";
 
 const POINT_LABELS = ["0", "15", "30", "40"] as const;
@@ -47,22 +47,43 @@ export function PlayByPlayTimeline() {
   const pointsInGame = useMatchStore((s) => s.pointsInGame);
 
   const [items, setItems] = useState<TimelineItem[]>([]);
+  const [loadStatus, setLoadStatus] = useState<"loading" | "ready" | "error">("loading");
   const [isExpanded, setIsExpanded] = useState(true);
   const [expandedPointIds, setExpandedPointIds] = useState<Record<string, boolean>>({});
+  const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
 
   const playerName = setup?.playerName || "Player";
   const opponentName = setup?.opponentName || "Opponent";
 
   const loadTimeline = useCallback(async () => {
-    if (!matchId) return;
+    if (!matchId) {
+      requestIdRef.current++;
+      if (mountedRef.current) {
+        setItems([]);
+        setLoadStatus("ready");
+      }
+      return;
+    }
+
+    const requestId = ++requestIdRef.current;
+    setLoadStatus("loading");
 
     try {
       const sets = await db.sets.where("matchId").equals(matchId).sortBy("setNumber");
-      const games = await db.games.where("matchId").equals(matchId).sortBy("gameNumber");
+      const rawGames = await db.games.where("matchId").equals(matchId).toArray();
       const points = await db.points.where("matchId").equals(matchId).sortBy("pointNumber");
 
-      const setsMap = new Map<string, DBSet>();
-      sets.forEach((s) => setsMap.set(s.id, s));
+      const setNumberBySetId = new Map<string, number>();
+      sets.forEach((s) => setNumberBySetId.set(s.id, s.setNumber));
+
+      const games = [...rawGames].sort((a, b) => {
+        const setA = setNumberBySetId.get(a.setId) ?? Number.MAX_SAFE_INTEGER;
+        const setB = setNumberBySetId.get(b.setId) ?? Number.MAX_SAFE_INTEGER;
+        if (setA !== setB) return setA - setB;
+        if (a.gameNumber !== b.gameNumber) return a.gameNumber - b.gameNumber;
+        return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+      });
 
       const pointsByGame = new Map<string, DBPoint[]>();
       points.forEach((pt) => {
@@ -75,8 +96,7 @@ export function PlayByPlayTimeline() {
 
       games.forEach((game) => {
         const gamePts = pointsByGame.get(game.id) || [];
-        const setObj = setsMap.get(game.setId);
-        const setNumber = setObj?.setNumber || 1;
+        const setNumber = setNumberBySetId.get(game.setId) ?? 1;
 
         let p1Pts = 0;
         let p2Pts = 0;
@@ -130,18 +150,33 @@ export function PlayByPlayTimeline() {
       timeline.sort((a, b) =>
         b.setNumber - a.setNumber || b.gameNumber - a.gameNumber || b.pointNumber - a.pointNumber
       );
-      setItems(timeline);
-    } catch (err) {
-      console.error("Failed to load play-by-play timeline:", err);
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        setItems(timeline);
+        setLoadStatus("ready");
+      }
+    } catch {
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        setItems([]);
+        setLoadStatus("error");
+      }
     }
   }, [matchId, playerName, opponentName]);
 
   useEffect(() => {
+    mountedRef.current = true;
     const timer = window.setTimeout(() => {
       void loadTimeline();
     }, 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [loadTimeline, pointsInGame, score]);
+
+  useEffect(() => {
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   if (!matchId) return null;
 
@@ -161,7 +196,11 @@ export function PlayByPlayTimeline() {
             <h3 className="text-sm font-bold text-[var(--ce-text)] tracking-wide flex items-center gap-2">
               Point history
               <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] border border-[var(--ce-border)]">
-                {items.length} {items.length === 1 ? "Point" : "Points"}
+                {loadStatus === "loading"
+                  ? "Loading"
+                  : loadStatus === "error"
+                  ? "Unavailable"
+                  : `${items.length} ${items.length === 1 ? "Point" : "Points"}`}
               </span>
             </h3>
 
@@ -175,8 +214,23 @@ export function PlayByPlayTimeline() {
       {/* Timeline List */}
       {isExpanded && (
         <div className="p-4 max-h-80 overflow-y-auto space-y-3 scrollbar-thin scrollbar-thumb-slate-700">
-          {items.length === 0 ? (
-            <div className="py-8 text-center text-[var(--ce-text-muted)] text-xs">
+          {loadStatus === "loading" ? (
+            <div role="status" className="py-8 text-center text-[var(--ce-text-muted)] text-xs">
+              Loading point history…
+            </div>
+          ) : loadStatus === "error" ? (
+            <div role="alert" className="py-8 text-center text-sm text-[var(--ce-danger)]">
+              <p>Point history could not be loaded from this browser.</p>
+              <button
+                type="button"
+                onClick={() => void loadTimeline()}
+                className="ce-secondary ce-action mt-3 min-h-11"
+              >
+                Try again
+              </button>
+            </div>
+          ) : items.length === 0 ? (
+            <div role="status" className="py-8 text-center text-[var(--ce-text-muted)] text-xs">
               <History size={24} className="mx-auto mb-2 opacity-40" />
               No points recorded.
             </div>
