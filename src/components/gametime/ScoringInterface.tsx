@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useMatchStore } from "@/stores/matchStore";
 import type { ApprovalRequest } from "@/stores/matchStore";
 import { PointClassification } from "@/models/types";
-import { Undo2, CheckCircle2, Check, X, RotateCcw, Save, Mic, MicOff, MessageSquare, PauseCircle, CloudRain, ArrowLeftRight, Send, ArrowLeft, Loader2, ShieldAlert, AlertCircle } from "lucide-react";
+import { Undo2, CheckCircle2, Check, X, RotateCcw, Save, Mic, MicOff, MessageSquare, PauseCircle, CloudRain, ArrowLeftRight, Loader2, ShieldAlert, AlertCircle } from "lucide-react";
 import { CriticalPointFlags } from "./CriticalPointFlags";
 import { PressurePrompt } from "./PressurePrompt";
 import { NotesPanel } from "./NotesPanel";
@@ -14,7 +14,7 @@ import { SyncIndicator } from "./SyncIndicator";
 import { FlaggedPointsSummary } from "./FlaggedPointsSummary";
 import { NotesLog } from "./NotesLog";
 import { FinishMatchModal } from "./FinishMatchModal";
-import { GuestMatchTransferUI } from "./GuestMatchTransferUI";
+import { MatchExportActions } from "@/components/guest/MatchExportActions";
 import { PlayByPlayTimeline } from "./PlayByPlayTimeline";
 import { triggerHaptic } from "@/lib/haptics";
 import { isVoiceDictationAllowed } from "@/lib/privacy";
@@ -755,6 +755,7 @@ function MatchCompletionModal({
   isOpen,
   onClose,
   onSave,
+  matchId,
   playerName,
   opponentName,
   playerSets,
@@ -763,77 +764,52 @@ function MatchCompletionModal({
   isOpen: boolean;
   onClose: () => void;
   onSave: () => void;
+  matchId: string | null;
   playerName: string;
   opponentName: string;
   playerSets: number;
   opponentSets: number;
 }) {
-  const [showTransferUI, setShowTransferUI] = useState(false);
-
   if (!isOpen) return null;
 
   const winner = playerSets > opponentSets ? playerName : opponentName;
 
-  const handleCloseModal = () => {
-    setShowTransferUI(false);
-    onClose();
-  };
-
   return (
-    <ScoringDialog titleId="match-complete-title" onDismiss={handleCloseModal}>
-      <h2 id="match-complete-title">{showTransferUI ? "Match transfer" : "Match complete"}</h2>
-        {showTransferUI ? (
-          <div className="mt-4">
-            <button
-              onClick={() => { triggerHaptic(); setShowTransferUI(false); }}
-              className="mb-4 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] text-xs font-semibold border border-[var(--ce-border)] hover:text-[var(--ce-text)] transition-all"
-            >
-              <ArrowLeft size={14} />
-              Back to Match Summary
-            </button>
-            <GuestMatchTransferUI />
-          </div>
-        ) : (
-          <div>
-            <p className="text-[var(--ce-text-muted)] text-sm mb-6">
-              <span className="text-[var(--ce-text)] font-semibold">{winner}</span> wins the match{" "}
-              <span className="text-[var(--ce-success)] font-bold">{playerSets} – {opponentSets}</span>
-            </p>
+    <ScoringDialog titleId="match-complete-title" onDismiss={onClose}>
+      <h2 id="match-complete-title">Match Saved &amp; Export</h2>
+      <div>
+        <p className="text-[var(--ce-text-muted)] text-sm mb-4">
+          <span className="text-[var(--ce-text)] font-semibold">{winner}</span> leads/wins{" "}
+          <span className="text-[var(--ce-success)] font-bold">{playerSets} – {opponentSets}</span>
+        </p>
 
-            {/* Saved confirmation */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--ce-surface-raised)] border border-[var(--ce-border)] text-[var(--ce-success)] text-xs font-semibold mb-6">
-              <Check size={13} className="shrink-0" />
-              <span>All match data has been saved</span>
-            </div>
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--ce-surface-raised)] border border-[var(--ce-border)] text-[var(--ce-success)] text-xs font-semibold mb-5">
+          <Check size={13} className="shrink-0" />
+          <span>Saved to local device for My Tennis &amp; Learn</span>
+        </div>
 
-            {/* Actions */}
-            <div className="space-y-3">
-              <button
-                onClick={() => { triggerHaptic(60); onSave(); }}
-                className="w-full flex items-center justify-center gap-2.5 py-3.5 rounded-md bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text)] font-bold text-base    transition-all"
-              >
-                <Save size={18} />
-                Done
-              </button>
+        <div className="mb-5">
+          <MatchExportActions matchId={matchId} />
+        </div>
 
-              <button
-                onClick={() => { triggerHaptic(); handleCloseModal(); }}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] text-sm font-medium border border-[var(--ce-border)] hover:border-[var(--ce-border)] hover:text-[var(--ce-text)] transition-all"
-              >
-                <Undo2 size={14} />
-                Return to Match
-              </button>
+        <div className="space-y-2.5">
+          <button
+            onClick={() => { triggerHaptic(60); onSave(); }}
+            className="w-full flex items-center justify-center gap-2.5 py-3 rounded-md bg-[var(--ce-surface-raised)] text-[var(--ce-text)] font-bold text-base border border-[var(--ce-border)]"
+          >
+            <Save size={18} />
+            Done
+          </button>
 
-              <button
-                onClick={() => { triggerHaptic(); setShowTransferUI(true); }}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-[var(--ce-surface-raised)] hover:bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] text-sm font-semibold border border-[var(--ce-border)] hover:border-[var(--ce-border)] transition-all"
-              >
-                <Send size={15} />
-                Match Transfer Availability
-              </button>
-            </div>
-          </div>
-        )}
+          <button
+            onClick={() => { triggerHaptic(); onClose(); }}
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-md bg-[var(--ce-surface-raised)] text-[var(--ce-text-muted)] text-sm font-medium border border-[var(--ce-border)] hover:text-[var(--ce-text)]"
+          >
+            <Undo2 size={14} />
+            Return to Match
+          </button>
+        </div>
+      </div>
     </ScoringDialog>
   );
 }
@@ -1046,8 +1022,8 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
           onSave={() => {
             setShowCompletionModal(false);
             resetMatch();
-            // Future: navigate to /recap/:matchId
           }}
+          matchId={matchId}
           playerName={playerLabel}
           opponentName={opponentLabel}
           playerSets={score.playerSets}
@@ -1132,9 +1108,14 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
         onClose={() => setIsFinishModalOpen(false)}
         playerName={playerLabel}
         opponentName={opponentLabel}
-        onSelectOption={(reason) => {
+        onSelectOption={async (reason) => {
           setIsFinishModalOpen(false);
-          finishMatch(reason).catch(handleReportedWriteError);
+          try {
+            await finishMatch(reason);
+            if (reason === 'COMPLETED') setShowCompletionModal(true);
+          } catch {
+            handleReportedWriteError();
+          }
         }}
       />
 

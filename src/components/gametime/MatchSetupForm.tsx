@@ -1,8 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, ChevronRight, Download, X } from "lucide-react";
 import { useMatchStore, type MatchSetup } from "@/stores/matchStore";
+import { checkAccountAuthenticated, shouldGateGuestNewMatch } from "@/lib/guest/guestGate";
+import { clearLocalMatchData, countCompletedLocalMatches, exportCourtEdgeBackup } from "@/lib/guest/matchBackup";
+import { UploadBackupButton } from "@/components/guest/UploadBackupButton";
 
 const PRESET_FORMATS = [
   { value: "BEST_OF_1", label: "1 set" },
@@ -36,6 +40,8 @@ export function MatchSetupForm() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [guestGateOpen, setGuestGateOpen] = useState(false);
+  const [pendingSetup, setPendingSetup] = useState<MatchSetup | null>(null);
 
   const otherFormat = form.format === "";
   const otherSurface = form.surface === "";
@@ -69,9 +75,43 @@ export function MatchSetupForm() {
     if (otherFormat && customFormat.trim()) finalForm.format = customFormat.trim();
     if (otherSurface && customSurface.trim()) finalForm.surface = customSurface.trim();
     try {
+      const [isAuthenticated, completedMatchCount] = await Promise.all([
+        checkAccountAuthenticated(),
+        countCompletedLocalMatches(),
+      ]);
+      if (shouldGateGuestNewMatch({ isAuthenticated, completedMatchCount })) {
+        setPendingSetup(finalForm);
+        setGuestGateOpen(true);
+        return;
+      }
       await confirmSetup(finalForm);
     } catch {
       // GameTime displays the store's save error.
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDownloadAndClear() {
+    if (!pendingSetup || saving) return;
+    setSaving(true);
+    try {
+      const { filename, json } = await exportCourtEdgeBackup();
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      await clearLocalMatchData();
+      setGuestGateOpen(false);
+      await confirmSetup(pendingSetup);
+      setPendingSetup(null);
+    } catch {
+      // Keep gate open if export or clear fails
     } finally {
       setSaving(false);
     }
@@ -249,13 +289,61 @@ export function MatchSetupForm() {
             </div>
           </section>
         </div>
-        <div className="mt-3 flex justify-end border-t border-[var(--ce-border)] pt-3 md:mt-6 md:pt-4">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--ce-border)] pt-3 md:mt-6 md:pt-4">
+          <UploadBackupButton />
           <button type="submit" disabled={saving} className="ce-primary flex min-h-12 w-full items-center justify-center gap-2 px-5 text-sm sm:w-auto">
             {saving ? "Starting match…" : "Start match"}
             <ChevronRight aria-hidden="true" size={18} />
           </button>
         </div>
       </form>
+
+      {guestGateOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="guest-gate-title"
+          onClick={(e) => { if (e.target === e.currentTarget) setGuestGateOpen(false); }}
+        >
+          <div
+            className="w-full max-w-md rounded-xl border p-5 grid gap-4"
+            style={{ background: "var(--ce-canvas)", borderColor: "var(--ce-border)", color: "var(--ce-text)" }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="guest-gate-title" className="text-base font-semibold">Guest Mode: 1 Match Limit</h2>
+              <button
+                type="button"
+                onClick={() => setGuestGateOpen(false)}
+                className="ce-secondary ce-action p-2"
+                aria-label="Close Guest Mode dialog"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <p className="text-sm ce-muted">
+              Guest Mode supports one active match at a time with single-match AI Coach insights. Log in or create a free CourtEdge account to record unlimited matches, unlock multi-match AI Coach trends, and upload saved matches anytime.
+            </p>
+            <p className="text-xs ce-muted">
+              Clearing removes the previous match from My Tennis and Learn until re-uploaded into an account.
+            </p>
+            <div className="grid gap-2">
+              <Link href="/account/login" className="ce-primary ce-action justify-center">
+                Log in / Sign up
+              </Link>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleDownloadAndClear}
+                className="ce-secondary ce-action justify-center"
+              >
+                <Download size={15} aria-hidden="true" />
+                {saving ? "Preparing…" : "Download & Clear Current Match"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

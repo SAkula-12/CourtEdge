@@ -30,10 +30,10 @@ export function UploadBackupButton({ onImported }: { onImported?: () => void }) 
       <input
         ref={inputRef}
         type="file"
-        accept=".json,application/json"
+        accept=".json,.txt,application/json,text/plain"
         className="hidden"
         onChange={handleFileChange}
-        aria-label="Choose saved CourtEdge match JSON file"
+        aria-label="Choose saved CourtEdge match JSON or TXT file"
       />
       <button
         type="button"
@@ -41,7 +41,7 @@ export function UploadBackupButton({ onImported }: { onImported?: () => void }) 
         onClick={() => inputRef.current?.click()}
       >
         <Upload size={15} aria-hidden="true" />
-        Upload Saved Match File
+        Upload Match File
       </button>
       {message && (
         <span role="status" className="text-xs" style={{ color: isError ? 'var(--ce-danger)' : 'var(--ce-success)' }}>

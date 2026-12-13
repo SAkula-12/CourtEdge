@@ -19,11 +19,11 @@ export interface CourtEdgeBackup {
 }
 
 export interface BackupDbAdapter {
-  matches: { toArray(): Promise<DBMatch[]>; bulkPut(items: DBMatch[]): Promise<unknown> };
-  sets: { toArray(): Promise<DBSet[]>; bulkPut(items: DBSet[]): Promise<unknown> };
-  games: { toArray(): Promise<DBGame[]>; bulkPut(items: DBGame[]): Promise<unknown> };
-  points: { toArray(): Promise<DBPoint[]>; bulkPut(items: DBPoint[]): Promise<unknown> };
-  notes: { toArray(): Promise<DBNote[]>; bulkPut(items: DBNote[]): Promise<unknown> };
+  matches: { toArray(): Promise<DBMatch[]>; bulkPut(items: DBMatch[]): Promise<unknown>; clear(): Promise<unknown> };
+  sets: { toArray(): Promise<DBSet[]>; bulkPut(items: DBSet[]): Promise<unknown>; clear(): Promise<unknown> };
+  games: { toArray(): Promise<DBGame[]>; bulkPut(items: DBGame[]): Promise<unknown>; clear(): Promise<unknown> };
+  points: { toArray(): Promise<DBPoint[]>; bulkPut(items: DBPoint[]): Promise<unknown>; clear(): Promise<unknown> };
+  notes: { toArray(): Promise<DBNote[]>; bulkPut(items: DBNote[]): Promise<unknown>; clear(): Promise<unknown> };
   transaction<T>(mode: 'r' | 'rw', tables: unknown[], scope: () => Promise<T>): Promise<T>;
 }
 
@@ -162,4 +162,27 @@ export async function importCourtEdgeBackup(
     importedMatches: matches.length,
     importedPoints: points.length,
   };
+}
+
+export async function clearLocalMatchData(database?: BackupDbAdapter): Promise<void> {
+  const target = await resolveDb(database);
+  await target.transaction(
+    'rw',
+    [target.matches, target.sets, target.games, target.points, target.notes],
+    async () => {
+      await Promise.all([
+        target.matches.clear(),
+        target.sets.clear(),
+        target.games.clear(),
+        target.points.clear(),
+        target.notes.clear(),
+      ]);
+    }
+  );
+}
+
+export async function countCompletedLocalMatches(database?: BackupDbAdapter): Promise<number> {
+  const target = await resolveDb(database);
+  const matches = await target.matches.toArray();
+  return matches.filter((m) => String(m.status).toUpperCase() === 'COMPLETED').length;
 }

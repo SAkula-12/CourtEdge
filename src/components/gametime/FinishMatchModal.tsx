@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-type Result = "PLAYER_FORFEIT" | "OPPONENT_FORFEIT" | "CANCEL";
+type Result = "COMPLETED" | "CANCEL";
 
 interface FinishMatchModalProps {
   isOpen: boolean;
@@ -44,10 +44,9 @@ function FinishMatchDialog({ onClose, playerName, opponentName, onSelectOption }
     return () => element?.removeEventListener("cancel", cancel);
   }, [onClose]);
 
-  const choices = {
-    OPPONENT_FORFEIT: `${opponentName} forfeited`,
-    PLAYER_FORFEIT: `${playerName} forfeited`,
-    CANCEL: "Abandon match",
+  const choices: Record<Result, string> = {
+    COMPLETED: "Complete & Save Game",
+    CANCEL: "Cancel / Discard Game",
   };
 
   return (
@@ -55,28 +54,34 @@ function FinishMatchDialog({ onClose, playerName, opponentName, onSelectOption }
       ref={dialog}
       className="ce-dialog"
       aria-labelledby="finish-match-title"
-
     >
       <h2 id="finish-match-title">{selection ? `Confirm: ${choices[selection]}` : "Finish match"}</h2>
       <p className="ce-muted">
-        {selection === "CANCEL" ? "This stops scoring and marks the match abandoned. The local record is kept."
-          : selection ? "This will save the match as a forfeit." : "Choose how this match ended."}
+        {selection === "CANCEL"
+          ? "Discard this in-progress match? Scoring stops and the match will not be saved as completed."
+          : selection === "COMPLETED"
+            ? `Save ${playerName} vs ${opponentName} to local storage for My Tennis and AI Coach?`
+            : "Choose how to finish this match."}
       </p>
       {selection ? (
         <div className="ce-dialog-actions">
           <button ref={back} className="ce-secondary ce-action" onClick={() => setSelection(null)}>Back</button>
-          <button className="ce-danger-button ce-action" onClick={() => onSelectOption(selection)}>
-            {selection === "CANCEL" ? "Abandon match" : "Confirm forfeit"}
+          <button
+            className={selection === "CANCEL" ? "ce-danger-button ce-action" : "ce-primary ce-action"}
+            onClick={() => onSelectOption(selection)}
+          >
+            {selection === "CANCEL" ? "Discard match" : "Complete & Save"}
           </button>
         </div>
       ) : (
         <>
           <div className="ce-dialog-options">
-            {(["OPPONENT_FORFEIT", "PLAYER_FORFEIT", "CANCEL"] as const).map((option) => (
-              <button key={option} className={option === "CANCEL" ? "ce-danger-button ce-action" : "ce-secondary ce-action"} onClick={() => setSelection(option)}>
-                {choices[option]}
-              </button>
-            ))}
+            <button className="ce-primary ce-action" onClick={() => onSelectOption("COMPLETED")}>
+              Complete &amp; Save Game
+            </button>
+            <button className="ce-danger-button ce-action" onClick={() => setSelection("CANCEL")}>
+              Cancel / Discard Game
+            </button>
           </div>
           <button ref={back} className="ce-secondary ce-action" onClick={onClose}>Return to scoring</button>
         </>

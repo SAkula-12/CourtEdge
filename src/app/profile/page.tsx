@@ -9,6 +9,7 @@ import { useMatchStore } from '@/stores/matchStore';
 import { db } from '@/lib/db';
 import { formatDisplayName, hasEligibleAdultAge } from '@/lib/privacy';
 import OnboardingWizard from '@/components/profile/OnboardingWizard';
+import { UploadBackupButton } from '@/components/guest/UploadBackupButton';
 
 const subscribe = () => () => {};
 const LAST_LOCAL_DELETE_KEY = 'courtedge:lastLocalDeleteAt';
@@ -246,6 +247,10 @@ export default function ProfilePage() {
                   <p className="ce-muted mt-2 text-sm">Keeps your local matches.</p>
                 </div>
               )}
+              <div>
+                <UploadBackupButton />
+                <p className="ce-muted mt-2 text-sm">Import a saved .json or .txt CourtEdge match backup into this browser.</p>
+              </div>
               <div>
                 <button
                   ref={deleteButtonRef}

@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { computeCareerAnalytics } from '@/lib/analytics';
 import { loadAllMatchBundles } from '@/lib/analytics/loader';
 import { generateTrainingPlan, type DrillFocus } from '@/lib/ai/coachEngine';
+import { checkAccountAuthenticated } from '@/lib/guest/guestGate';
 import { CoachInsightCard } from '@/components/data/CoachInsightCard';
 import { LoadError, Loading, Section } from '@/components/data/TennisUI';
 import { useLocalAnalytics } from '@/components/data/useLocalAnalytics';
@@ -22,13 +23,29 @@ const FOCUS_FILTERS: readonly ('All' | DrillFocus)[] = [
 
 export default function LearnPage() {
   const [focusFilter, setFocusFilter] = useState<'All' | DrillFocus>('All');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const load = useCallback(() => loadAllMatchBundles(), []);
   const source = useLocalAnalytics(load);
   const profile = useProfileStore((state) => state.profile);
 
+  useEffect(() => {
+    let active = true;
+    checkAccountAuthenticated().then((ok) => {
+      if (active) setIsAuthenticated(ok);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const scopedBundles = useMemo(() => {
+    if (source.state !== 'ready') return null;
+    if (isAuthenticated || source.data.length <= 1) return source.data;
+    const sorted = [...source.data].sort((a, b) => Date.parse(b.match.date) - Date.parse(a.match.date));
+    return sorted.slice(0, 1);
+  }, [source, isAuthenticated]);
+
   const career = useMemo(
-    () => (source.state === 'ready' ? computeCareerAnalytics(source.data, { statusFilter: 'COMPLETED_AND_ACTIVE' }, { playerProfile: profile }) : null),
-    [source, profile]
+    () => (scopedBundles ? computeCareerAnalytics(scopedBundles, { statusFilter: 'COMPLETED_AND_ACTIVE' }, { playerProfile: profile }) : null),
+    [scopedBundles, profile]
   );
 
   const plan = useMemo(() => (career ? generateTrainingPlan(career) : null), [career]);
@@ -46,6 +63,12 @@ export default function LearnPage() {
         <p className="ce-muted">
           Deterministic, offline coaching insights and drill priorities derived from your local match telemetry.
         </p>
+        {!isAuthenticated && (
+          <p className="ce-muted text-xs">
+            Guest Mode scopes AI Coach to your single active match.{' '}
+            <CourtLink href="/account/login" className="underline">Log in or create a free account</CourtLink> to unlock multi-match trend coaching.
+          </p>
+        )}
       </header>
 
       {source.state === 'loading' ? (

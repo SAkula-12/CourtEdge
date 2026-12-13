@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Download, Smartphone, Share, X } from 'lucide-react';
-import { exportCourtEdgeBackup } from '@/lib/guest/matchBackup';
+import { Smartphone, Share, X } from 'lucide-react';
 import { isGuestSession, subscribeGuestSession } from '@/lib/guest/guestSession';
+import { MatchExportActions } from './MatchExportActions';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -14,8 +14,6 @@ export function GuestModeBar() {
   const guestActive = useSyncExternalStore(subscribeGuestSession, isGuestSession, () => false);
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installOpen, setInstallOpen] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const onPrompt = (event: Event) => {
@@ -34,28 +32,6 @@ export function GuestModeBar() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [installOpen]);
-
-  async function handleDownload() {
-    setBusy(true);
-    setStatusMsg(null);
-    try {
-      const { filename, json } = await exportCourtEdgeBackup();
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-      setStatusMsg(`Saved ${filename} to Downloads.`);
-    } catch {
-      setStatusMsg('Could not export local match file.');
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function handleNativeInstall() {
     if (!deferredPrompt) return;
@@ -78,19 +54,11 @@ export function GuestModeBar() {
           {guestActive ? 'Guest Mode (Local Device)' : 'Local Match Backup & App'}
         </p>
         <p className="ce-muted text-xs" role="status">
-          {statusMsg ?? 'Matches stay on this device. Save a backup file before clearing browser data or installing on iOS.'}
+          Matches stay on this device. Download or share a backup before clearing browser data or installing on iOS.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className="ce-secondary ce-action"
-          onClick={handleDownload}
-          disabled={busy}
-        >
-          <Download size={15} aria-hidden="true" />
-          Save Match File to Phone
-        </button>
+        <MatchExportActions />
         <button
           type="button"
           className="ce-secondary ce-action"

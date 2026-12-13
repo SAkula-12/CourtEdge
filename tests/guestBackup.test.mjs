@@ -1,12 +1,39 @@
+import { existsSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
+
+const hooks = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const parent = context.parentURL;
+    if (parent?.includes('/src/lib/')) {
+      const base = specifier.startsWith('@/')
+        ? new URL('../../' + specifier.slice(2), parent)
+        : specifier.startsWith('.')
+          ? new URL(specifier, parent)
+          : null;
+      if (base && !base.pathname.endsWith('.ts')) {
+        base.pathname += '.ts';
+        if (existsSync(base)) return nextResolve(base.href, context);
+      }
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+const {
   BACKUP_APP,
   BACKUP_VERSION,
+  clearLocalMatchData,
+  countCompletedLocalMatches,
   exportCourtEdgeBackup,
   importCourtEdgeBackup,
   parseCourtEdgeBackup,
-} from '../src/lib/guest/matchBackup.ts';
+} = await import('../src/lib/guest/matchBackup.ts');
+const { shouldGateGuestNewMatch } = await import('../src/lib/guest/guestGate.ts');
+const { formatMatchShareSummary } = await import('../src/lib/guest/matchShare.ts');
+const { computeMatchAnalytics } = await import('../src/lib/analytics/index.ts');
+hooks.deregister();
 
 function createMemoryDb(seed = { matches: [], sets: [], games: [], points: [], notes: [] }) {
   const store = {
@@ -25,6 +52,9 @@ function createMemoryDb(seed = { matches: [], sets: [], games: [], points: [], n
       for (const item of items) {
         store[name].set(item.id, structuredClone(item));
       }
+    },
+    async clear() {
+      store[name].clear();
     },
   });
 
@@ -137,4 +167,53 @@ test('importCourtEdgeBackup rejects malformed JSON and invalid backup schemas', 
     app: 'CourtEdge',
     data: { matches: [{ id: '' }], sets: [], games: [], points: [], notes: [] },
   }), targetDb), /valid string id/);
+});
+
+test('guest 1-match gate, clearLocalMatchData, and match share summary', async () => {
+  assert.equal(shouldGateGuestNewMatch({ isAuthenticated: false, completedMatchCount: 0 }), false);
+  assert.equal(shouldGateGuestNewMatch({ isAuthenticated: false, completedMatchCount: 1 }), true);
+  assert.equal(shouldGateGuestNewMatch({ isAuthenticated: true, completedMatchCount: 3 }), false);
+
+  const db = createMemoryDb({
+    matches: [{
+      id: 'm-guest',
+      playerName: 'Alex Guest',
+      opponentName: 'Sam Rival',
+      date: '2026-12-13T10:00:00.000Z',
+      surface: 'Hard',
+      format: 'BEST_OF_3',
+      status: 'COMPLETED',
+      winner: 'PLAYER',
+      firstServer: 'PLAYER',
+      synced: 0,
+    }],
+    sets: [{ id: 's-g', matchId: 'm-guest', setNumber: 1, playerGames: 6, opponentGames: 4, tiebreak: false, winner: 'PLAYER' }],
+    games: [{ id: 'g-g', setId: 's-g', matchId: 'm-guest', gameNumber: 1, server: 'PLAYER', winner: 'PLAYER', isTiebreak: false }],
+    points: [
+      { id: 'p-g1', gameId: 'g-g', matchId: 'm-guest', pointNumber: 1, server: 'PLAYER', winner: 'PLAYER', classification: 'ACE', isCritical: 0, timestamp: '2026-12-13T10:01:00.000Z' },
+    ],
+    notes: [],
+  });
+
+  assert.equal(await countCompletedLocalMatches(db), 1);
+
+  const analytics = computeMatchAnalytics({
+    match: (await db.matches.toArray())[0],
+    sets: await db.sets.toArray(),
+    games: await db.games.toArray(),
+    points: await db.points.toArray(),
+    notes: [],
+  });
+  const summary = formatMatchShareSummary(analytics);
+  assert.ok(summary.includes('CourtEdge Match Summary'));
+  assert.ok(summary.includes('Serve points won:'));
+  assert.ok(summary.includes('AI Coach Takeaway:'));
+
+  // Simulate .txt backup import round-trip after clearing
+  const { json } = await exportCourtEdgeBackup(db);
+  await clearLocalMatchData(db);
+  assert.equal(await countCompletedLocalMatches(db), 0);
+  const reimported = await importCourtEdgeBackup(json, db);
+  assert.equal(reimported.importedMatches, 1);
+  assert.equal(await countCompletedLocalMatches(db), 1);
 });
