@@ -105,7 +105,7 @@ test('deletion confirms keyboard focus, removes a saved match and clears the pro
   await expect(second.getByText('Fixture Player', { exact: true })).toBeVisible();
 
   await confirmDeletion(page);
-  await expect(page.getByText('Profile and match data deleted from this browser.')).toBeVisible();
+  await expect(page.getByText(/Profile and match data deleted from this browser on .+\./)).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('courtedge-profile'))).toBeNull();
   await expect(second.getByRole('heading', { name: 'No profile on this device' })).toBeAttached();
   await expect(second.getByText('Fixture Player', { exact: true })).toHaveCount(0);
@@ -132,7 +132,7 @@ test('failed browser storage removal reports partial deletion and permits retry'
   await expect(deletionAlert(page)).toHaveText(/Local deletion could not be confirmed for all records/);
   await expect(page.getByText('Profile and match data deleted from this browser.')).toHaveCount(0);
   await confirmDeletion(page);
-  await expect(page.getByText('Profile and match data deleted from this browser.')).toBeVisible();
+  await expect(page.getByText(/Profile and match data deleted from this browser on .+\./)).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('courtedge-profile'))).toBeNull();
   await expect(deletionAlert(page)).toHaveCount(0);
 });
