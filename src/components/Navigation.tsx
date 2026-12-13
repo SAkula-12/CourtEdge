@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { CourtLink } from "@/lib/account-cache/CourtLink";
 import { courtDestination, isCourtPath } from "@/lib/account-cache/paths";
 import { usePathname } from "next/navigation";
-import { House, BookOpen, ChartNoAxesColumn, CircleDot, UserRound, WifiOff, Sun, Moon } from "lucide-react";
+import { House, BookOpen, ChartNoAxesColumn, CircleDot, UserRound, WifiOff, Sun, Moon, QrCode } from "lucide-react";
 
 const destinations = [
   { label: "Home", href: "/", icon: House },
@@ -77,6 +77,14 @@ export function Navigation() {
         </nav>
         <div className="ce-shell-tools">
           {!online && <span className="ce-offline" role="status"><WifiOff size={16} aria-hidden="true" /> Offline</span>}
+          <CourtLink
+            href="/profile#tournament-qr"
+            className="ce-theme"
+            aria-label="Tournament QR Share"
+            title="Share CourtEdge (Tournament QR)"
+          >
+            <QrCode size={18} aria-hidden="true" />
+          </CourtLink>
           <button
             type="button"
             className="ce-theme"

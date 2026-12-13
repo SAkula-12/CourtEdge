@@ -73,6 +73,8 @@
 
 body {
   min-height: 100dvh;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--ce-canvas);
   color: var(--ce-text);
   font-family: var(--font-inter), Arial, sans-serif;

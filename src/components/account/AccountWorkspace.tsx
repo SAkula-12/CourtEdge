@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { AccountForm, ConfirmAccountAction } from './AccountForm';
 import { AccountStatus, BrowserProfileLink } from './AccountNotice';
 import { AccountPrivacy } from './AccountPrivacy';
+import { GuestMatchImportNotice } from './GuestMatchImportNotice';
 import styles from './account.module.css';
 
 const sections = [
@@ -104,6 +105,7 @@ export function AccountWorkspace({ view, section, status, preview = false }: Rea
         <p className={styles.subtitle}>{onboarding ? 'Create your private account profile.' : 'Manage your identity, tennis profile and account settings.'}</p>
       </header>
       {preview && <p className={styles.notice} data-tone="warning"><strong>Interface preview.</strong> Example data only. Sign-in, payments and account changes are disabled.</p>}
+      {!preview && !onboarding && <GuestMatchImportNotice />}
       <AccountStatus code={status} />
       {onboarding ? <AccountOverview view={view} preview={false} onboarding /> : (
         <div className={styles.workspace}>
@@ -231,35 +233,47 @@ function Membership({ view, preview }: Readonly<{ view: AccountWorkspaceView; pr
         </div>
       )}
       <div className={styles.splitSection}>
+        <div
+          className="rounded-lg border p-3.5 mb-3"
+          style={{ borderColor: 'var(--ce-accent)', background: 'var(--ce-surface-raised)' }}
+        >
+          <p className="text-sm font-semibold">Tournament Beta &mdash; All Features Free</p>
+          <p className="ce-muted text-xs mt-1">
+            All match scoring, My Tennis analytics, and AI Coach features are free during Tournament Beta. No credit card or subscription is required.
+          </p>
+        </div>
         <h3>Plans and billing</h3>
         {billingEnabled ? (
-          <>
-            <p className={styles.description}>Stripe test mode is enabled. Use test payment details. No money will be charged.</p>
-            {billingPlans && billingPlans.length > 0 && (
-              <ul className={styles.planList} aria-label="Available test plans">
-                {billingPlans.map((plan) => (
-                  <li className={styles.plan} key={plan.id}>
-                    <div>
-                      <h4>{plan.label}</h4>
-                      <span className={styles.description}>{new Intl.NumberFormat('en-US', { style: 'currency', currency: plan.currency }).format(plan.amount)} every {plan.intervalCount === 1 ? plan.interval : `${plan.intervalCount} ${plan.interval}s`}</span>
-                    </div>
-                    {canCheckout && (
-                      <AccountForm action="billing/checkout" label={`Choose ${plan.label}`}>
-                        <input type="hidden" name="price_id" value={plan.id} />
-                      </AccountForm>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {hasBillingCustomer && (
-              <>
-                <p className={styles.description}>Use the Stripe billing portal to change or cancel your test subscription, view invoices or update test payment details.</p>
-                <AccountForm action="billing/portal" label="Open Stripe test billing portal" variant="secondary" />
-              </>
-            )}
-          </>
-        ) : <p className={styles.description}>Billing is unavailable for this account.</p>}
+          <details className="mt-2">
+            <summary className="text-xs ce-muted cursor-pointer">Developer sandbox controls (test mode only)</summary>
+            <div className="mt-3 grid gap-3">
+              <p className={styles.description}>Stripe test mode is enabled. Use test payment details. No money will be charged.</p>
+              {billingPlans && billingPlans.length > 0 && (
+                <ul className={styles.planList} aria-label="Available test plans">
+                  {billingPlans.map((plan) => (
+                    <li className={styles.plan} key={plan.id}>
+                      <div>
+                        <h4>{plan.label}</h4>
+                        <span className={styles.description}>{new Intl.NumberFormat('en-US', { style: 'currency', currency: plan.currency }).format(plan.amount)} every {plan.intervalCount === 1 ? plan.interval : `${plan.intervalCount} ${plan.interval}s`}</span>
+                      </div>
+                      {canCheckout && (
+                        <AccountForm action="billing/checkout" label={`Choose ${plan.label}`}>
+                          <input type="hidden" name="price_id" value={plan.id} />
+                        </AccountForm>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {hasBillingCustomer && (
+                <>
+                  <p className={styles.description}>Use the Stripe billing portal to change or cancel your test subscription, view invoices or update test payment details.</p>
+                  <AccountForm action="billing/portal" label="Open Stripe test billing portal" variant="secondary" />
+                </>
+              )}
+            </div>
+          </details>
+        ) : <p className={styles.description}>Paid billing is disabled during Tournament Beta.</p>}
       </div>
     </Panel>
   );

@@ -10,6 +10,7 @@ import { db } from '@/lib/db';
 import { formatDisplayName, hasEligibleAdultAge } from '@/lib/privacy';
 import OnboardingWizard from '@/components/profile/OnboardingWizard';
 import { UploadBackupButton } from '@/components/guest/UploadBackupButton';
+import { TournamentQRCard } from '@/components/guest/TournamentQRCard';
 
 const subscribe = () => () => {};
 const LAST_LOCAL_DELETE_KEY = 'courtedge:lastLocalDeleteAt';
@@ -176,6 +177,15 @@ export default function ProfilePage() {
           </button>
         )}
       </header>
+
+      <section aria-label="Tournament Beta status" className="rounded-lg border px-4 py-3 mt-4 mb-2 flex flex-wrap items-center justify-between gap-2" style={{ borderColor: 'var(--ce-accent)', background: 'var(--ce-surface)' }}>
+        <span className="text-sm font-semibold">Tournament Beta &mdash; All Features Free</span>
+        <span className="ce-muted text-xs">Scoring, My Tennis analytics, and AI Coach are unlocked with no credit card required.</span>
+      </section>
+
+      <div className="my-4">
+        <TournamentQRCard />
+      </div>
 
       <section aria-labelledby="account-entry" className="ce-home-start">
         <div>

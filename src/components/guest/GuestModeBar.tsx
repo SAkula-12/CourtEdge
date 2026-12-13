@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Smartphone, Share, X } from 'lucide-react';
+import { QrCode, Smartphone, Share, X } from 'lucide-react';
+import { CourtLink } from '@/lib/account-cache/CourtLink';
 import { isGuestSession, subscribeGuestSession } from '@/lib/guest/guestSession';
 import { MatchExportActions } from './MatchExportActions';
 
@@ -67,6 +68,10 @@ export function GuestModeBar() {
           <Smartphone size={15} aria-hidden="true" />
           Install App
         </button>
+        <CourtLink href="/profile#tournament-qr" className="ce-secondary ce-action">
+          <QrCode size={15} aria-hidden="true" />
+          QR Share
+        </CourtLink>
       </div>
 
       {installOpen && (

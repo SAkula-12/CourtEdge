@@ -8,6 +8,15 @@ const inter = Inter({ subsets: ["latin"] });
 export const metadata: Metadata = {
   title: "CourtEdge | Tennis Match Workspace",
   description: "Local-first tennis match scoring and player development workspace.",
+  icons: {
+    icon: "/icon.svg",
+    apple: "/apple-icon",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "CourtEdge",
+    statusBarStyle: "black-translucent",
+  },
 };
 
 export default function RootLayout({
