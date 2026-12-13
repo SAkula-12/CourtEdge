@@ -789,7 +789,7 @@ function MatchCompletionModal({
         </div>
 
         <div className="mb-5">
-          <MatchExportActions matchId={matchId} />
+          <MatchExportActions matchId={matchId} showSignUpPrompt />
         </div>
 
         <div className="space-y-2.5">

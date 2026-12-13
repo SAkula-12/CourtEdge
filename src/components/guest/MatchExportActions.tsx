@@ -1,16 +1,28 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Copy, Download, Mail, Share2 } from 'lucide-react';
 import { computeMatchAnalytics } from '@/lib/analytics';
 import { loadAllMatchBundles, loadMatchBundleById } from '@/lib/analytics/loader';
 import { exportCourtEdgeBackup } from '@/lib/guest/matchBackup';
 import { buildMailtoHref, formatMatchShareSummary, shareMatchSummary } from '@/lib/guest/matchShare';
+import { checkAccountAuthenticated } from '@/lib/guest/guestGate';
 
-export function MatchExportActions({ matchId }: { matchId?: string | null }) {
+export function MatchExportActions({ matchId, showSignUpPrompt = false }: { matchId?: string | null; showSignUpPrompt?: boolean }) {
   const [status, setStatus] = useState<string | null>(null);
   const [fallbackSummary, setFallbackSummary] = useState<{ subject: string; body: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(showSignUpPrompt ? null : true);
+
+  useEffect(() => {
+    if (!showSignUpPrompt) return;
+    let active = true;
+    checkAccountAuthenticated().then((ok) => {
+      if (active) setIsAuthenticated(ok);
+    });
+    return () => { active = false; };
+  }, [showSignUpPrompt]);
 
   async function buildSummaryAndBackup() {
     const { filename, json } = await exportCourtEdgeBackup();
@@ -112,6 +124,21 @@ export function MatchExportActions({ matchId }: { matchId?: string | null }) {
         <p role="status" className="ce-muted text-xs">
           {status}
         </p>
+      )}
+      {showSignUpPrompt && isAuthenticated === false && (
+        <aside
+          aria-label="Sign up for a better experience"
+          className="mt-2 rounded-lg border p-3.5 grid gap-2.5"
+          style={{ borderColor: 'var(--ce-accent)', background: 'var(--ce-surface-raised)' }}
+        >
+          <h3 className="text-sm font-semibold">Sign up for a better experience</h3>
+          <p className="ce-muted text-xs">
+            Create a free CourtEdge account to sync matches across devices, unlock multi-match AI Coach trends, and upload saved match files anytime.
+          </p>
+          <Link href="/account/login" className="ce-primary ce-action justify-center">
+            Create Free Account / Log In
+          </Link>
+        </aside>
       )}
     </div>
   );

@@ -3,7 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Pencil } from 'lucide-react';
+import { Check, Copy, Mail, Pencil } from 'lucide-react';
 import { useProfileStore } from '@/stores/profileStore';
 import { useMatchStore } from '@/stores/matchStore';
 import { db } from '@/lib/db';
@@ -67,6 +67,7 @@ export default function ProfilePage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [dataStatus, setDataStatus] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [emailCopied, setEmailCopied] = useState(false);
   const confirmationRef = useRef<HTMLDialogElement>(null);
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const setupButtonRef = useRef<HTMLButtonElement>(null);
@@ -186,6 +187,43 @@ export default function ProfilePage() {
       <div className="my-4">
         <TournamentQRCard />
       </div>
+
+      <section
+        id="founder-contact"
+        aria-labelledby="founder-contact-title"
+        className="my-4 rounded-xl border p-4 sm:p-5 grid gap-3"
+        style={{ borderColor: 'var(--ce-border)', background: 'var(--ce-surface)' }}
+      >
+        <h2 id="founder-contact-title" className="text-lg font-semibold">Love this app?</h2>
+        <p className="ce-muted text-sm">
+          Have feedback, feature requests, or want CourtEdge at your tournament? Contact the owner, Sathvik Akula, for more info:
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            href="mailto:akula.sathvik@gmail.com?subject=CourtEdge%20Feedback"
+            className="ce-secondary ce-action"
+          >
+            <Mail size={15} aria-hidden="true" />
+            akula.sathvik@gmail.com
+          </a>
+          <button
+            type="button"
+            className="ce-secondary ce-action"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText('akula.sathvik@gmail.com');
+                setEmailCopied(true);
+                setTimeout(() => setEmailCopied(false), 2500);
+              } catch {
+                // Ignore clipboard denial
+              }
+            }}
+          >
+            {emailCopied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+            {emailCopied ? 'Copied!' : 'Copy Email'}
+          </button>
+        </div>
+      </section>
 
       <section aria-labelledby="account-entry" className="ce-home-start">
         <div>

@@ -78,6 +78,13 @@ export function Navigation() {
         <div className="ce-shell-tools">
           {!online && <span className="ce-offline" role="status"><WifiOff size={16} aria-hidden="true" /> Offline</span>}
           <CourtLink
+            href="/profile#founder-contact"
+            className="hidden md:inline-flex text-xs ce-muted hover:underline"
+            title="Love this app? Contact the owner"
+          >
+            Love this app? Contact the owner
+          </CourtLink>
+          <CourtLink
             href="/profile#tournament-qr"
             className="ce-theme"
             aria-label="Tournament QR Share"
