@@ -1345,7 +1345,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
                 <button
                   key={btn.value}
                   onClick={() => { triggerHaptic(); selectClassification(btn.value).catch(handleReportedWriteError); }}
-                  className="ce-secondary px-2 text-sm"
+                  className="ce-secondary min-h-12 px-2 text-sm"
                 >
                   {btn.label}
                 </button>
@@ -1371,7 +1371,7 @@ export function ScoringInterface({ role = 'PRIMARY' }: { role?: 'PRIMARY' | 'CO_
                 <button
                   key={btn.value}
                   onClick={() => { triggerHaptic(); confirmShotType(btn.value).catch(handleReportedWriteError); }}
-                  className="ce-secondary px-2 text-sm"
+                  className="ce-secondary min-h-12 px-2 text-sm"
                 >
                   {btn.label}
                 </button>

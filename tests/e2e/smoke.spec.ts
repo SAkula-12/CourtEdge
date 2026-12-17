@@ -16,13 +16,24 @@ test('critical CourtEdge routes render with synthetic loopback browser state', a
     }
   });
 
-  await page.goto('/', { waitUntil: 'networkidle' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/?guest=1', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('body')).not.toBeEmpty();
 
-  for (const path of ['/gametime', '/data', '/profile']) {
-    await page.goto(path, { waitUntil: 'networkidle' });
+  for (const path of ['/gametime', '/data', '/learn', '/profile']) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main')).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    expect(overflow).toBe(false);
   }
+
+  await page.goto('/data', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('link', { name: 'Start First Match' })).toBeVisible();
+  await page.goto('/learn', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('link', { name: 'Start First Match' })).toBeVisible();
+  await page.goto('/profile#founder-contact', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: 'Love this app?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Tournament QR/ })).toBeVisible();
 
   expect(consoleErrors).toEqual([]);
   expect(uncaught).toEqual([]);

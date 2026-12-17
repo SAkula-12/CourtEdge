@@ -115,7 +115,7 @@ export default function LearnPage() {
           {(!career?.hasData || career.matchesRecorded === 0) && (
             <div className={styles.actions}>
               <CourtLink href="/gametime" className="ce-primary ce-action">
-                Start a match in GameTime
+                Start First Match
               </CourtLink>
             </div>
           )}
@@ -159,7 +159,7 @@ export default function LearnPage() {
           {sortedBundles.length === 0 && (
             <div className={styles.actions}>
               <CourtLink href="/gametime" className="ce-primary ce-action">
-                Start a match in GameTime
+                Start First Match
               </CourtLink>
             </div>
           )}

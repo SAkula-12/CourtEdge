@@ -6,8 +6,21 @@ import { GuestRuntime } from "@/components/guest/GuestRuntime";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "CourtEdge | Tennis Match Workspace",
-  description: "Local-first tennis match scoring and player development workspace.",
+  metadataBase: new URL("https://court-edge-lilac.vercel.app"),
+  title: "CourtEdge | Tennis Match Scoring & AI Coach",
+  description: "Score tennis matches courtside in seconds with offline stats, momentum charts, and AI Coach insights — no sign-up required.",
+  openGraph: {
+    title: "CourtEdge | Tennis Match Scoring & AI Coach",
+    description: "Score tennis matches courtside in seconds with offline stats, momentum charts, and AI Coach insights — no sign-up required.",
+    url: "https://court-edge-lilac.vercel.app/?guest=1",
+    siteName: "CourtEdge",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "CourtEdge | Tennis Match Scoring & AI Coach",
+    description: "Score tennis matches courtside in seconds with offline stats, momentum charts, and AI Coach insights.",
+  },
   icons: {
     icon: "/icon.svg",
     apple: "/apple-icon",
@@ -25,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <body className={`${inter.className} min-h-screen`} style={{ "--font-inter": inter.style.fontFamily } as React.CSSProperties}>
         <GuestRuntime />
         <Navigation />

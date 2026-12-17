@@ -11,10 +11,12 @@ export async function checkAccountAuthenticated(): Promise<boolean> {
   if (typeof window === 'undefined') return false;
   try {
     const response = await fetch('/api/account/court', {
-      method: 'POST',
+      method: 'GET',
       cache: 'no-store',
     });
-    return response.ok;
+    if (!response.ok) return false;
+    const data = (await response.json()) as { authenticated?: unknown };
+    return data?.authenticated === true;
   } catch {
     return false;
   }

@@ -223,7 +223,7 @@ export function TennisWorkspace() {
       <h2>No matches recorded yet</h2>
       <p className="ce-muted">Matches you score in GameTime appear here, or load a saved match file from your phone.</p>
       <div className={styles.actions}>
-        <CourtLink href="/gametime" className="ce-primary ce-action">Start a match</CourtLink>
+        <CourtLink href="/gametime" className="ce-primary ce-action">Start First Match</CourtLink>
         <UploadBackupButton onImported={source.retry} />
       </div>
     </div>}

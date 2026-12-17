@@ -210,12 +210,34 @@ export default function ProfilePage() {
             type="button"
             className="ce-secondary ce-action"
             onClick={async () => {
+              const email = 'akula.sathvik@gmail.com';
+              let copied = false;
               try {
-                await navigator.clipboard.writeText('akula.sathvik@gmail.com');
+                if (navigator.clipboard?.writeText) {
+                  await navigator.clipboard.writeText(email);
+                  copied = true;
+                }
+              } catch {
+                // Fall back to execCommand for restricted mobile Safari contexts
+              }
+              if (!copied) {
+                try {
+                  const ta = document.createElement('textarea');
+                  ta.value = email;
+                  ta.setAttribute('readonly', '');
+                  ta.style.position = 'fixed';
+                  ta.style.opacity = '0';
+                  document.body.appendChild(ta);
+                  ta.select();
+                  copied = document.execCommand('copy');
+                  ta.remove();
+                } catch {
+                  // Ignore copy failure
+                }
+              }
+              if (copied) {
                 setEmailCopied(true);
                 setTimeout(() => setEmailCopied(false), 2500);
-              } catch {
-                // Ignore clipboard denial
               }
             }}
           >
